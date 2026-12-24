@@ -39,7 +39,7 @@ if (empty($base_path)) $base_path = '';
     })();
     </script>
     <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
-    <title>CFlow - <?= ucfirst($current_module) ?></title>
+    <title>CFlow - <?= $current_module === 'dashboard' ? 'Inicio' : ucfirst($current_module) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js" integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -627,7 +627,7 @@ if (empty($base_path)) $base_path = '';
         </div>
 
         <ul class="sidebar-nav">
-            <li><a href="?module=dashboard"    <?= $current_module == 'dashboard' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'dashboard'    ? 'active' : '' ?>"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
+            <li><a href="?module=dashboard"    <?= $current_module == 'dashboard' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'dashboard'    ? 'active' : '' ?>"><i class="fas fa-home"></i><span>Inicio</span></a></li>
             <li><a href="?module=transactions" <?= $current_module == 'transactions' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'transactions' ? 'active' : '' ?>"><i class="fas fa-exchange-alt"></i><span>Transacciones</span></a></li>
             <li><a href="?module=accounts"     <?= $current_module == 'accounts' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'accounts'     ? 'active' : '' ?>"><i class="fas fa-wallet"></i><span>Cuentas</span></a></li>
             <li><a href="?module=cards"        <?= $current_module == 'cards' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'cards'        ? 'active' : '' ?>"><i class="fas fa-credit-card"></i><span>Tarjetas</span></a></li>
@@ -712,8 +712,8 @@ if (empty($base_path)) $base_path = '';
     <!-- ══════════════════════════════════════════ -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav">
         <a href="?module=dashboard" class="nav-item <?= $current_module == 'dashboard' ? 'active' : '' ?>">
-            <i class="fas fa-tachometer-alt"></i>
-            <span>Dashboard</span>
+            <i class="fas fa-home"></i>
+            <span>Inicio</span>
         </a>
         <a href="?module=transactions" class="nav-item <?= $current_module == 'transactions' ? 'active' : '' ?>">
             <i class="fas fa-exchange-alt"></i>
@@ -855,7 +855,7 @@ if (empty($base_path)) $base_path = '';
         if (!loader) return;
 
         const moduleLabels = {
-            'dashboard':    'Dashboard',
+            'dashboard':    'Inicio',
             'transactions': 'Transacciones',
             'accounts':     'Cuentas',
             'cards':        'Tarjetas',

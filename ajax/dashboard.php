@@ -202,17 +202,32 @@ try {
             $balances = [];
             $running  = $balance_start;
 
-            $cur = new DateTime($date_from);
+            // Antes del primer movimiento de la historia no existía balance: esos días no se grafican.
+            // Desde ese día en adelante se muestran TODOS los días, tengan movimiento o no.
+            $st = $pdo->prepare("
+                SELECT MIN(t.date)
+                FROM   transactions t
+                JOIN   accounts a ON a.id = t.account_id
+                WHERE  t.user_id = ? AND a.currency_code = 'DOP' AND a.type NOT IN ('credit_card', 'debit_card')
+            ");
+            $st->execute([$user_id]);
+            $first_movement = $st->fetchColumn() ?: null;
+
+            $cur = new DateTime($first_movement && $first_movement > $date_from ? $first_movement : $date_from);
             $end = new DateTime($date_to);
+            // El saldo al inicio del tramo graficado incluye lo ocurrido antes de $cur dentro del período
+            $first_day = $cur->format('Y-m-d');
+            foreach ($daily_map as $d => $v) {
+                if ($d < $first_day) $running += (float) $v['income'] - (float) $v['expense'];
+            }
 
             while ($cur <= $end) {
                 $d = $cur->format('Y-m-d');
                 if (isset($daily_map[$d])) {
                     $running += (float) $daily_map[$d]['income'] - (float) $daily_map[$d]['expense'];
-                    // Solo se grafican los días con movimiento (los demás no aportan información)
-                    $labels[]   = $cur->format('d/m');
-                    $balances[] = round($running, 2);
                 }
+                $labels[]   = $cur->format('d/m');
+                $balances[] = round($running, 2);
                 $cur->modify('+1 day');
             }
 
