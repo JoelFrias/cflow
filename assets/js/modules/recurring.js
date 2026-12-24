@@ -11,13 +11,20 @@
   const call = async (action, data = {}) => (await fetch(API, { method: 'POST', body: new URLSearchParams({ action, ...data }) })).json();
 
   async function load() {
-    const j = await (await fetch(API + '?action=list')).json();
     const box = document.getElementById('rc-list');
-    if (!j.success) { toast('error', j.message); return; }
+    let j;
+    try { j = await cfJson(API + '?action=list'); }
+    catch (err) { toast('error', err.message); cfShowError(box, 'No se pudieron cargar las recurrencias.', err.message, load); return; }
+    const act = j.rules.filter(r => r.is_active == 1).length;
+    document.getElementById('rc-st-active').textContent = act;
+    document.getElementById('rc-st-paused').textContent = j.rules.length - act;
+    const errs = j.rules.filter(r => r.last_error).length;
+    const eEl = document.getElementById('rc-st-err');
+    eEl.textContent = errs; eEl.className = errs ? 'is-danger' : 'is-ok';
+    document.getElementById('rc-st-paused').className = (j.rules.length - act) ? '' : 'is-faint';
     if (!j.rules.length) {
-      box.innerHTML = `<div class="rc-empty"><i class="fas fa-redo-alt" aria-hidden="true"></i><strong>Sin recurrencias</strong>
-        <p class="mb-3">Automatiza lo que se repite: suscripciones, alquiler, salario…</p>
-        <button class="rc-btn primary" type="button" onclick="document.getElementById('rc-new').click()">Crear la primera</button></div>`;
+      box.innerHTML = cfEmpty('fa-redo-alt', 'Sin recurrencias. Automatiza lo que se repite: suscripciones, alquiler, salario…', { label: 'Crear la primera', id: 'rc-new-empty' });
+      document.getElementById('rc-new-empty').addEventListener('click', () => document.getElementById('rc-new').click());
       return;
     }
     box.innerHTML = j.rules.map(r => `

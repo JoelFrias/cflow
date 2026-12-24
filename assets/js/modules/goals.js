@@ -118,13 +118,7 @@ function renderGoalCard(goal) {
 }
 
 function renderEmptyGoals() {
-    return `<div class="gl-empty" id="goals-empty">
-        <div class="gl-empty-icon">🎯</div>
-        <p>No tienes metas de ahorro definidas aún</p>
-        <button class="gl-btn-new" data-bs-toggle="modal" data-bs-target="#createGoalModal">
-            <span>+</span> Crear primera meta
-        </button>
-    </div>`;
+    return cfEmpty('fa-bullseye', 'No tienes metas de ahorro definidas aún', { label: 'Crear primera meta', modal: '#createGoalModal' });
 }
 
 // ─── Cargar metas ──────────────────────────────
@@ -135,7 +129,7 @@ function loadGoals() {
             document.getElementById('goals-loading')?.remove();
             if (!data.success) {
                 glShowError(data.message, data.full_message);
-                document.getElementById('goals-list').innerHTML = renderEmptyGoals();
+                cfShowError('goals-list', 'No se pudieron cargar las metas.', data.message, loadGoals);
                 return;
             }
 
@@ -158,7 +152,7 @@ function loadGoals() {
         })
         .catch(err => {
             glShowError('No se pudieron cargar las metas.', err.message);
-            document.getElementById('goals-list').innerHTML = renderEmptyGoals();
+            cfShowError('goals-list', 'No se pudieron cargar las metas.', err.message, loadGoals);
         });
 }
 
@@ -188,9 +182,7 @@ document.getElementById('btn-add-goal').addEventListener('click', function () {
             document.getElementById('goal-name').value   = '';
             document.getElementById('goal-target').value = '';
 
-            const empty = document.getElementById('goals-empty');
-            if (empty) {
-                empty.remove();
+            if (!document.querySelector('.gl-grid')) {
                 document.getElementById('goals-list').innerHTML = '<div class="gl-grid"></div>';
             }
             document.querySelector('.gl-grid')?.insertAdjacentHTML('beforeend', renderGoalCard(data.goal));

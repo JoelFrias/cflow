@@ -59,13 +59,7 @@ function renderAccountCard(acc) {
 }
 
 function renderEmptyState() {
-    return `<div class="acc-empty" id="accounts-empty">
-        <div class="acc-empty-icon">🏦</div>
-        <p>No tienes cuentas registradas aún</p>
-        <button class="btn-new-acc" data-bs-toggle="modal" data-bs-target="#createAccountModal">
-            <span>+</span> Crear primera cuenta
-        </button>
-    </div>`;
+    return cfEmpty('fa-university', 'No tienes cuentas registradas aún', { label: 'Crear primera cuenta', modal: '#createAccountModal' });
 }
 
 // ─── Cargar cuentas ────────────────────────────
@@ -80,7 +74,7 @@ function loadAccounts() {
     .then(data => {
         if (!data.success) {
             accShowError(data.message, data.full_message);
-            document.getElementById('accounts-list').innerHTML = renderEmptyState();
+            cfShowError('accounts-list', 'No se pudieron cargar las cuentas.', data.message, loadAccounts);
             return;
         }
         const totalDop = parseFloat(data.total_dop).toLocaleString('es-DO', { minimumFractionDigits: 2 });
@@ -97,7 +91,7 @@ function loadAccounts() {
     })
     .catch(err => {
         accShowError('No se pudieron cargar las cuentas.', err.message);
-        document.getElementById('accounts-list').innerHTML = renderEmptyState();
+        cfShowError('accounts-list', 'No se pudieron cargar las cuentas.', err.message, loadAccounts);
     });
 }
 

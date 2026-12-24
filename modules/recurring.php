@@ -2,14 +2,6 @@
 // modules/recurring.php — Transacciones recurrentes (suscripciones, salario, alquiler…).
 ?>
 <style>
-.rc-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; }
-.rc-head h1 { font-size:1.25rem; font-weight:700; margin:0; color:var(--cf-text); }
-.rc-head h1 i { color:var(--cf-primary); margin-right:8px; }
-.rc-tools { display:flex; gap:10px; }
-.rc-btn { border:1px solid var(--cf-border); background:var(--cf-surface); border-radius:10px; padding:9px 14px; font-weight:600; font-size:.88rem; color:var(--cf-text); }
-.rc-btn:hover { border-color:var(--cf-primary); color:var(--cf-primary); }
-.rc-btn.primary { background:var(--cf-primary); border-color:var(--cf-primary); color:#fff; }
-.rc-btn.primary:hover { filter:brightness(1.08); color:#fff; }
 .rc-list { display:grid; gap:12px; }
 .rc-card { background:var(--cf-surface); border:1px solid var(--cf-border); border-radius:var(--cf-radius); box-shadow:var(--cf-shadow); padding:16px 18px;
            display:grid; grid-template-columns:1fr auto; gap:6px 16px; align-items:center; }
@@ -23,18 +15,25 @@
 .rc-actions button:hover { border-color:var(--cf-primary); color:var(--cf-primary); }
 .rc-err { background:var(--cf-red-bg); color:var(--cf-red-ink); border-radius:8px; padding:6px 10px; font-size:12px; }
 .rc-pill { font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; background:var(--cf-blue-bg); color:var(--cf-purple-ink); margin-left:6px; }
-.rc-empty { text-align:center; padding:40px 20px; color:var(--cf-text-sub); background:var(--cf-surface); border:1px solid var(--cf-border); border-radius:var(--cf-radius); }
-.rc-empty i { font-size:2.2rem; color:var(--cf-blue-bd); display:block; margin-bottom:12px; }
 </style>
 
-<div class="rc-head">
-    <h1><i class="fas fa-redo-alt" aria-hidden="true"></i>Transacciones recurrentes</h1>
-    <div class="rc-tools">
-        <button type="button" class="rc-btn" id="rc-run" title="Genera lo que esté vencido"><i class="fas fa-play" aria-hidden="true"></i> Ejecutar pendientes</button>
-        <button type="button" class="rc-btn primary" id="rc-new"><i class="fas fa-plus" aria-hidden="true"></i> Nueva</button>
+<div class="cf-bar">
+    <div>
+        <div class="cf-bar-label">Transacciones recurrentes</div>
+        <div class="cf-bar-stats">
+            <div class="cf-stat"><small>Activas</small><b id="rc-st-active">0</b></div>
+            <div class="cf-stat"><small>En pausa</small><b id="rc-st-paused" class="is-faint">0</b></div>
+            <div class="cf-stat"><small>Con error</small><b id="rc-st-err" class="is-ok">0</b></div>
+        </div>
+    </div>
+    <div class="cf-bar-tools">
+        <button type="button" class="cf-bar-btn is-ghost" id="rc-run" title="Genera lo que esté vencido"><i class="fas fa-play" aria-hidden="true"></i> Ejecutar pendientes</button>
+        <button type="button" class="cf-bar-btn" id="rc-new"><i class="fas fa-plus" aria-hidden="true"></i> Nueva</button>
     </div>
 </div>
-<div id="rc-list" class="rc-list" aria-live="polite"></div>
+
+<div class="cf-section-label">Mis recurrencias</div>
+<div id="rc-list" class="rc-list" aria-live="polite"><div class="cf-loading">Cargando recurrencias…</div></div>
 
 <div class="modal fade" id="rcModal" tabindex="-1" aria-labelledby="rcModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">

@@ -272,3 +272,32 @@ kbd.cf-kbd {
   html body [class*="-form-control"],
   html body .filter-input { font-size: 16px !important; }
 }
+
+/* ============================================================
+   Estados compartidos de lista: vacío, cargando y error
+   (mismo panel que Recordatorios / Categorías; botón siempre centrado)
+   ============================================================ */
+.cf-empty, .cf-loading {
+  background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 10px;
+  text-align: center; padding: 40px 16px; color: var(--cf-faint);
+}
+.cf-empty > i, .cf-loading > i { font-size: 2rem; display: block; margin-bottom: 10px; opacity: .25; }
+.cf-empty.is-error > i { opacity: .6; color: #e24b4a; }
+.cf-empty p { font-size: 13px; margin: 0 0 14px; }
+.cf-empty p small { display: block; margin-top: 4px; font-size: 11px; opacity: .8; word-break: break-word; }
+.cf-empty .cf-bar-btn { margin: 0 auto; }
+.cf-loading { font-size: 13px; }
+.cf-loading .spinner-border { margin-right: 8px; vertical-align: -2px; }
+.cf-bar-btn.is-ghost { background: transparent; color: var(--cf-ink); border: 1px solid var(--cf-border); }
+.cf-bar-btn.is-ghost:hover { background: var(--cf-surface-3); }
+.cf-bar-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.cf-bar-input {
+  background: var(--cf-surface-2); color: var(--cf-ink); border: 1px solid var(--cf-border);
+  border-radius: 20px; padding: 7px 14px; font-size: 13px;
+}
+@media (max-width: 575px) { .cf-bar-tools { flex-direction: column; align-items: stretch; } }
+
+/* Misma tipografía en todos los módulos (los que no la fijan heredaban la del navegador) */
+.cf-bar, .cf-section-label, .cf-empty, .cf-loading, .cf-bar-input {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}

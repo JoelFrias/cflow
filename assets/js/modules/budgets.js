@@ -14,18 +14,32 @@
 
   async function load() {
     const month = document.getElementById('bd-month').value;
-    const j = await (await fetch(`${API}?action=list&month=${encodeURIComponent(month)}`)).json();
-    if (!j.success) { toast('error', j.message); return; }
+    let j;
+    try { j = await cfJson(`${API}?action=list&month=${encodeURIComponent(month)}`); }
+    catch (err) {
+      toast('error', err.message);
+      document.getElementById('bd-summary').hidden = true;
+      cfShowError('bd-list', 'No se pudieron cargar los presupuestos.', err.message, load);
+      return;
+    }
     state = j; render();
+  }
+
+  function stats() {
+    document.getElementById('bd-count').textContent = state.budgets.length;
+    const sp = document.getElementById('bd-spent-stat'), bt = document.getElementById('bd-budget-stat');
+    sp.textContent = money(state.total_spent || 0); bt.textContent = money(state.total_budget || 0);
+    const none = !state.budgets.length;
+    sp.classList.toggle('is-faint', none); bt.classList.toggle('is-faint', none);
   }
 
   function render() {
     const list = document.getElementById('bd-list'), sum = document.getElementById('bd-summary');
+    stats();
     if (!state.budgets.length) {
       sum.hidden = true;
-      list.innerHTML = `<div class="bd-card bd-empty" style="grid-column:1/-1"><i class="fas fa-chart-pie" aria-hidden="true"></i>
-        <strong>Aún no tienes presupuestos</strong><p class="mb-3">Define cuánto quieres gastar al mes en una categoría y CFlow te avisa cuando te acerques al límite.</p>
-        <button class="bd-new" type="button" onclick="document.getElementById('bd-new').click()">Crear el primero</button></div>`;
+      list.innerHTML = `<div style="grid-column:1/-1">${cfEmpty('fa-chart-pie', 'Aún no tienes presupuestos para este mes. Define cuánto quieres gastar en una categoría y CFlow te avisa al acercarte al límite.', { label: 'Crear presupuesto', id: 'bd-new-empty' })}</div>`;
+      document.getElementById('bd-new-empty').addEventListener('click', () => document.getElementById('bd-new').click());
       return;
     }
     const pct = state.total_budget > 0 ? Math.min(100, state.total_spent / state.total_budget * 100) : 0;

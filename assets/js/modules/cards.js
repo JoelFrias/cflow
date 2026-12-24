@@ -58,7 +58,11 @@ function ajaxPost(body) {
         method:'POST',
         headers:{'Content-Type':'application/x-www-form-urlencoded'},
         body: new URLSearchParams(body).toString(),
-    }).then(r => r.json());
+    }).then(async r => {
+        const raw = await r.text();
+        try { return JSON.parse(raw); }
+        catch (e) { throw new Error('El servidor respondió con un error (HTTP ' + r.status + ').'); }
+    });
 }
 
 /* ============================================
@@ -173,22 +177,28 @@ function renderAlerts(data) {
 /* ============================================
    MOBILE SLIDER
    ============================================ */
+function cardsEmptyHtml() {
+    return cfEmpty('fa-credit-card', 'No tienes tarjetas registradas', { label: 'Crear primera tarjeta', modal: '#createCardModal' });
+}
+
+/* Fallo al cargar: reemplaza los "esqueletos" animados por un mensaje con Reintentar */
+function cardsLoadFailed(message, detail) {
+    const html = cfError(message, detail);
+    document.getElementById('cards-slider').innerHTML = `<div style="flex:0 0 calc(100vw - 30px);">${html}</div>`;
+    document.getElementById('cards-desktop').innerHTML = `<div style="grid-column:1/-1;">${html}</div>`;
+    document.getElementById('dot-indicators').innerHTML = '';
+    document.getElementById('card-detail-panel').style.display = 'none';
+    document.querySelectorAll('#cards-slider [data-cf-retry], #cards-desktop [data-cf-retry]').forEach(b =>
+        b.addEventListener('click', () => loadCards()));
+}
+
 function renderMobileSlider(cards, initialIdx = 0) {
     const slider = document.getElementById('cards-slider');
     const dotsEl = document.getElementById('dot-indicators');
     const panel  = document.getElementById('card-detail-panel');
 
     if (cards.length === 0) {
-        slider.innerHTML = `
-            <div style="flex:0 0 calc(100vw - 48px);max-width:340px;">
-                <div class="empty-state">
-                    <i class="fas fa-credit-card"></i>
-                    <p>No tienes tarjetas registradas</p>
-                    <button class="cf-bar-btn" style="margin:0 auto" data-bs-toggle="modal" data-bs-target="#createCardModal">
-                        Crear primera tarjeta
-                    </button>
-                </div>
-            </div>`;
+        slider.innerHTML = `<div style="flex:0 0 calc(100vw - 30px);">${cardsEmptyHtml()}</div>`;
         dotsEl.innerHTML = '';
         panel.style.display = 'none';
         return;
@@ -244,16 +254,7 @@ function renderMobileSlider(cards, initialIdx = 0) {
 function renderDesktopGrid(cards) {
     const grid = document.getElementById('cards-desktop');
     if (cards.length === 0) {
-        grid.innerHTML = `
-            <div style="grid-column:1/-1;">
-                <div class="empty-state">
-                    <i class="fas fa-credit-card"></i>
-                    <p>No tienes tarjetas registradas</p>
-                    <button class="cf-bar-btn" style="margin:0 auto" data-bs-toggle="modal" data-bs-target="#createCardModal">
-                        Crear primera tarjeta
-                    </button>
-                </div>
-            </div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1;">${cardsEmptyHtml()}</div>`;
         return;
     }
     grid.innerHTML = cards.map(card =>
@@ -352,7 +353,11 @@ function loadCards() {
 
     ajaxPost({ action:'get_cards' })
         .then(data => {
-            if (!data.success) { showError(data.message, data.full_message); return; }
+            if (!data.success) {
+                showError(data.message, data.full_message);
+                if (!_allCards.length) cardsLoadFailed('No se pudieron cargar las tarjetas.', data.message);
+                return;
+            }
             _categories       = data.categories;
             _incomeCategories = data.income_categories || [];
             _dopAccounts      = data.dop_accounts;
@@ -371,7 +376,10 @@ function loadCards() {
             renderMobileSlider(data.cards, targetIdx);
             renderDesktopGrid(data.cards);
         })
-        .catch(err => showError('No se pudieron cargar las tarjetas.', err.message));
+        .catch(err => {
+            showError('No se pudieron cargar las tarjetas.', err.message);
+            if (!_allCards.length) cardsLoadFailed('No se pudieron cargar las tarjetas.', err.message);
+        });
 }
 
 /* ============================================

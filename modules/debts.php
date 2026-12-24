@@ -9,22 +9,21 @@ $ajax_url = 'ajax/debts.php';
 <div id="debts-module">
 
     <!-- ── Barra superior ── -->
-    <div class="db-top-bar">
+    <div class="cf-bar">
         <div>
-            <div class="db-top-label">Mis Deudas</div>
+            <div class="cf-bar-label">Mis Deudas</div>
             <div class="db-top-sub" id="db-summary-text">—</div>
         </div>
-        <button class="db-btn-new" data-bs-toggle="modal" data-bs-target="#debtModal">
-            <span style="font-size:16px;line-height:1">+</span> Registrar Deuda
+        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#debtModal">
+            <i class="fas fa-plus"></i> Registrar Deuda
         </button>
     </div>
 
+    <div class="cf-section-label">Mis deudas</div>
+
     <!-- ── Lista de deudas ── -->
     <div id="debts-list-container">
-        <div class="db-loading">
-            <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-            <span>Cargando deudas…</span>
-        </div>
+        <div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div>Cargando deudas…</div>
     </div>
 
 </div>

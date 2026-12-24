@@ -126,13 +126,7 @@ const DebtModule = (() => {
     function renderDebts(debts) {
         const container = document.getElementById('debts-list-container');
         if (!debts.length) {
-            container.innerHTML = `<div class="db-empty">
-                <div class="db-empty-icon">✅</div>
-                <p>No tienes deudas registradas</p>
-                <button class="db-btn-new" data-bs-toggle="modal" data-bs-target="#debtModal">
-                    <span>+</span> Registrar primera deuda
-                </button>
-            </div>`;
+            container.innerHTML = cfEmpty('fa-check-circle', 'No tienes deudas registradas', { label: 'Registrar primera deuda', modal: '#debtModal' });
             return;
         }
         container.innerHTML = '<div class="db-grid">' + debts.map(renderDebtCard).join('') + '</div>';
@@ -156,6 +150,7 @@ const DebtModule = (() => {
             renderDebts(_debts);
         } catch (err) {
             showError(err.message, err.fullMessage);
+            if (!_debts || !_debts.length) cfShowError('debts-list-container', 'No se pudieron cargar las deudas.', err.message, loadDebts);
         }
     }
 

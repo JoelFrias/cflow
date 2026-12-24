@@ -6,22 +6,21 @@
 <div id="goals-module">
 
     <!-- ── Barra superior ── -->
-    <div class="gl-top-bar">
+    <div class="cf-bar">
         <div>
-            <div class="gl-top-label">Metas de Ahorro</div>
+            <div class="cf-bar-label">Metas de Ahorro</div>
             <div class="gl-top-sub" id="gl-summary-text">—</div>
         </div>
-        <button class="gl-btn-new" data-bs-toggle="modal" data-bs-target="#createGoalModal">
-            <span style="font-size:16px;line-height:1">+</span> Nueva Meta
+        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createGoalModal">
+            <i class="fas fa-plus"></i> Nueva Meta
         </button>
     </div>
 
+    <div class="cf-section-label">Mis metas</div>
+
     <!-- ── Grid de metas ── -->
     <div id="goals-list">
-        <div class="gl-loading">
-            <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-            <span>Cargando metas…</span>
-        </div>
+        <div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div>Cargando metas…</div>
     </div>
 
 </div>

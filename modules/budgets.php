@@ -2,13 +2,6 @@
 // modules/budgets.php — Presupuestos mensuales por categoría de gasto.
 ?>
 <style>
-.bd-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; }
-.bd-head h1 { font-size:1.25rem; font-weight:700; margin:0; color:var(--cf-text); }
-.bd-head h1 i { color:var(--cf-primary); margin-right:8px; }
-.bd-tools { display:flex; gap:10px; align-items:center; }
-.bd-month { border:1px solid var(--cf-border); border-radius:10px; padding:8px 12px; font-size:14px; background:var(--cf-surface); }
-.bd-new { background:var(--cf-primary); color:#fff; border:0; border-radius:10px; padding:9px 16px; font-weight:600; }
-.bd-new:hover { filter:brightness(1.08); }
 .bd-card { background:var(--cf-surface); border:1px solid var(--cf-border); border-radius:var(--cf-radius); box-shadow:var(--cf-shadow); padding:18px 20px; }
 .bd-summary { margin-bottom:18px; }
 .bd-summary .bd-big { font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -30,21 +23,27 @@
 .bd-actions { display:flex; gap:6px; margin-top:12px; }
 .bd-actions button { border:1px solid var(--cf-border); background:var(--cf-surface); border-radius:8px; padding:5px 10px; font-size:12px; color:var(--cf-text-sub); }
 .bd-actions button:hover { border-color:var(--cf-primary); color:var(--cf-primary); }
-.bd-empty { text-align:center; padding:40px 20px; color:var(--cf-text-sub); }
-.bd-empty i { font-size:2.2rem; color:var(--cf-blue-bd); margin-bottom:12px; display:block; }
 </style>
 
-<div class="bd-head">
-    <h1><i class="fas fa-chart-pie" aria-hidden="true"></i>Presupuestos</h1>
-    <div class="bd-tools">
+<div class="cf-bar">
+    <div>
+        <div class="cf-bar-label">Presupuestos</div>
+        <div class="cf-bar-stats">
+            <div class="cf-stat"><small>Categorías</small><b id="bd-count">0</b></div>
+            <div class="cf-stat"><small>Gastado</small><b id="bd-spent-stat" class="is-faint">RD$ 0.00</b></div>
+            <div class="cf-stat"><small>Presupuestado</small><b id="bd-budget-stat" class="is-faint">RD$ 0.00</b></div>
+        </div>
+    </div>
+    <div class="cf-bar-tools">
         <label class="cf-sr-only" for="bd-month">Mes</label>
-        <input type="month" id="bd-month" class="bd-month">
-        <button type="button" class="bd-new" id="bd-new"><i class="fas fa-plus" aria-hidden="true"></i> Nuevo</button>
+        <input type="month" id="bd-month" class="cf-bar-input">
+        <button type="button" class="cf-bar-btn" id="bd-new"><i class="fas fa-plus" aria-hidden="true"></i> Nuevo</button>
     </div>
 </div>
 
+<div class="cf-section-label">Presupuesto del mes</div>
 <div id="bd-summary" class="bd-card bd-summary" hidden></div>
-<div id="bd-list" class="bd-grid" aria-live="polite"></div>
+<div id="bd-list" class="bd-grid" aria-live="polite"><div class="cf-loading" style="grid-column:1/-1">Cargando presupuestos…</div></div>
 
 <div class="modal fade" id="bdModal" tabindex="-1" aria-labelledby="bdModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">

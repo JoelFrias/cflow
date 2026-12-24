@@ -11,22 +11,21 @@ $currencies = $stmt->fetchAll();
 <div id="accounts-module">
 
     <!-- ── Balance total ── -->
-    <div class="acc-total-bar">
+    <div class="cf-bar">
         <div>
-            <div class="acc-total-label">Balance Total</div>
+            <div class="cf-bar-label">Balance Total</div>
             <div class="acc-total-value" id="balance-total-value">—</div>
         </div>
-        <button class="btn-new-acc" data-bs-toggle="modal" data-bs-target="#createAccountModal">
-            <span style="font-size:16px;line-height:1">+</span> Nueva Cuenta
+        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createAccountModal">
+            <i class="fas fa-plus"></i> Nueva Cuenta
         </button>
     </div>
 
+    <div class="cf-section-label">Mis cuentas</div>
+
     <!-- ── Grid de cuentas ── -->
     <div id="accounts-list">
-        <div class="acc-loading">
-            <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-            <span>Cargando cuentas…</span>
-        </div>
+        <div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div>Cargando cuentas…</div>
     </div>
 
 </div>
