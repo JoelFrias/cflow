@@ -462,6 +462,9 @@ const TransactionModule = (() => {
         if (type === 'income')  cats = _incomeCats;
         if (type === 'expense') cats = _expenseCats;
 
+        // Las categorías de ajuste son internas (las crea el sistema): no se ofrecen al crear
+        cats = cats.filter(c => !(parseInt(c.is_adjustment) === 1));
+
         cats.forEach(c => {
             const opt = document.createElement('option');
             opt.value       = c.id;

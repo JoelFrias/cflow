@@ -8,7 +8,7 @@ const CARDS_AJAX_URL = 'ajax/cards.php';
 // Estado global
 let _categories        = [];
 let _incomeCategories  = [];   // para el modal de crédito/devolución
-let _dopAccounts       = [];
+let _payAccounts       = [];
 let _allCards          = [];
 let _activeCardIdx     = 0;
 let _sliderScrollHandler = null; // referencia al listener de scroll para evitar duplicados
@@ -360,7 +360,7 @@ function loadCards() {
             }
             _categories       = data.categories;
             _incomeCategories = data.income_categories || [];
-            _dopAccounts      = data.dop_accounts;
+            _payAccounts      = data.pay_accounts || [];
             _allCards         = data.cards;
 
             // Buscar el índice de la tarjeta que estaba activa antes del reload
@@ -458,12 +458,6 @@ function openExpenseModal(cardId) {
     new bootstrap.Modal(document.getElementById('expenseModal')).show();
 }
 
-['expense', 'credit'].forEach(p => {
-    const toggle = () => document.getElementById(p + '-dop-div').classList.toggle('d-none', document.getElementById(p + '-currency').value !== 'USD');
-    document.getElementById(p + '-currency').addEventListener('change', toggle);
-    document.getElementById(p + 'Modal').addEventListener('shown.bs.modal', toggle);
-});
-
 document.getElementById('btn-add-expense').addEventListener('click', function () {
     const cardId      = document.getElementById('expense-card-id').value;
     const currency    = document.getElementById('expense-currency').value;
@@ -472,11 +466,9 @@ document.getElementById('btn-add-expense').addEventListener('click', function ()
     const date        = document.getElementById('expense-date').value;
     const description = document.getElementById('expense-description').value.trim();
     if (!amount || parseFloat(amount) <= 0) { showError('El monto debe ser mayor a 0.'); return; }
-    const amount_dop = document.getElementById('expense-amount-dop').value;
-    if (currency === 'USD' && !(parseFloat(amount_dop) > 0)) { showError('Indica el equivalente en RD$ del monto en USD.'); return; }
 
     setLoading('btn-add-expense','btn-expense-text','btn-expense-spinner',true);
-    ajaxPost({ action:'add_card_expense', card_id:cardId, currency, amount, amount_dop, category_id:categoryId, date, description })
+    ajaxPost({ action:'add_card_expense', card_id:cardId, currency, amount, category_id:categoryId, date, description })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             showSuccess(data.message);
@@ -509,11 +501,9 @@ document.getElementById('btn-add-credit').addEventListener('click', function () 
     const date        = document.getElementById('credit-date').value;
     const description = document.getElementById('credit-description').value.trim();
     if (!amount || parseFloat(amount) <= 0) { showError('El monto debe ser mayor a 0.'); return; }
-    const amount_dop = document.getElementById('credit-amount-dop').value;
-    if (currency === 'USD' && !(parseFloat(amount_dop) > 0)) { showError('Indica el equivalente en RD$ del monto en USD.'); return; }
 
     setLoading('btn-add-credit','btn-credit-text','btn-credit-spinner',true);
-    ajaxPost({ action:'add_card_credit', card_id:cardId, currency, amount, amount_dop, category_id:categoryId, date, description })
+    ajaxPost({ action:'add_card_credit', card_id:cardId, currency, amount, category_id:categoryId, date, description })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             showSuccess(data.message);
@@ -532,63 +522,85 @@ function openPayModal(cardId) {
     document.getElementById('pay-date').value     = localDateStr();
     document.getElementById('pay-dop').value      = '0';
     document.getElementById('pay-usd').value      = '0';
-    document.getElementById('dop-for-usd').value  = '0';
+    document.getElementById('pay-equiv').value    = '0';
     document.getElementById('enable-dop-payment').checked = false;
     document.getElementById('enable-usd-payment').checked = false;
     document.getElementById('dop-payment-section').classList.add('d-none');
     document.getElementById('usd-payment-section').classList.add('d-none');
-    updateTotalPreview();
 
     const sel   = document.getElementById('pay-account');
     const noMsg = document.getElementById('no-dop-accounts-msg');
     sel.innerHTML = '<option value="">Seleccionar cuenta</option>';
-    if (_dopAccounts.length === 0) {
+    if (_payAccounts.length === 0) {
         noMsg.classList.remove('d-none');
     } else {
         noMsg.classList.add('d-none');
-        _dopAccounts.forEach(acc => {
-            sel.innerHTML += `<option value="${acc.id}">${escapeHtml(acc.name)} - Saldo: RD$ ${fmt(acc.balance)}</option>`;
+        _payAccounts.forEach(acc => {
+            const sym = acc.currency_code === 'USD' ? 'US$' : 'RD$';
+            sel.innerHTML += `<option value="${acc.id}">${escapeHtml(acc.name)} (${acc.currency_code}) - Saldo: ${sym} ${fmt(acc.balance)}</option>`;
         });
     }
+    updatePayUI();
     new bootstrap.Modal(document.getElementById('payModal')).show();
 }
 
-function updateTotalPreview() {
-    const dop       = parseFloat(document.getElementById('pay-dop').value) || 0;
-    const dopForUsd = parseFloat(document.getElementById('dop-for-usd').value) || 0;
-    document.getElementById('total-preview').innerHTML =
-        `<strong>Total a descontar:</strong> RD$ ${fmt(dop + dopForUsd)}`;
+/* Situación del pago: moneda de la cuenta, parte "misma moneda" (1 a 1) y parte "otra moneda" (pide equivalente) */
+function payState() {
+    const acc = _payAccounts.find(a => String(a.id) === String(document.getElementById('pay-account').value));
+    const usd = parseFloat(document.getElementById('pay-usd').value) || 0;
+    const dop = parseFloat(document.getElementById('pay-dop').value) || 0;
+    const cur = acc ? acc.currency_code : null;
+    const same  = cur === 'USD' ? usd : (cur === 'DOP' ? dop : 0);
+    const cross = cur === 'USD' ? dop : (cur === 'DOP' ? usd : 0);
+    const equiv = cross > 0 ? (parseFloat(document.getElementById('pay-equiv').value) || 0) : 0;
+    return { acc, cur, usd, dop, same, cross, equiv, sym: cur === 'USD' ? 'US$' : 'RD$' };
+}
+
+function updatePayUI() {
+    const s = payState();
+    const div = document.getElementById('pay-equiv-div');
+    div.classList.toggle('d-none', !(s.cross > 0));
+    if (s.cross > 0) {
+        document.getElementById('pay-equiv-sym').textContent = s.sym;
+        document.getElementById('pay-equiv-label').textContent = s.cur === 'DOP'
+            ? `RD$ a debitar para pagar US$ ${fmt(s.usd)}`
+            : `US$ a debitar para pagar RD$ ${fmt(s.dop)}`;
+    }
+    document.getElementById('total-preview').innerHTML = s.acc
+        ? `<strong>Total a descontar de la cuenta:</strong> ${s.sym} ${fmt(s.same + s.equiv)}`
+        : `<strong>Total a descontar:</strong> elige una cuenta`;
 }
 
 document.getElementById('enable-dop-payment').addEventListener('change', function () {
     document.getElementById('dop-payment-section').classList.toggle('d-none', !this.checked);
-    if (!this.checked) { document.getElementById('pay-dop').value='0'; updateTotalPreview(); }
+    if (!this.checked) document.getElementById('pay-dop').value = '0';
+    updatePayUI();
 });
 document.getElementById('enable-usd-payment').addEventListener('change', function () {
     document.getElementById('usd-payment-section').classList.toggle('d-none', !this.checked);
-    if (!this.checked) {
-        document.getElementById('pay-usd').value='0';
-        document.getElementById('dop-for-usd').value='0';
-        updateTotalPreview();
-    }
+    if (!this.checked) document.getElementById('pay-usd').value = '0';
+    updatePayUI();
 });
-['pay-dop','dop-for-usd'].forEach(id =>
-    document.getElementById(id).addEventListener('input', updateTotalPreview)
-);
+['pay-account','pay-dop','pay-usd','pay-equiv'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', updatePayUI);
+    el.addEventListener('change', updatePayUI);
+});
 
 document.getElementById('btn-pay-card').addEventListener('click', function () {
     const cardId      = document.getElementById('pay-card-id').value;
     const accountId   = document.getElementById('pay-account').value;
     const payUsd      = document.getElementById('pay-usd').value || '0';
     const payDop      = document.getElementById('pay-dop').value || '0';
-    const dopForUsd   = document.getElementById('dop-for-usd').value || '0';
     const paymentDate = document.getElementById('pay-date').value;
+    const s = payState();
     if (!accountId) { showError('Debes seleccionar una cuenta de origen.'); return; }
     if (parseFloat(payUsd)<=0 && parseFloat(payDop)<=0) { showError('Debes ingresar al menos un monto.'); return; }
+    if (s.cross > 0 && !(s.equiv > 0)) { showError(`Indica cuánto se debita de la cuenta en ${s.sym} (la deuda y la cuenta están en monedas distintas).`); return; }
 
     setLoading('btn-pay-card','btn-pay-text','btn-pay-spinner',true);
     ajaxPost({ action:'pay_card', card_id:cardId, account_id:accountId,
-        pay_usd:payUsd, pay_dop:payDop, dop_amount_for_usd:dopForUsd, payment_date:paymentDate })
+        pay_usd:payUsd, pay_dop:payDop, equiv_amount:s.cross > 0 ? s.equiv : 0, payment_date:paymentDate })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             bootstrap.Modal.getInstance(document.getElementById('payModal')).hide();
@@ -793,7 +805,7 @@ function renderHistDesktop(transactions) {
             <td style="font-size:12px;color:var(--cf-ink-2);">${cat}</td>
             <td><span class="hist-tbl-badge ${badgeCls}">${badgeLbl}</span></td>
             <td class="hist-tbl-amt ${amtCls}">${signo} ${sym} ${fmt(t.amount)}</td>
-            <td class="hist-tbl-muted" style="white-space:nowrap;">${sym} ${balAfter}</td>
+            <td class="hist-tbl-muted" style="white-space:nowrap;">${escapeHtml(t.balance_symbol || t.currency_symbol || '')} ${balAfter}</td>
             <td>${histDeleteBtn(t, 'desktop')}</td>
         </tr>`;
     }).join('');

@@ -746,10 +746,6 @@ if (!isset($_SESSION['user_id'])) {
                     <label class="form-label">Monto</label>
                     <input type="number" step="0.01" id="expense-amount" class="form-control" placeholder="0.00" required>
                 </div>
-                <div class="mb-3 d-none" id="expense-dop-div">
-                    <label class="form-label">Equivalente en RD$ de este monto en USD</label>
-                    <input type="number" step="0.01" id="expense-amount-dop" class="form-control" placeholder="0.00">
-                </div>
                 <div class="mb-3">
                     <label class="form-label">Categoría</label>
                     <select id="expense-category" class="form-control">
@@ -806,10 +802,6 @@ if (!isset($_SESSION['user_id'])) {
                     <label class="form-label">Monto</label>
                     <input type="number" step="0.01" id="credit-amount" class="form-control" placeholder="0.00" required>
                 </div>
-                <div class="mb-3 d-none" id="credit-dop-div">
-                    <label class="form-label">Equivalente en RD$ de este monto en USD</label>
-                    <input type="number" step="0.01" id="credit-amount-dop" class="form-control" placeholder="0.00">
-                </div>
                 <div class="mb-3">
                     <label class="form-label">Categoría</label>
                     <select id="credit-category" class="form-control">
@@ -850,15 +842,15 @@ if (!isset($_SESSION['user_id'])) {
             <div class="modal-body">
                 <input type="hidden" id="pay-card-id">
                 <div class="alert alert-info">
-                    <small><i class="fas fa-info-circle"></i> Las cuentas de origen están en DOP. Para pagar USD, especifica cuánto DOP deseas debitar.</small>
+                    <small><i class="fas fa-info-circle"></i> Elige la cuenta de origen (RD$ o US$). Lo que pagues en la misma moneda de la cuenta se descuenta 1 a 1; si pagas en otra moneda, te pediremos cuánto se debita de la cuenta.</small>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Cuenta de origen (DOP)</label>
+                    <label class="form-label">Cuenta de origen</label>
                     <select id="pay-account" class="form-control" required>
                         <option value="">Seleccionar cuenta</option>
                     </select>
                     <small id="no-dop-accounts-msg" class="text-danger d-none">
-                        No tienes cuentas en DOP. <a href="?module=accounts">Crea una cuenta primero</a>.
+                        No tienes cuentas en RD$ ni en US$. <a href="?module=accounts">Crea una cuenta primero</a>.
                     </small>
                 </div>
                 <div class="card mb-3">
@@ -891,15 +883,15 @@ if (!isset($_SESSION['user_id'])) {
                                 <input type="number" step="0.01" id="pay-usd" class="form-control" placeholder="0.00" value="0">
                             </div>
                         </div>
-                        <div class="mb-2">
-                            <label>Monto en DOP a debitar</label>
-                            <div class="input-group">
-                                <span class="input-group-text">RD$</span>
-                                <input type="number" step="0.01" id="dop-for-usd" class="form-control" placeholder="0.00" value="0">
-                            </div>
-                            <small class="text-muted">Indica cuántos pesos debitas de tu cuenta para pagar ese monto en USD.</small>
-                        </div>
                     </div>
+                </div>
+                <div class="mb-3 d-none" id="pay-equiv-div">
+                    <label class="form-label" id="pay-equiv-label">Monto a debitar de la cuenta</label>
+                    <div class="input-group">
+                        <span class="input-group-text" id="pay-equiv-sym">RD$</span>
+                        <input type="number" step="0.01" id="pay-equiv" class="form-control" placeholder="0.00" value="0">
+                    </div>
+                    <small class="text-muted" id="pay-equiv-help">Cuánto sale de tu cuenta para cubrir ese pago, porque está en otra moneda.</small>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Fecha de pago</label>

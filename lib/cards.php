@@ -47,16 +47,20 @@ function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mi
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
-/** Valida moneda, monto y fecha comunes a gasto y crédito. @return float equivalente en RD$ */
-function card_check_movement(PDO $pdo, int $uid, string $currency, float $amount, ?float $amount_dop, string $date, ?int $category_id): float
+/**
+ * Valida moneda, monto y fecha comunes a gasto y crédito.
+ * Un gasto/crédito en USD sobre la tarjeta NO necesita equivalente en RD$ (la deuda queda en USD);
+ * si el usuario lo envía igual se guarda, si no queda sin equivalente.
+ * @return ?float equivalente en RD$ (null = sin equivalente)
+ */
+function card_check_movement(PDO $pdo, int $uid, string $currency, float $amount, ?float $amount_dop, string $date, ?int $category_id): ?float
 {
     if ($amount <= 0)                           throw new ApiException('El monto debe ser mayor a 0.');
     if (!in_list($currency, ['USD', 'DOP']))    throw new ApiException('Moneda inválida.');
-    $dop = $currency === 'DOP' ? $amount : (float) $amount_dop;
-    if ($dop <= 0)                              throw new ApiException('Indica el equivalente en RD$ del monto en USD.');
     if (!valid_date($date))                     throw new ApiException('La fecha no es válida (YYYY-MM-DD).');
     if (!category_usable($pdo, $category_id, $uid)) throw new ApiException('Categoría no válida.');
-    return $dop;
+    if ($currency === 'DOP') return $amount;
+    return ($amount_dop !== null && $amount_dop > 0) ? $amount_dop : null;
 }
 
 function card_expense(PDO $pdo, int $uid, int $card_id, string $currency, float $amount, ?float $amount_dop, string $date, string $desc, ?int $category_id): void
@@ -97,25 +101,37 @@ function card_credit(PDO $pdo, int $uid, int $card_id, string $currency, float $
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
-/** Paga la tarjeta desde una cuenta en RD$. @return float total debitado */
-function card_pay(PDO $pdo, int $uid, int $card_id, int $account_id, float $pay_usd, float $pay_dop, float $dop_for_usd, string $date): float
+/**
+ * Paga la tarjeta desde una cuenta en RD$ o en US$.
+ * $pay_usd / $pay_dop = cuánta deuda de la tarjeta se paga en cada moneda.
+ * Lo que está en la MISMA moneda que la cuenta se debita 1:1; la parte en la otra moneda necesita
+ * $cross_equiv = cuánto se debita de la cuenta (en su moneda) para cubrirla.
+ * @return float total debitado de la cuenta (en la moneda de la cuenta)
+ */
+function card_pay(PDO $pdo, int $uid, int $card_id, int $account_id, float $pay_usd, float $pay_dop, float $cross_equiv, string $date): float
 {
-    $total = round($pay_dop + $dop_for_usd, 2);
     if ($card_id <= 0 || $account_id <= 0 || $card_id === $account_id) throw new ApiException('Tarjeta o cuenta de origen inválida.');
-    if ($pay_usd < 0 || $pay_dop < 0 || $dop_for_usd < 0)             throw new ApiException('Los montos no pueden ser negativos.');
+    if ($pay_usd < 0 || $pay_dop < 0 || $cross_equiv < 0)             throw new ApiException('Los montos no pueden ser negativos.');
     if (!valid_date($date))                                           throw new ApiException('La fecha de pago no es válida (YYYY-MM-DD).');
     if ($pay_usd <= 0 && $pay_dop <= 0)                               throw new ApiException('Debe ingresar al menos un monto a pagar.');
-    if ($pay_usd > 0 && $dop_for_usd <= 0)                            throw new ApiException('Para pagar en USD debe especificar el monto en DOP a debitar.');
-    if ($pay_usd <= 0 && $dop_for_usd > 0)                            throw new ApiException('El monto en DOP para USD solo aplica si pagas una cantidad en USD.');
 
     $pdo->beginTransaction();
     try {
         tx_lock_accounts($pdo, [$account_id, $card_id], $uid);
         $acc = tx_account($pdo, $account_id, $uid);
-        if ($acc['currency_code'] !== 'DOP' || in_array($acc['type'], CARD_KINDS, true)) {
-            throw new ApiException('La cuenta de origen debe ser una cuenta en DOP (no una tarjeta).');
+        $cur = $acc['currency_code'];
+        if (!in_array($cur, ['DOP', 'USD'], true) || in_array($acc['type'], CARD_KINDS, true)) {
+            throw new ApiException('La cuenta de origen debe ser una cuenta en RD$ o US$ (no una tarjeta).');
         }
-        if ((float) $acc['balance'] < $total) throw new ApiException('Saldo insuficiente. Disponible: RD$ ' . number_format((float) $acc['balance'], 2));
+        $same  = $cur === 'USD' ? $pay_usd : $pay_dop;   // misma moneda que la cuenta: 1 a 1
+        $cross = $cur === 'USD' ? $pay_dop : $pay_usd;   // otra moneda: requiere equivalente
+        $sym   = $cur === 'USD' ? 'US$ ' : 'RD$ ';
+        if ($cross > 0 && $cross_equiv <= 0) {
+            throw new ApiException('Como la cuenta es en ' . ($cur === 'USD' ? 'US$' : 'RD$') . ' y pagas ' . ($cur === 'USD' ? 'RD$' : 'US$') . ', indica cuánto se debita de la cuenta (equivalente).');
+        }
+        if ($cross <= 0 && $cross_equiv > 0) throw new ApiException('El equivalente solo aplica cuando pagas en una moneda distinta a la de la cuenta.');
+        $total = round($same + $cross_equiv, 2);
+        if ((float) $acc['balance'] < $total) throw new ApiException('Saldo insuficiente. Disponible: ' . $sym . number_format((float) $acc['balance'], 2));
 
         $c = card_lock($pdo, $uid, $card_id);
         if ($pay_usd > 0 && (float) $c['balance_usd'] < $pay_usd) throw new ApiException('Balance USD insuficiente en la tarjeta.');
@@ -126,14 +142,14 @@ function card_pay(PDO $pdo, int $uid, int $card_id, int $account_id, float $pay_
         if ($pay_dop > 0) $pdo->prepare("UPDATE accounts SET balance_dop = balance_dop - ? WHERE id = ?")->execute([$pay_dop, $card_id]);
 
         $desc = 'Pago de tarjeta';
-        if ($pay_usd > 0) $desc .= ' - USD: $' . number_format($pay_usd, 2) . ' (RD$ ' . number_format($dop_for_usd, 2) . ')';
-        if ($pay_dop > 0) $desc .= ' - DOP: RD$ ' . number_format($pay_dop, 2);
+        if ($pay_usd > 0) $desc .= ' - USD: $' . number_format($pay_usd, 2) . ($cur === 'DOP' ? ' (RD$ ' . number_format($cross_equiv, 2) . ')' : '');
+        if ($pay_dop > 0) $desc .= ' - DOP: RD$ ' . number_format($pay_dop, 2) . ($cur === 'USD' ? ' (US$ ' . number_format($cross_equiv, 2) . ')' : '');
 
         $pdo->prepare("INSERT INTO transactions (user_id, account_id, category_id, type, kind, excluded_from_reports,
                 amount, original_amount, original_currency, converted_amount_dop, payment_usd_amount, payment_dop_amount,
                 date, description, transfer_to_account)
-            VALUES (?, ?, NULL, 'expense', 'card_payment', 1, ?, ?, 'DOP', ?, ?, ?, ?, ?, ?)")
-            ->execute([$uid, $account_id, $total, $total, $total, $pay_usd, $pay_dop, $date, $desc, $card_id]);
+            VALUES (?, ?, NULL, 'expense', 'card_payment', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([$uid, $account_id, $total, $total, $cur, $cur === 'DOP' ? $total : null, $pay_usd, $pay_dop, $date, $desc, $card_id]);
         $pdo->commit();
         return $total;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }

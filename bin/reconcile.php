@@ -70,7 +70,7 @@ foreach ($bad as $b) $say("Transacción #{$b['id']}: DOP {$b['converted_amount_d
 echo "== Operaciones en otra moneda sin equivalente en RD$ ==\n";
 $bad = $pdo->query("SELECT t.id, a.currency_code FROM transactions t JOIN accounts a ON a.id = t.account_id
     WHERE a.type NOT IN ('debit_card','credit_card') AND a.currency_code <> 'DOP' AND t.type IN ('income','expense')
-      AND t.kind <> 'opening_balance' AND (t.converted_amount_dop IS NULL OR t.converted_amount_dop <= 0)" . str_replace('user_id', 't.user_id', $uf))->fetchAll(PDO::FETCH_ASSOC);
+      AND t.kind NOT IN ('opening_balance','card_payment') AND (t.converted_amount_dop IS NULL OR t.converted_amount_dop <= 0)" . str_replace('user_id', 't.user_id', $uf))->fetchAll(PDO::FETCH_ASSOC);
 foreach ($bad as $b) $say("Transacción #{$b['id']} en {$b['currency_code']} sin equivalente en RD$");
 
 echo "== Metas: saldo = suma de abonos; abonos con cuenta tienen su movimiento ==\n";

@@ -31,9 +31,11 @@ try {
             $stmt->execute([$user_id]);
             $cards = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+            // Cuentas desde las que se puede pagar una tarjeta (RD$ o US$, no tarjetas)
             $stmt2 = $pdo->prepare("
-                SELECT id, name, balance FROM accounts
-                WHERE user_id = ? AND currency_code = 'DOP' AND type IN ('cash', 'bank')
+                SELECT id, name, balance, currency_code FROM accounts
+                WHERE user_id = ? AND currency_code IN ('DOP','USD') AND type IN ('cash', 'bank')
+                ORDER BY name
             ");
             $stmt2->execute([$user_id]);
             $dop_accounts = $stmt2->fetchAll(PDO::FETCH_ASSOC);
@@ -84,7 +86,7 @@ try {
             echo json_encode([
                 'success'           => true,
                 'cards'             => $cards,
-                'dop_accounts'      => $dop_accounts,
+                'pay_accounts'      => $dop_accounts,
                 'categories'        => $categories,
                 'income_categories' => $income_categories,
                 'total_balance_usd' => (float) $total_balance_usd,
@@ -124,13 +126,16 @@ try {
         case 'pay_card':
             $pay_usd = money_in($_POST['pay_usd'] ?? 0);
             $pay_dop = money_in($_POST['pay_dop'] ?? 0);
-            $dop_usd = money_in($_POST['dop_amount_for_usd'] ?? 0);
+            $equiv   = money_in($_POST['equiv_amount'] ?? $_POST['dop_amount_for_usd'] ?? 0);
             $total   = card_pay($pdo, (int) $user_id, (int) ($_POST['card_id'] ?? 0), (int) ($_POST['account_id'] ?? 0),
-                                $pay_usd, $pay_dop, $dop_usd, trim($_POST['payment_date'] ?? ''));
+                                $pay_usd, $pay_dop, $equiv, trim($_POST['payment_date'] ?? ''));
+            $accCur  = $pdo->prepare("SELECT currency_code FROM accounts WHERE id = ? AND user_id = ?");
+            $accCur->execute([(int) ($_POST['account_id'] ?? 0), (int) $user_id]);
+            $sym     = $accCur->fetchColumn() === 'USD' ? 'US$ ' : 'RD$ ';
             $summary = [];
-            if ($pay_usd > 0) $summary[] = "💵 USD pagados: $" . number_format($pay_usd, 2) . " (RD$ " . number_format($dop_usd, 2) . " debitados)";
+            if ($pay_usd > 0) $summary[] = "💵 USD pagados: $" . number_format($pay_usd, 2);
             if ($pay_dop > 0) $summary[] = "🇩🇴 DOP pagados: RD$ " . number_format($pay_dop, 2);
-            $summary[] = "💰 Total descontado: RD$ " . number_format($total, 2);
+            $summary[] = "💰 Total descontado de la cuenta: " . $sym . number_format($total, 2);
             json_ok('¡Pago registrado exitosamente!', ['summary' => $summary]);
 
         case 'delete_card':
@@ -171,6 +176,8 @@ try {
                     t.amount,
                     t.original_currency          AS currency,
                     t.converted_amount_dop,
+                    NULL                         AS payment_usd_amount,
+                    NULL                         AS payment_dop_amount,
                     'expense'                    AS row_type,
                     cat.name                     AS category_name
                 FROM transactions t
@@ -193,6 +200,8 @@ try {
                     t.amount,
                     t.original_currency          AS currency,
                     t.converted_amount_dop,
+                    NULL                         AS payment_usd_amount,
+                    NULL                         AS payment_dop_amount,
                     'credit'                     AS row_type,
                     cat.name                     AS category_name
                 FROM transactions t
@@ -211,8 +220,10 @@ try {
                     t.date,
                     t.description,
                     t.amount,
-                    'DOP'     AS currency,
-                    t.amount  AS converted_amount_dop,
+                    COALESCE(t.original_currency, 'DOP') AS currency,
+                    t.converted_amount_dop,
+                    t.payment_usd_amount,
+                    t.payment_dop_amount,
                     'payment' AS row_type,
                     NULL      AS category_name
                 FROM transactions t
@@ -281,9 +292,14 @@ try {
                         $running_dop = round($running_dop + (float) $t['amount'], 2);
                     }
                 } else {
-                    // Pago: redujo la deuda → sumar hacia atrás (siempre DOP en amount)
-                    $t['balance_after'] = $running_dop;
-                    $running_dop = round($running_dop + (float) $t['amount'], 2);
+                    // Pago: redujo la deuda en USD y/o DOP de la tarjeta → sumar hacia atrás cada parte.
+                    // 'amount' es lo debitado de la cuenta (puede ser US$ o RD$); el saldo mostrado es el de la tarjeta.
+                    $pu = (float) ($t['payment_usd_amount'] ?? 0);
+                    $pd = (float) ($t['payment_dop_amount'] ?? 0);
+                    if ($pd > 0 || $pu <= 0) { $t['balance_after'] = $running_dop; $t['balance_symbol'] = 'RD$'; }
+                    else                     { $t['balance_after'] = $running_usd; $t['balance_symbol'] = '$'; }
+                    $running_usd = round($running_usd + $pu, 2);
+                    $running_dop = round($running_dop + $pd, 2);
                 }
             }
             unset($t);

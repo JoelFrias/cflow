@@ -59,7 +59,10 @@ class AccountsCardsDebtsTest extends DbTestCase
         card_expense($this->pdo, $u, $c, 'DOP', 300, null, date('Y-m-d'), 'y', null);
         $this->assertSame(['40.00', '300.00'], array_values($this->cardRow($c)));
         try { card_expense($this->pdo, $u, $c, 'USD', 70, 4000, date('Y-m-d'), '', null); $this->fail('pasó el límite'); } catch (ApiException $e) { $this->assertStringContainsString('Límite', $e->getMessage()); }
-        try { card_expense($this->pdo, $u, $c, 'USD', 5, null, date('Y-m-d'), '', null); $this->fail('sin equivalente'); } catch (ApiException $e) { $this->assertStringContainsString('equivalente', $e->getMessage()); }
+        // un gasto en USD sobre la tarjeta NO pide equivalente en RD$ (queda sin equivalente)
+        card_expense($this->pdo, $u, $c, 'USD', 5, null, date('Y-m-d'), 'sin equivalente', null);
+        $this->assertSame(['45.00', '300.00'], array_values($this->cardRow($c)));
+        $this->assertNull($this->pdo->query("SELECT converted_amount_dop FROM transactions WHERE description = 'sin equivalente'")->fetchColumn());
         try { card_delete($this->pdo, $u, $c); $this->fail('borró con deuda'); } catch (ApiException $e) { $this->assertTrue(true); }
     }
 
@@ -80,11 +83,51 @@ class AccountsCardsDebtsTest extends DbTestCase
         $this->assertSame(['40.00', '300.00'], array_values($this->cardRow($c)));
     }
 
+    public function testPayUsdDebtWithUsdAccountNeedsNoEquivalent(): void
+    {
+        $u = $this->makeUser(); $usd = $this->makeAccount($u, 'USD', 500); $c = $this->card($u);
+        card_expense($this->pdo, $u, $c, 'USD', 40, null, date('Y-m-d'), '', null);
+        $total = card_pay($this->pdo, $u, $c, $usd, 25, 0, 0, date('Y-m-d'));      // 1 a 1, sin equivalente
+        $this->assertSame(25.0, $total);
+        $this->assertSame(475.0, $this->balance($usd));
+        $this->assertSame(['15.00', '0.00'], array_values($this->cardRow($c)));
+        $row = $this->pdo->query("SELECT id, original_currency FROM transactions WHERE kind = 'card_payment'")->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame('USD', $row['original_currency']);
+        card_delete_transaction($this->pdo, $u, $c, (int) $row['id']);
+        $this->assertSame(500.0, $this->balance($usd));
+        $this->assertSame(['40.00', '0.00'], array_values($this->cardRow($c)));
+    }
+
+    public function testPayDopDebtWithUsdAccountNeedsEquivalent(): void
+    {
+        $u = $this->makeUser(); $usd = $this->makeAccount($u, 'USD', 500); $c = $this->card($u);
+        card_expense($this->pdo, $u, $c, 'DOP', 6000, null, date('Y-m-d'), '', null);
+        try { card_pay($this->pdo, $u, $c, $usd, 0, 6000, 0, date('Y-m-d')); $this->fail('sin equivalente'); }
+        catch (ApiException $e) { $this->assertStringContainsString('equivalente', $e->getMessage()); }
+        $total = card_pay($this->pdo, $u, $c, $usd, 0, 6000, 100, date('Y-m-d'));  // se debitan US$100
+        $this->assertSame(100.0, $total);
+        $this->assertSame(400.0, $this->balance($usd));
+        $this->assertSame(['0.00', '0.00'], array_values($this->cardRow($c)));
+    }
+
+    public function testMixedCurrencyPaymentFromDopAccount(): void
+    {
+        $u = $this->makeUser(); $dop = $this->makeAccount($u, 'DOP', 10000); $c = $this->card($u);
+        card_expense($this->pdo, $u, $c, 'USD', 50, null, date('Y-m-d'), '', null);
+        card_expense($this->pdo, $u, $c, 'DOP', 400, null, date('Y-m-d'), '', null);
+        $this->assertSame(3400.0, card_pay($this->pdo, $u, $c, $dop, 50, 400, 3000, date('Y-m-d')));   // 400 (1:1) + 3000 por los US$50
+        $this->assertSame(6600.0, $this->balance($dop));
+        $this->assertSame(['0.00', '0.00'], array_values($this->cardRow($c)));
+        // equivalente sin parte en otra moneda: rechazado
+        card_expense($this->pdo, $u, $c, 'DOP', 100, null, date('Y-m-d'), '', null);
+        try { card_pay($this->pdo, $u, $c, $dop, 0, 100, 50, date('Y-m-d')); $this->fail('equivalente sobrante'); } catch (ApiException $e) { $this->assertTrue(true); }
+    }
+
     public function testPayCardValidations(): void
     {
         $u = $this->makeUser(); $acc = $this->makeAccount($u, 'DOP', 100); $usd = $this->makeAccount($u, 'USD', 100); $c = $this->card($u);
         card_expense($this->pdo, $u, $c, 'DOP', 50, null, date('Y-m-d'), '', null);
-        $bad = [[$acc, 0, 60, 0], [$acc, 0, 0, 0], [$acc, 5, 0, 0], [$usd, 0, 10, 0], [$c, 0, 10, 0], [$acc, 0, 500, 0], [$acc, 0, 60, 0]];
+        $bad = [[$acc, 0, 60, 0], [$acc, 0, 0, 0], [$acc, 5, 0, 0], [$usd, 0, 10, 0], [$c, 0, 10, 0], [$acc, 0, 500, 0], [$acc, 0, 60, 0], [$usd, 0, 0, 0]];
         foreach ($bad as [$from, $pu, $pd, $dfu]) {
             try { card_pay($this->pdo, $u, $c, $from, $pu, $pd, $dfu, date('Y-m-d')); $this->fail('aceptó pago inválido'); } catch (ApiException $e) { $this->assertTrue(true); }
         }
