@@ -136,7 +136,7 @@ if (empty($base_path)) $base_path = '';
             .main-content {
                 margin-left: 0;
                 width: 100%;
-                padding: 30px 15px 92px 15px; /* top-bar arriba + bottom-nav (76px) + margen */
+                padding: calc(58px + env(safe-area-inset-top, 0px) + 14px) 15px 92px 15px; /* top-bar (58px) + margen / bottom-nav (76px) + margen */
             }
 
             /* Ocultar el botón hamburguesa clásico */
@@ -240,7 +240,9 @@ if (empty($base_path)) $base_path = '';
                 align-items: center;
                 justify-content: space-between;
                 background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%);
-                padding: 12px 20px;
+                height: calc(58px + env(safe-area-inset-top, 0px));
+                padding: env(safe-area-inset-top, 0px) 16px 0;
+                gap: 10px;
                 position: fixed;
                 top: 0;
                 left: 0;
@@ -274,8 +276,17 @@ if (empty($base_path)) $base_path = '';
                 display: flex;
                 align-items: center;
                 gap: 6px;
+                min-width: 0;
+                max-width: 48vw;
             }
-        }
+
+            .mobile-top-bar .user-pill span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .mobile-top-bar .app-brand { flex-shrink: 0; }
 
         /* ============================================ */
         /* BARRA INFERIOR MÓVIL — NAVEGACIÓN PRINCIPAL */
