@@ -50,4 +50,19 @@ class DashboardTest extends DbTestCase
         $d = $this->pdo->query("SELECT date FROM transactions WHERE account_id = " . (int) $acc['id'] . " AND kind = 'opening_balance'")->fetchColumn();
         $this->assertSame(date('Y-m-d'), $d);
     }
+
+    public function testCrossCurrencyTransfersChangeTheDopTotal(): void
+    {
+        $u = $this->makeUser();
+        $dop = $this->makeAccount($u, 'DOP', 10000);
+        $usd = $this->makeAccount($u, 'USD', 0);
+        $dop2 = $this->makeAccount($u, 'DOP', 0);
+        $today = date('Y-m-d');
+        // RD$6,000 → USD (el usuario indica que reciben US$100)
+        $this->create($u, ['type' => 'transfer', 'account_id' => $dop, 'transfer_to' => $usd, 'amount' => 6000, 'equivalent_amount' => 100, 'date' => $today]);
+        // entre cuentas RD$: no cambia el total
+        $this->create($u, ['type' => 'transfer', 'account_id' => $dop, 'transfer_to' => $dop2, 'amount' => 500, 'date' => $today]);
+
+        $this->assertSame([$today => -6000.0], dash_net_by_day($this->pdo, $u, date('Y-m-01')));
+    }
 }

@@ -635,9 +635,12 @@ if (empty($base_path)) $base_path = '';
                     <small><?= htmlspecialchars($_SESSION['user_username'] ?? $_SESSION['user_name']) ?></small>
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-light cf-theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Tema claro/oscuro"><i class="fas fa-moon"></i></button>
-                <a href="logout.php?t=<?= urlencode($csrf) ?>" class="btn btn-sm btn-outline-light" aria-label="Cerrar sesión">
-                    <i class="fas fa-sign-out-alt"></i> Salir
-                </a>
+                <form method="post" action="logout.php" class="d-inline m-0 cf-logout-form">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                    <button type="submit" class="btn btn-sm btn-outline-light" aria-label="Cerrar sesión">
+                        <i class="fas fa-sign-out-alt"></i> Salir
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -759,10 +762,13 @@ if (empty($base_path)) $base_path = '';
 
         <hr class="drawer-divider">
 
-        <a href="logout.php?t=<?= urlencode($csrf) ?>" class="drawer-logout">
-            <i class="fas fa-sign-out-alt"></i>
-            <span>Cerrar sesión</span>
-        </a>
+        <form method="post" action="logout.php" class="m-0 cf-logout-form">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+            <button type="submit" class="drawer-logout" style="width:100%;border:0;background:none;text-align:left">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Cerrar sesión</span>
+            </button>
+        </form>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

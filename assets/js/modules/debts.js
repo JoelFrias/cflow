@@ -18,6 +18,10 @@ const DebtModule = (() => {
     function dbEsc(str) {
         return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
+    /* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
+    function jsArg(s) {
+        return JSON.stringify(String(s ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#039;');
+    }
     function dbEscJs(str) {
         return String(str ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     }
@@ -74,11 +78,11 @@ const DebtModule = (() => {
         const editBtns = `<button class="db-action-btn" onclick="DebtModule.editDebt(${debt.id})" title="Editar">✎</button>
                <button class="db-action-btn" onclick="DebtModule.charges(${debt.id})" title="Intereses y cargos">% Cargos</button>`;
         const actionBtns = isPaid
-            ? `<button class="db-action-btn" onclick="DebtModule.showHistory(${debt.id}, '${dbEscJs(debt.creditor)}')">≡ Historial</button>${editBtns}`
-            : `<button class="db-action-btn pay" onclick="DebtModule.showPayModal(${debt.id}, '${dbEscJs(debt.creditor)}', ${debt.pending})">Pagar</button>
-               <button class="db-action-btn" onclick="DebtModule.showHistory(${debt.id}, '${dbEscJs(debt.creditor)}')">≡ Historial</button>
+            ? `<button class="db-action-btn" onclick="DebtModule.showHistory(${debt.id}, ${jsArg(debt.creditor)})">≡ Historial</button>${editBtns}`
+            : `<button class="db-action-btn pay" onclick="DebtModule.showPayModal(${debt.id}, ${jsArg(debt.creditor)}, ${debt.pending})">Pagar</button>
+               <button class="db-action-btn" onclick="DebtModule.showHistory(${debt.id}, ${jsArg(debt.creditor)})">≡ Historial</button>
                ${editBtns}
-               <button class="db-action-btn del" onclick="DebtModule.confirmDelete(${debt.id}, '${dbEscJs(debt.creditor)}')">✕</button>`;
+               <button class="db-action-btn del" onclick="DebtModule.confirmDelete(${debt.id}, ${jsArg(debt.creditor)})">✕</button>`;
 
         return `
         <div class="db-card ${cardClass}" id="debt-card-${debt.id}">

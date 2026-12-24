@@ -1,3 +1,7 @@
+/* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
+function jsArg(s) {
+    return JSON.stringify(String(s ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#039;');
+}
 // assets/js/modules/goals.js — extraído de modules/goals.php (sin cambios de lógica).
 const GOALS_AJAX_URL = 'ajax/goals.php';
 
@@ -59,7 +63,7 @@ function renderGoalCard(goal) {
     const deadlineFmt = deadline.toLocaleDateString('es-DO', { day:'2-digit', month:'short', year:'numeric' });
 
     const deleteBtn = (!isCompleted && parseFloat(goal.current_amount) == 0)
-        ? `<button class="gl-action-btn del" onclick="confirmDeleteGoal(${goal.id}, '${glEsc(goal.name)}')" title="Eliminar">✕</button>`
+        ? `<button class="gl-action-btn del" onclick="confirmDeleteGoal(${goal.id}, ${jsArg(goal.name)})" title="Eliminar">✕</button>`
         : '';
 
     const monthlyNote = (!isCompleted && remaining > 0 && daysLeft > 0)
@@ -79,8 +83,8 @@ function renderGoalCard(goal) {
                 </div>
             </div>
             <div class="gl-card-actions">
-                ${!isCompleted ? `<button class="gl-action-btn abonar" onclick="openContributionModal(${goal.id}, '${glEsc(goal.name)}')">+ Abonar</button>` : ''}
-                <button class="gl-action-btn" onclick="openHistoryModal(${goal.id}, '${glEsc(goal.name)}')" title="Historial">≡</button>
+                ${!isCompleted ? `<button class="gl-action-btn abonar" onclick="openContributionModal(${goal.id}, ${jsArg(goal.name)})">+ Abonar</button>` : ''}
+                <button class="gl-action-btn" onclick="openHistoryModal(${goal.id}, ${jsArg(goal.name)})" title="Historial">≡</button>
                 <button class="gl-action-btn" onclick="editGoal(${goal.id})" title="Editar">✎</button>
                 ${deleteBtn}
             </div>

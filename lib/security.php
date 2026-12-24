@@ -1,6 +1,8 @@
 <?php
 // lib/security.php — CSRF, rate limiting persistente, política de contraseñas y validaciones de propiedad.
-// Requiere que config/database.php ya se haya cargado ($pdo + sesión).
+// Requiere que config/database.php ya se haya cargado ($pdo).
+// La sesión endurecida y la zona horaria no dependen del config del servidor: se cargan aquí (idempotente).
+require_once __DIR__ . '/session.php';
 
 function csrf_token(): string
 {
@@ -109,9 +111,15 @@ function category_usable(PDO $pdo, ?int $category_id, int $user_id): bool
 function session_enforce_password_version(PDO $pdo): void
 {
     if (empty($_SESSION['user_id'])) return;
-    $st = $pdo->prepare("SELECT password_changed_at FROM users WHERE id = ? LIMIT 1");
-    $st->execute([$_SESSION['user_id']]);
-    $row = $st->fetch(PDO::FETCH_ASSOC);
+    try {
+        $st = $pdo->prepare("SELECT password_changed_at FROM users WHERE id = ? LIMIT 1");
+        $st->execute([$_SESSION['user_id']]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Migración 002 aún sin aplicar: no tumbar el sitio; se registra y se omite la comprobación.
+        error_log('session_enforce_password_version: ' . $e->getMessage());
+        return;
+    }
     if (!$row) { $_SESSION = []; return; }
 
     if (!array_key_exists('pw_changed_at', $_SESSION)) {      // sesión previa a esta versión

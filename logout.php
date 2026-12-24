@@ -1,9 +1,9 @@
 <?php
-// logout.php — Cierra sesión. Requiere el token CSRF (?t=) para evitar cierres forzados desde otros sitios.
+// logout.php — Cierra sesión. Solo POST con token CSRF (el token no viaja en la URL ni queda en logs/Referer).
 require_once 'config/database.php';
 require_once 'lib/security.php';
 
-$t = $_GET['t'] ?? '';
+$t = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? ($_POST['csrf_token'] ?? '') : '';
 if ($t !== '' && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $t)) {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {

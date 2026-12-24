@@ -148,6 +148,19 @@ class AccountsCardsDebtsTest extends DbTestCase
         $this->assertSame(100.0, $this->balance($a));
         $this->assertSame(0, (int) $this->pdo->query("SELECT COUNT(*) FROM debt_payments")->fetchColumn());
     }
+
+    public function testCardPaymentRejectsDopForUsdWithoutUsdAmount(): void
+    {
+        $u = $this->makeUser();
+        $acc = $this->makeAccount($u, 'DOP', 1000);
+        $card = (int) card_create($this->pdo, $u, 'Visa', 'credit_card', '500', '5000')['id'];
+        try {
+            card_pay($this->pdo, $u, $card, $acc, 0, 100, 300, date('Y-m-d'));
+            $this->fail('aceptó DOP-para-USD sin monto en USD');
+        } catch (ApiException $e) {
+            $this->assertSame(1000.0, $this->balance($acc));   // no se debitó nada
+        }
+    }
 }
 
 /** Ajusta el saldo a 0 y elimina (el saldo inicial 100 impide borrar). */

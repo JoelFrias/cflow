@@ -1,3 +1,7 @@
+/* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
+function jsArg(s) {
+    return JSON.stringify(String(s ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#039;');
+}
 // assets/js/modules/cards.js — extraído de modules/cards.php (sin cambios de lógica).
 const CARDS_AJAX_URL = 'ajax/cards.php';
 
@@ -90,7 +94,7 @@ function buildCardInnerHTML(card) {
     const canDelete = parseFloat(card.balance_usd)===0 && parseFloat(card.balance_dop)===0;
     const deleteBtn = canDelete
         ? `<button class="card-action-btn" style="flex:0 0 36px;" title="Eliminar tarjeta"
-               onclick="confirmDelete(${card.id},'${escapeHtml(card.name)}')">
+               onclick="confirmDelete(${card.id},${jsArg(card.name)})">
                <i class="fas fa-trash" style="font-size:11px;color:#e24b4a;"></i>
            </button>`
         : '';
@@ -130,7 +134,7 @@ function buildCardInnerHTML(card) {
             <button class="card-action-btn btn-pay" onclick="openPayModal(${card.id})">
                 <i class="fas fa-money-bill-wave" style="font-size:10px;"></i> Pagar
             </button>
-            <button class="card-action-btn" onclick="openHistoryModal(${card.id},'${escapeHtml(card.name)}')">
+            <button class="card-action-btn" onclick="openHistoryModal(${card.id},${jsArg(card.name)})">
                 <i class="fas fa-history" style="font-size:10px;"></i>
             </button>
             ${deleteBtn}
@@ -318,7 +322,7 @@ function renderMobileDetailPanel(card) {
             }).join('') + `
                 <div class="detail-row" style="justify-content:center;">
                     <span style="font-size:12px;color:var(--cf-blue-ink);cursor:pointer;"
-                          onclick="openHistoryModal(${card.id},'${escapeHtml(card.name)}')">
+                          onclick="openHistoryModal(${card.id},${jsArg(card.name)})">
                         Ver historial completo →
                     </span>
                 </div>`;

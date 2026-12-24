@@ -215,6 +215,12 @@ document.addEventListener('click', function (e) {
                 setTimeout(() => { el.remove(); rmCheckEmpty(); }, 240);
             }
 
+            // Recurrente: el servidor ya creó la siguiente ocurrencia; mostrarla (va al final, por fecha)
+            if (data.next) {
+                document.getElementById('rm-empty')?.remove();
+                document.getElementById('rm-active-body').appendChild(rmRenderItem(data.next));
+            }
+
             const histCard = document.getElementById('history-card');
             const histBody = document.getElementById('history-body');
             histCard.style.display = 'block';

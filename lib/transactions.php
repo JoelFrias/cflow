@@ -113,8 +113,6 @@ function tx_assert_editable_kind(array $t, string $verb): void
     if (($t['kind'] ?? 'normal') === 'opening_balance') throw new ApiException("El saldo inicial no se puede {$verb}: usa una transacción de ajuste.");
     if (($t['kind'] ?? 'normal') === 'debt_payment') throw new ApiException("Para {$verb} un pago de deuda hazlo desde el módulo de deudas.");
     if (($t['kind'] ?? 'normal') === 'goal_contribution') throw new ApiException("Para {$verb} un abono a meta hazlo desde el módulo de metas.");
-    if (($t['kind'] ?? 'normal') === 'goal_contribution') throw new ApiException("Para {$verb} un abono a meta hazlo desde el módulo de metas.");
-    if (($t['kind'] ?? 'normal') === 'goal_contribution') throw new ApiException("Para {$verb} un abono a meta hazlo desde el módulo de metas.");
     if (($t['kind'] ?? 'normal') === 'card_payment') throw new ApiException("Para {$verb} un pago de tarjeta hazlo desde el módulo de tarjetas.");
 }
 

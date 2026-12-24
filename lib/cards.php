@@ -106,6 +106,7 @@ function card_pay(PDO $pdo, int $uid, int $card_id, int $account_id, float $pay_
     if (!valid_date($date))                                           throw new ApiException('La fecha de pago no es válida (YYYY-MM-DD).');
     if ($pay_usd <= 0 && $pay_dop <= 0)                               throw new ApiException('Debe ingresar al menos un monto a pagar.');
     if ($pay_usd > 0 && $dop_for_usd <= 0)                            throw new ApiException('Para pagar en USD debe especificar el monto en DOP a debitar.');
+    if ($pay_usd <= 0 && $dop_for_usd > 0)                            throw new ApiException('El monto en DOP para USD solo aplica si pagas una cantidad en USD.');
 
     $pdo->beginTransaction();
     try {
