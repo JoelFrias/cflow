@@ -301,3 +301,12 @@ kbd.cf-kbd {
 .cf-bar, .cf-section-label, .cf-empty, .cf-loading, .cf-bar-input {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
+
+/* Montos: nunca se cortan con "…". Si no caben en una línea bajan a la siguiente
+   (el usuario siempre debe poder leer la cantidad completa). */
+html body .db-stat b,
+html body .gl-stat-val, html body .db-stat-val,
+html body .gl-ex-val,  html body .db-ex-val,  html body .acc-ex-val,
+html body .acc-card-balance, html body .cf-stat b {
+  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word;
+}

@@ -58,7 +58,7 @@
 .db-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
 .db-stat { background: var(--cf-surface-2); border-radius: 8px; padding: 11px 13px; min-width: 0; }
 .db-stat small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.db-stat b { display: block; font-size: 17px; font-weight: 650; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-stat b { display: block; font-size: clamp(12px, 3.6vw, 17px); font-weight: 650; margin-top: 2px; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
 .db-stat span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
 .db-stat.income b { color: var(--green); } .db-stat.expense b { color: var(--red); }
 .db-stat.pos b { color: var(--green); } .db-stat.neg b { color: var(--red); }
