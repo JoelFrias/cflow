@@ -44,12 +44,12 @@ jobs:
           }
 
           echo "::group::Subida completa"
-          run_lftp "mirror -R --parallel=1 --verbose _deploy /htdocs"
+          run_lftp "mirror -R --no-perms --parallel=1 --verbose _deploy /htdocs"
           echo "::endgroup::"
 
           for attempt in 1 2 3 4 5; do
             echo "::group::Verificación $attempt (solo tamaños)"
-            diff_out=$(run_lftp "mirror -R --ignore-time --dry-run --verbose _deploy /htdocs" 2>&1 || true)
+            diff_out=$(run_lftp "mirror -R --no-perms --ignore-time --dry-run --verbose _deploy /htdocs" 2>&1 || true)
             pending=$(echo "$diff_out" | grep -Ec '^(put|mkdir|rm) ' || true)
             echo "$diff_out" | tail -n 30
             echo "::endgroup::"
@@ -58,7 +58,7 @@ jobs:
               exit 0
             fi
             echo "Archivos distintos o truncados: $pending. Reparando…"
-            run_lftp "mirror -R --ignore-time --parallel=1 --verbose _deploy /htdocs"
+            run_lftp "mirror -R --no-perms --ignore-time --parallel=1 --verbose _deploy /htdocs"
           done
 
           echo "::error::Quedaron archivos incompletos en el servidor después de 5 intentos."
