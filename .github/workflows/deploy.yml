@@ -29,11 +29,11 @@ jobs:
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
-          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
         run: |
           run_lftp() {
-            lftp -u "$FTP_USER" -p "$FTP_PORT" "$FTP_HOST" <<LFTP
+            lftp -u "$FTP_USER,$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<LFTP
           set ftp:ssl-allow no
           set net:max-retries 5
           set net:timeout 30
