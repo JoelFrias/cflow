@@ -35,7 +35,7 @@ function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limi
     $limit_usd = card_limit($limit_usd);
     $limit_dop = card_limit($limit_dop);
     $ini = ['USD' => round(money_in($initial_usd ?: 0), 2), 'DOP' => round(money_in($initial_dop ?: 0), 2)];
-    if ($ini['USD'] < 0 || $ini['DOP'] < 0) throw new ApiException('El balance inicial no puede ser negativo.');
+    if ($ini['USD'] < 0 || $ini['DOP'] < 0) throw new ApiException('La deuda actual no puede ser negativa.');
 
     $pdo->beginTransaction();
     try {

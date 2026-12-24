@@ -660,17 +660,17 @@ if (!isset($_SESSION['user_id'])) {
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Balance actual (USD)</label>
+                        <label class="form-label">Deuda actual (USD)</label>
                         <input type="number" step="0.01" min="0" id="card-initial-usd" class="form-control" placeholder="0.00">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Balance actual (DOP)</label>
+                        <label class="form-label">Deuda actual (DOP)</label>
                         <input type="number" step="0.01" min="0" id="card-initial-dop" class="form-control" placeholder="0.00">
                     </div>
                 </div>
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle"></i>
-                    <small>Si la tarjeta ya tiene deuda, escríbela en <b>Balance actual</b>: queda como "Saldo inicial" y <b>no</b> cuenta como gasto en el dashboard ni en los reportes. Los balances van separados por moneda.</small>
+                    <small>Si la tarjeta ya tiene deuda, escribe aquí lo que <b>debes ahora</b> (no lo disponible): queda como "Saldo inicial" y <b>no</b> cuenta como gasto en el dashboard ni en los reportes. Los balances van separados por moneda.</small>
                 </div>
             </div>
             <div class="modal-footer">

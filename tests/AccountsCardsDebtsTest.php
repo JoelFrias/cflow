@@ -45,7 +45,7 @@ class AccountsCardsDebtsTest extends DbTestCase
         $z = (int) card_create($this->pdo, $u, 'Vacía', 'debit_card', null, null)['id'];
         $this->assertSame(['0.00', '0.00'], array_values($this->cardRow($z)));
         $this->assertSame(2, (int) $this->pdo->query("SELECT COUNT(*) FROM transactions")->fetchColumn());
-        try { card_create($this->pdo, $u, 'Mala', 'credit_card', null, null, '-5', 0); $this->fail('aceptó negativo'); } catch (ApiException $e) { $this->assertStringContainsString('negativo', $e->getMessage()); }
+        try { card_create($this->pdo, $u, 'Mala', 'credit_card', null, null, '-5', 0); $this->fail('aceptó negativo'); } catch (ApiException $e) { $this->assertStringContainsString('negativa', $e->getMessage()); }
     }
 
     public function testAccountCurrencyLockedWithMovementsAndDeleteNeedsZeroBalance(): void

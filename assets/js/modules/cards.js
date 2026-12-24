@@ -393,7 +393,7 @@ document.getElementById('btn-create-card').addEventListener('click', function ()
     const iniUsd   = document.getElementById('card-initial-usd').value;
     const iniDop   = document.getElementById('card-initial-dop').value;
     if (!name) { showError('El nombre de la tarjeta es obligatorio.'); return; }
-    if (parseFloat(iniUsd) < 0 || parseFloat(iniDop) < 0) { showError('El balance actual no puede ser negativo.'); return; }
+    if (parseFloat(iniUsd) < 0 || parseFloat(iniDop) < 0) { showError('La deuda actual no puede ser negativa.'); return; }
 
     setLoading('btn-create-card','btn-create-card-text','btn-create-card-spinner',true);
     ajaxPost({ action:'create_card', name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, initial_usd:iniUsd, initial_dop:iniDop })
