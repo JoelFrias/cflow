@@ -149,7 +149,7 @@
 .sk-line { height: 13px; margin-bottom: 8px; } .sk-val { height: 26px; width: 55%; margin-bottom: 4px; } .sk-sm { height: 10px; width: 40%; }
 
 /* ── Tip ── */
-.tip { display: flex; gap: 9px; align-items: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+.tip { display: flex; gap: 9px; align-items: center; font-size: 12px; color: var(--muted); margin: 2px 2px 14px; }
 .tip i { color: var(--amber); }
 
 @media (max-width: 991px) { .db-grid.wide, .db-grid.two { grid-template-columns: 1fr; } }
@@ -209,6 +209,9 @@
       <?php endfor; ?>
     </div>
   </div>
+
+  <!-- ── Tip del día (debajo del balance) ── -->
+  <div class="tip"><i class="fas fa-lightbulb"></i><span id="tip-text"></span></div>
 
   <!-- ── Acciones rápidas ── -->
   <div class="qa-row" aria-label="Acciones rápidas">
@@ -320,7 +323,6 @@
     </div>
   </section>
 
-  <div class="tip"><i class="fas fa-lightbulb"></i><span id="tip-text"></span></div>
 </div>
 
 <!-- ════════════════════════════════════════════
