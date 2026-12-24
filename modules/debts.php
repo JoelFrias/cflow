@@ -240,31 +240,36 @@ $ajax_url = 'ajax/debts.php';
 .db-card.overdue::before { background: #7c3aed; }
 
 /* ── Header de tarjeta ── */
+/* Escritorio: nombre + fecha a la izquierda, botones a la derecha.
+   Móvil: nombre → botones → fecha, cada uno a todo el ancho (ver @media abajo). */
 .db-card-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name actions" "meta actions";
+    column-gap: 10px;
+    row-gap: 3px;
+    align-items: start;
     margin-bottom: 14px;
 }
-.db-card-info { flex: 1; min-width: 0; }
 .db-card-name {
+    grid-area: name;
     font-size: 15px;
     font-weight: 600;
     color: var(--cf-ink);
-    margin-bottom: 3px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    white-space: normal;          /* el nombre nunca se corta: si es largo, baja de línea */
+    overflow-wrap: anywhere;
 }
 .db-card-meta {
+    grid-area: meta;
     font-size: 11px;
     color: var(--cf-faint);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
     flex-wrap: wrap;
 }
+.db-card-meta > span { white-space: nowrap; }
 .db-pill {
     display: inline-flex;
     align-items: center;
@@ -278,9 +283,9 @@ $ajax_url = 'ajax/debts.php';
 .pill-pending { background: var(--cf-amber-bg); color: var(--cf-amber-ink); }
 
 .db-card-actions {
+    grid-area: actions;
     display: flex;
     gap: 4px;
-    flex-shrink: 0;
     flex-wrap: wrap;
     justify-content: flex-end;
 }
@@ -597,7 +602,15 @@ $ajax_url = 'ajax/debts.php';
 }
 @media (max-width: 479px) {
     .db-stats { grid-template-columns: 1fr 1fr; }
-    .db-card-actions { flex-wrap: wrap; }
+}
+@media (max-width: 767px) {
+    .db-card-top {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "name" "actions" "meta";
+        row-gap: 10px;
+    }
+    .db-card-actions { justify-content: flex-start; gap: 6px; }
+    .db-action-btn { height: 34px; }
 }
 </style>
 

@@ -87,15 +87,13 @@ const DebtModule = (() => {
         return `
         <div class="db-card ${cardClass}" id="debt-card-${debt.id}">
             <div class="db-card-top">
-                <div class="db-card-info">
-                    <div class="db-card-name">${dbEsc(debt.creditor)}</div>
-                    <div class="db-card-meta">
-                        <span>${dueFmt}</span>
-                        ${interestNote}
-                        ${pillHtml}
-                    </div>
-                </div>
+                <div class="db-card-name">${dbEsc(debt.creditor)}</div>
                 <div class="db-card-actions">${actionBtns}</div>
+                <div class="db-card-meta">
+                    <span>${dueFmt}</span>
+                    ${interestNote}
+                    ${pillHtml}
+                </div>
             </div>
 
             <div class="db-progress-row">
