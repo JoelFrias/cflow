@@ -287,6 +287,7 @@ if (empty($base_path)) $base_path = '';
             }
 
             .mobile-top-bar .app-brand { flex-shrink: 0; }
+        }
 
         /* ============================================ */
         /* BARRA INFERIOR MÓVIL — NAVEGACIÓN PRINCIPAL */

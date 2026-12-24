@@ -3,6 +3,12 @@
 // Solo decide qué mostrar: dashboard (si hay sesión) o la pantalla de auth.
 // No procesa formularios. No genera JSON. Solo renderiza.
 
+// Requisito mínimo: sin esto PHP falla en silencio (pantalla en blanco) al cargar el resto del código.
+if (PHP_VERSION_ID < 80100) {
+    http_response_code(500);
+    exit('CFlow necesita PHP 8.1 o superior. Versión actual del servidor: ' . PHP_VERSION . '. Cámbiala en el panel del hosting (PHP version / PHP Config).');
+}
+
 require_once 'config/database.php';
 
 if (isLoggedIn()) {
