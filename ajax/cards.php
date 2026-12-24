@@ -103,7 +103,8 @@ try {
         // ============================================
         case 'create_card':
             $card = card_create($pdo, (int) $user_id, trim($_POST['name'] ?? ''), trim($_POST['type'] ?? ''),
-                $_POST['credit_limit_usd'] ?? null, $_POST['credit_limit_dop'] ?? null);
+                $_POST['credit_limit_usd'] ?? null, $_POST['credit_limit_dop'] ?? null,
+                $_POST['initial_usd'] ?? 0, $_POST['initial_dop'] ?? 0);
             json_ok('Tarjeta creada correctamente.', ['card' => $card]);
 
         case 'edit_card':

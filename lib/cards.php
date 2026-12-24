@@ -24,14 +24,37 @@ function card_validate(string $name, string $type): void
     if (!in_list($type, CARD_KINDS))             throw new ApiException('Tipo de tarjeta inválido.');
 }
 
-function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limit_usd, mixed $limit_dop): array
+/**
+ * Crea la tarjeta. $initial_usd / $initial_dop = balance (deuda) con el que ya viene la tarjeta.
+ * Igual que el saldo inicial de las cuentas: queda como movimiento "Saldo inicial" auditable,
+ * fuera de reportes (no cuenta como gasto del mes ni afecta presupuestos/dashboard).
+ */
+function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limit_usd, mixed $limit_dop, mixed $initial_usd = 0, mixed $initial_dop = 0): array
 {
     card_validate($name, $type);
-    $pdo->prepare("INSERT INTO accounts (user_id, name, type, credit_limit_usd, credit_limit_dop, balance_usd, balance_dop)
-                   VALUES (?,?,?,?,?,0,0)")->execute([$uid, $name, $type, card_limit($limit_usd), card_limit($limit_dop)]);
-    $st = $pdo->prepare("SELECT * FROM accounts WHERE id = ?");
-    $st->execute([(int) $pdo->lastInsertId()]);
-    return $st->fetch(PDO::FETCH_ASSOC);
+    $limit_usd = card_limit($limit_usd);
+    $limit_dop = card_limit($limit_dop);
+    $ini = ['USD' => round(money_in($initial_usd ?: 0), 2), 'DOP' => round(money_in($initial_dop ?: 0), 2)];
+    if ($ini['USD'] < 0 || $ini['DOP'] < 0) throw new ApiException('El balance inicial no puede ser negativo.');
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare("INSERT INTO accounts (user_id, name, type, credit_limit_usd, credit_limit_dop, balance_usd, balance_dop)
+                       VALUES (?,?,?,?,?,?,?)")->execute([$uid, $name, $type, $limit_usd, $limit_dop, $ini['USD'], $ini['DOP']]);
+        $id = (int) $pdo->lastInsertId();
+        foreach ($ini as $cur => $amount) {
+            if ($amount <= 0) continue;
+            $pdo->prepare("INSERT INTO transactions (user_id, account_id, category_id, type, kind, excluded_from_reports, amount,
+                    original_amount, original_currency, card_currency, converted_amount_dop, date, description)
+                VALUES (?, ?, NULL, 'expense', 'opening_balance', 1, ?, ?, ?, ?, ?, ?, 'Saldo inicial')")
+                ->execute([$uid, $id, $amount, $amount, $cur, $cur, $cur === 'DOP' ? $amount : null, date('Y-m-d')]);
+        }
+        $st = $pdo->prepare("SELECT * FROM accounts WHERE id = ?");
+        $st->execute([$id]);
+        $card = $st->fetch(PDO::FETCH_ASSOC);
+        $pdo->commit();
+        return $card;
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
 function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mixed $limit_usd, mixed $limit_dop): void

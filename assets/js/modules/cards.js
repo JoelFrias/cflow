@@ -198,7 +198,7 @@ function renderMobileSlider(cards, initialIdx = 0) {
     const panel  = document.getElementById('card-detail-panel');
 
     if (cards.length === 0) {
-        slider.innerHTML = `<div style="flex:0 0 calc(100vw - 30px);">${cardsEmptyHtml()}</div>`;
+        slider.innerHTML = `<div style="flex:1 0 100%;">${cardsEmptyHtml()}</div>`;
         dotsEl.innerHTML = '';
         panel.style.display = 'none';
         return;
@@ -390,10 +390,13 @@ document.getElementById('btn-create-card').addEventListener('click', function ()
     const type     = document.getElementById('card-type').value;
     const limitUsd = document.getElementById('card-limit-usd').value;
     const limitDop = document.getElementById('card-limit-dop').value;
+    const iniUsd   = document.getElementById('card-initial-usd').value;
+    const iniDop   = document.getElementById('card-initial-dop').value;
     if (!name) { showError('El nombre de la tarjeta es obligatorio.'); return; }
+    if (parseFloat(iniUsd) < 0 || parseFloat(iniDop) < 0) { showError('El balance actual no puede ser negativo.'); return; }
 
     setLoading('btn-create-card','btn-create-card-text','btn-create-card-spinner',true);
-    ajaxPost({ action:'create_card', name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop })
+    ajaxPost({ action:'create_card', name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, initial_usd:iniUsd, initial_dop:iniDop })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             showSuccess(data.message);
@@ -401,6 +404,8 @@ document.getElementById('btn-create-card').addEventListener('click', function ()
             document.getElementById('card-name').value = '';
             document.getElementById('card-limit-usd').value = '';
             document.getElementById('card-limit-dop').value = '';
+            document.getElementById('card-initial-usd').value = '';
+            document.getElementById('card-initial-dop').value = '';
             loadCards();
         })
         .catch(err => showError('Error de red al crear la tarjeta.', err.message))

@@ -209,9 +209,10 @@ try {
                 $d = $cur->format('Y-m-d');
                 if (isset($daily_map[$d])) {
                     $running += (float) $daily_map[$d]['income'] - (float) $daily_map[$d]['expense'];
+                    // Solo se grafican los días con movimiento (los demás no aportan información)
+                    $labels[]   = $cur->format('d/m');
+                    $balances[] = round($running, 2);
                 }
-                $labels[]   = $cur->format('d/m');
-                $balances[] = round($running, 2);
                 $cur->modify('+1 day');
             }
 
@@ -283,6 +284,7 @@ try {
 
             $cashflow = [];
             for ($m = 1; $m <= 12; $m++) {
+                if (!isset($by_month[$m])) continue;   // meses sin movimientos no se muestran
                 $cashflow[] = [
                     'month'   => ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][$m - 1],
                     'income'  => (float) ($by_month[$m]['income']  ?? 0),

@@ -36,7 +36,7 @@ foreach ($pdo->query("SELECT id, name, balance_usd, balance_dop FROM accounts WH
     foreach (['USD' => 'balance_usd', 'DOP' => 'balance_dop'] as $cur => $col) {
         $st = $pdo->prepare("
             SELECT COALESCE(SUM(CASE WHEN type='expense' THEN amount WHEN type='income' THEN -amount END),0)
-            FROM transactions WHERE account_id = ? AND original_currency = ? AND kind = 'normal'");
+            FROM transactions WHERE account_id = ? AND original_currency = ? AND kind IN ('normal','opening_balance')");
         $st->execute([$c['id'], $cur]);
         $spent = (float) $st->fetchColumn();
         $col2  = $cur === 'USD' ? 'payment_usd_amount' : 'payment_dop_amount';

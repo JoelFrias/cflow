@@ -154,7 +154,7 @@ if (!isset($_SESSION['user_id'])) {
 @media (max-width: 767px) {
     .cards-desktop { display: none !important; }
 
-    /* el slider sale al borde de la pantalla para poder deslizar, pero la primera tarjeta alinea con el contenido */
+    /* el slider sale al borde de la pantalla para poder deslizar */
     .cards-slider-outer { margin: 0 -15px; }
     .cards-slider-wrap {
         display: flex;
@@ -163,15 +163,15 @@ if (!isset($_SESSION['user_id'])) {
         scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        padding: 0 15px 4px;
-        scroll-padding-left: 15px;
+        /* la tarjeta activa queda centrada y se asoman las vecinas de ambos lados */
+        padding: 0 calc((100vw - min(100vw - 64px, 340px)) / 2) 4px;
     }
     .cards-slider-wrap::-webkit-scrollbar { display: none; }
 
     .card-slide {
-        flex: 0 0 calc(100vw - 64px);
-        max-width: 340px;
-        scroll-snap-align: start;
+        flex: 0 0 min(calc(100vw - 64px), 340px);
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
         background: var(--cf-surface);
         border: var(--soft-border);
         border-radius: var(--card-radius);
@@ -658,9 +658,19 @@ if (!isset($_SESSION['user_id'])) {
                         <input type="number" step="0.01" id="card-limit-dop" class="form-control" placeholder="Opcional">
                     </div>
                 </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Balance actual (USD)</label>
+                        <input type="number" step="0.01" min="0" id="card-initial-usd" class="form-control" placeholder="0.00">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Balance actual (DOP)</label>
+                        <input type="number" step="0.01" min="0" id="card-initial-dop" class="form-control" placeholder="0.00">
+                    </div>
+                </div>
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle"></i>
-                    <small>La tarjeta puede tener gastos en USD y DOP, con balances separados por moneda.</small>
+                    <small>Si la tarjeta ya tiene deuda, escríbela en <b>Balance actual</b>: queda como "Saldo inicial" y <b>no</b> cuenta como gasto en el dashboard ni en los reportes. Los balances van separados por moneda.</small>
                 </div>
             </div>
             <div class="modal-footer">
