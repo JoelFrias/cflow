@@ -297,9 +297,19 @@ try {
                 $by_month[(int) $row['month_num']] = $row;
             }
 
+            // Mismo criterio que la tendencia: se omiten los meses anteriores al primer movimiento;
+            // desde ese mes hasta el actual (o diciembre en años pasados) se muestran todos, con o sin movimientos.
+            $st = $pdo->prepare("SELECT MIN(date) FROM transactions WHERE user_id = ?");
+            $st->execute([$user_id]);
+            $first = $st->fetchColumn() ?: null;
+            $first_year  = $first ? (int) substr($first, 0, 4) : PHP_INT_MAX;
+            $first_month = $first_year < $year ? 1 : ($first_year === $year ? (int) substr($first, 5, 2) : 13);
+            $cur_year    = (int) date('Y');
+            $last_month  = $year < $cur_year ? 12 : ($year === $cur_year ? (int) date('n') : 0);
+            if ($by_month) $last_month = max($last_month, max(array_keys($by_month)));   // movimientos con fecha futura también se ven
+
             $cashflow = [];
-            for ($m = 1; $m <= 12; $m++) {
-                if (!isset($by_month[$m])) continue;   // meses sin movimientos no se muestran
+            for ($m = $first_month; $m <= $last_month; $m++) {
                 $cashflow[] = [
                     'month'   => ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][$m - 1],
                     'income'  => (float) ($by_month[$m]['income']  ?? 0),
