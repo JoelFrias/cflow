@@ -2,7 +2,7 @@
 Options -Indexes
 
 # Archivos de configuración, dependencias, scripts y documentación: nunca por HTTP
-<FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|phpunit\.xml.*|.*\.(sql|md|sh|log|bak|backup|yml|yaml|dist|example|ini|lock))$">
+<FilesMatch "^(\.env.*|\.git.*|\.ftp-deploy.*|composer\.(json|lock)|phpunit\.xml.*|.*\.(sql|md|sh|log|bak|backup|yml|yaml|dist|example|ini|lock))$">
     Require all denied
 </FilesMatch>
 
