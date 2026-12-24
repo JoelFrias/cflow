@@ -4,6 +4,12 @@
 // validaciones más estrictas y eliminación segura con reversión contable.
 
 require_once '../config/database.php';
+require_once '../lib/security.php';
+require_once '../lib/money.php';
+require_once '../lib/api.php';
+require_once '../lib/transactions.php';
+require_once '../lib/debts.php';
+csrf_enforce();
 
 header('Content-Type: application/json');
 
@@ -17,8 +23,7 @@ function fail(string $msg, string $full = ''): never
 {
     echo json_encode([
         'success'      => false,
-        'message'      => $msg,
-        'full_message' => $full ?: $msg,
+        'message'      => $msg
     ]);
     exit;
 }
@@ -64,240 +69,23 @@ try {
         // REGISTRAR DEUDA
         // ====================================================================
         case 'add_debt':
-            $creditor      = trim($_POST['creditor']      ?? '');
-            $total         = (float) ($_POST['total_amount']  ?? 0);
-            $interest      = (float) ($_POST['interest_rate'] ?? 0);
-            $due_date      = trim($_POST['due_date']      ?? '') ?: null;
-
-            if ($creditor === '')    fail('El nombre del acreedor es obligatorio.');
-            if ($total    <= 0)     fail('El monto total debe ser mayor a 0.');
-            if ($interest <  0)     fail('La tasa de interés no puede ser negativa.');
-            if ($interest >= 100)   fail('La tasa de interés parece incorrecta (≥ 100 %).');
-
-            // Validar formato de fecha si se envió
-            if ($due_date !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due_date)) {
-                fail('Formato de fecha incorrecto (esperado YYYY-MM-DD).');
-            }
-
-            // La inserción de una sola fila no requiere transacción explícita,
-            // pero la envolvemos para consistencia ante futuros triggers/auditoría.
-            $pdo->beginTransaction();
-
-            $stmt = $pdo->prepare("
-                INSERT INTO debts
-                    (user_id, creditor, total_amount, interest_rate, due_date)
-                VALUES (?, ?, ?, ?, ?)
-            ");
-            $stmt->execute([$user_id, $creditor, $total, $interest, $due_date]);
-            $new_id = (int) $pdo->lastInsertId();
-
-            $pdo->commit();
-
-            echo json_encode([
-                'success' => true,
-                'message' => 'Deuda registrada correctamente.',
-                'debt_id' => $new_id,
-            ]);
-            break;
+            $id = debt_create($pdo, $user_id, trim($_POST['creditor'] ?? ''), money_in($_POST['total_amount'] ?? 0),
+                (float) ($_POST['interest_rate'] ?? 0), trim($_POST['due_date'] ?? '') ?: null);
+            json_ok('Deuda registrada correctamente.', ['debt_id' => $id]);
 
         // ====================================================================
-        // REGISTRAR PAGO DE DEUDA
+        // PAGAR / ELIMINAR (lib/debts.php)
         // ====================================================================
         case 'pay_debt':
-            $debt_id      = (int)   ($_POST['debt_id']      ?? 0);
-            $account_id   = (int)   ($_POST['account_id']   ?? 0);
-            $amount       = (float) ($_POST['amount']        ?? 0);
-            $payment_date = trim($_POST['payment_date'] ?? date('Y-m-d'));
+            $amount = money_in($_POST['amount'] ?? 0);
+            $r = debt_pay($pdo, $user_id, (int) ($_POST['debt_id'] ?? 0), (int) ($_POST['account_id'] ?? 0), $amount,
+                trim($_POST['payment_date'] ?? date('Y-m-d')));
+            json_ok('Se pagaron RD$ ' . number_format($amount, 2) . ' correctamente.', $r);
 
-            if (!$debt_id)    fail('ID de deuda inválido.');
-            if (!$account_id) fail('Debe seleccionar una cuenta.');
-            if ($amount <= 0) fail('El monto debe ser mayor a 0.');
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $payment_date)) {
-                fail('Formato de fecha incorrecto.');
-            }
-
-            $pdo->beginTransaction();
-
-            // — Bloqueo pesimista: leer fila con FOR UPDATE para evitar
-            //   pagos simultáneos que excedan la deuda pendiente.
-            $stmt = $pdo->prepare("
-                SELECT * FROM debts
-                WHERE id = ? AND user_id = ?
-                FOR UPDATE
-            ");
-            $stmt->execute([$debt_id, $user_id]);
-            $debt = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$debt) {
-                $pdo->rollBack();
-                fail('Deuda no encontrada.');
-            }
-            if ($debt['status'] === 'paid') {
-                $pdo->rollBack();
-                fail('Esta deuda ya está completamente pagada.');
-            }
-
-            $pending = round((float)$debt['total_amount'] - (float)$debt['paid_amount'], 4);
-            if ($amount > $pending + 0.001) {       // tolerancia de 0.1 centavo
-                $pdo->rollBack();
-                fail('El monto excede la deuda pendiente. Pendiente: RD$ ' . number_format($pending, 2));
-            }
-
-            // — Verificar cuenta (FOR UPDATE para evitar saldo negativo concurrente)
-            $stmt = $pdo->prepare("
-                SELECT a.*, c.symbol, a.currency_code
-                FROM   accounts   a
-                JOIN   currencies c ON a.currency_code = c.code
-                WHERE  a.id = ? AND a.user_id = ?
-                FOR UPDATE
-            ");
-            $stmt->execute([$account_id, $user_id]);
-            $account = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$account) {
-                $pdo->rollBack();
-                fail('Cuenta no encontrada.');
-            }
-            if ($account['currency_code'] !== 'DOP') {
-                $pdo->rollBack();
-                fail('La cuenta debe estar en Pesos Dominicanos (DOP).');
-            }
-            if (in_array($account['type'], ['debit_card', 'credit_card'], true)) {
-                $pdo->rollBack();
-                fail('No se pueden usar tarjetas para pagar deudas.');
-            }
-            if ((float)$account['balance'] < $amount) {
-                $pdo->rollBack();
-                fail(
-                    "Saldo insuficiente en '{$account['name']}'. " .
-                    "Disponible: {$account['symbol']} " . number_format($account['balance'], 2)
-                );
-            }
-
-            // 1. Registrar pago
-            $pdo->prepare("
-                INSERT INTO debt_payments
-                    (debt_id, account_id, amount, payment_date, currency_code)
-                VALUES (?, ?, ?, ?, 'DOP')
-            ")->execute([$debt_id, $account_id, $amount, $payment_date]);
-
-            $debt_payment_id = (int) $pdo->lastInsertId();
-
-            // 2. Registrar en transactions con referencia al debt_payment_id
-            //    para poder identificarla de forma exacta en delete_payment.
-            $description = 'Pago de deuda: ' . $debt['creditor'];
-            $pdo->prepare("
-                INSERT INTO transactions
-                    (user_id, account_id, category_id, type,
-                     amount, original_amount, original_currency,
-                     converted_amount_dop, date, description, reference_id)
-                VALUES (?, ?, 12, 'expense',
-                        ?, ?, 'DOP',
-                        ?, ?, ?, ?)
-            ")->execute([
-                $user_id,
-                $account_id,
-                $amount,
-                $amount,        // original_amount
-                $amount,        // converted_amount_dop (ya es DOP)
-                $payment_date,
-                $description,
-                $debt_payment_id,   // ← vínculo directo, elimina búsqueda frágil
-            ]);
-
-            // 3. Actualizar deuda
-            $new_paid      = round((float)$debt['paid_amount'] + $amount, 4);
-            $is_fully_paid = $new_paid >= (float)$debt['total_amount'] - 0.001;
-
-            $pdo->prepare("
-                UPDATE debts
-                SET paid_amount = ?,
-                    status      = IF(? >= total_amount - 0.001, 'paid', status)
-                WHERE id = ?
-            ")->execute([$new_paid, $new_paid, $debt_id]);
-
-            // 4. Descontar saldo de la cuenta
-            $pdo->prepare("
-                UPDATE accounts SET balance = balance - ? WHERE id = ?
-            ")->execute([$amount, $account_id]);
-
-            $pdo->commit();
-
-            echo json_encode([
-                'success'        => true,
-                'message'        => 'Se pagaron RD$ ' . number_format($amount, 2) . ' correctamente.',
-                'is_fully_paid'  => $is_fully_paid,
-                'new_paid'       => $new_paid,
-                'pending'        => round(max(0, $pending - $amount), 4),
-                'debt_payment_id'=> $debt_payment_id,
-            ]);
-            break;
-
-        // ====================================================================
-        // ELIMINAR DEUDA
-        // Revierte también todos los pagos asociados (saldo + transacciones)
-        // para no dejar la contabilidad descuadrada.
-        // ====================================================================
         case 'delete_debt':
             $debt_id = (int) ($_POST['debt_id'] ?? 0);
-
-            if (!$debt_id) fail('ID de deuda inválido.');
-
-            $pdo->beginTransaction();
-
-            // Confirmar propiedad
-            $stmt = $pdo->prepare("
-                SELECT * FROM debts WHERE id = ? AND user_id = ? FOR UPDATE
-            ");
-            $stmt->execute([$debt_id, $user_id]);
-            $debt = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$debt) {
-                $pdo->rollBack();
-                fail('Deuda no encontrada o sin permiso para eliminarla.');
-            }
-
-            // Obtener pagos existentes para revertir saldos
-            $stmt = $pdo->prepare("
-                SELECT dp.account_id, dp.amount, dp.id AS payment_id
-                FROM   debt_payments dp
-                WHERE  dp.debt_id = ?
-                FOR UPDATE
-            ");
-            $stmt->execute([$debt_id]);
-            $payments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            foreach ($payments as $p) {
-                // Devolver dinero a la cuenta
-                $pdo->prepare("
-                    UPDATE accounts SET balance = balance + ? WHERE id = ?
-                ")->execute([(float)$p['amount'], (int)$p['account_id']]);
-
-                // Eliminar transacción contable vinculada
-                $pdo->prepare("
-                    DELETE FROM transactions
-                    WHERE reference_id = ?
-                    AND   category_id  = 12
-                    AND   type         = 'expense'
-                    AND   user_id      = ?
-                    LIMIT 1
-                ")->execute([(int)$p['payment_id'], $user_id]);
-            }
-
-            // Eliminar pagos y deuda (FK ON DELETE CASCADE también cubriría
-            // debt_payments, pero lo hacemos explícito para mayor control)
-            $pdo->prepare("DELETE FROM debt_payments WHERE debt_id = ?")->execute([$debt_id]);
-            $pdo->prepare("DELETE FROM debts WHERE id = ? AND user_id = ?")->execute([$debt_id, $user_id]);
-
-            $pdo->commit();
-
-            echo json_encode([
-                'success'          => true,
-                'message'          => 'Deuda eliminada y pagos revertidos correctamente.',
-                'debt_id'          => $debt_id,
-                'payments_reverted'=> count($payments),
-            ]);
-            break;
+            $n = debt_delete($pdo, $user_id, $debt_id);
+            json_ok('Deuda eliminada y pagos revertidos correctamente.', ['debt_id' => $debt_id, 'payments_reverted' => $n]);
 
         // ====================================================================
         // HISTORIAL DE PAGOS DE UNA DEUDA
@@ -356,128 +144,40 @@ try {
             ]);
             break;
 
-        // ====================================================================
-        // REVERTIR / ELIMINAR UN PAGO INDIVIDUAL
-        // ====================================================================
         case 'delete_payment':
-            $payment_id = (int) ($_POST['payment_id'] ?? 0);
+            $r = debt_delete_payment($pdo, $user_id, (int) ($_POST['payment_id'] ?? 0));
+            json_ok('Pago de RD$ ' . number_format($r['amount'], 2) . ' revertido correctamente.',
+                ['payment_id' => (int) $_POST['payment_id'], 'debt_id' => $r['debt_id'], 'new_paid' => $r['new_paid']]);
 
-            if (!$payment_id) fail('ID de pago inválido.');
+        // ====================================================================
+        // EDITAR DEUDA / CARGOS DE INTERÉS (lógica en lib/debts.php)
+        // ====================================================================
+        case 'edit_debt':
+            debt_update($pdo, $user_id, (int) ($_POST['debt_id'] ?? 0), trim($_POST['creditor'] ?? ''),
+                money_in($_POST['total_amount'] ?? 0), (float) ($_POST['interest_rate'] ?? 0),
+                trim($_POST['due_date'] ?? '') ?: null);
+            json_ok('Deuda actualizada.');
 
-            $pdo->beginTransaction();
+        case 'add_charge':
+            debt_add_charge($pdo, $user_id, (int) ($_POST['debt_id'] ?? 0), money_in($_POST['amount'] ?? 0),
+                trim($_POST['charge_date'] ?? date('Y-m-d')), trim($_POST['note'] ?? ''));
+            json_ok('Cargo registrado: se sumó al total de la deuda.');
 
-            // Obtener pago con bloqueo y verificar propiedad
-            $stmt = $pdo->prepare("
-                SELECT dp.*,
-                       d.user_id    AS debt_owner,
-                       d.total_amount,
-                       d.paid_amount,
-                       d.creditor
-                FROM   debt_payments dp
-                JOIN   debts         d ON dp.debt_id = d.id
-                WHERE  dp.id = ?
-                FOR UPDATE
-            ");
-            $stmt->execute([$payment_id]);
-            $payment = $stmt->fetch(PDO::FETCH_ASSOC);
+        case 'delete_charge':
+            debt_delete_charge($pdo, $user_id, (int) ($_POST['charge_id'] ?? 0));
+            json_ok('Cargo eliminado.');
 
-            if (!$payment) {
-                $pdo->rollBack();
-                fail('Pago no encontrado.');
-            }
-            if ((int)$payment['debt_owner'] !== $user_id) {
-                $pdo->rollBack();
-                fail('Sin permiso para revertir este pago.');
-            }
-
-            $amount     = (float) $payment['amount'];
-            $account_id = (int)   $payment['account_id'];
-            $debt_id    = (int)   $payment['debt_id'];
-
-            // 1. Eliminar pago
-            $pdo->prepare("DELETE FROM debt_payments WHERE id = ?")->execute([$payment_id]);
-
-            // 2. Eliminar la transacción usando reference_id (vínculo directo,
-            //    sin riesgo de borrar una transacción equivocada por coincidencia).
-            $deleted = $pdo->prepare("
-                DELETE FROM transactions
-                WHERE reference_id = ?
-                AND   category_id  = 12
-                AND   type         = 'expense'
-                AND   user_id      = ?
-                LIMIT 1
-            ");
-            $deleted->execute([$payment_id, $user_id]);
-
-            // Fallback: si reference_id no existe (registros previos a la migración)
-            if ($deleted->rowCount() === 0) {
-                $pdo->prepare("
-                    DELETE FROM transactions
-                    WHERE user_id     = ?
-                    AND   account_id  = ?
-                    AND   amount      = ?
-                    AND   date        = ?
-                    AND   description = ?
-                    AND   type        = 'expense'
-                    AND   category_id = 12
-                    ORDER BY created_at DESC
-                    LIMIT 1
-                ")->execute([
-                    $user_id,
-                    $account_id,
-                    $amount,
-                    $payment['payment_date'],
-                    'Pago de deuda: ' . $payment['creditor'],
-                ]);
-            }
-
-            // 3. Ajustar paid_amount y status de la deuda
-            $new_paid = round(max(0, (float)$payment['paid_amount'] - $amount), 4);
-            $pdo->prepare("
-                UPDATE debts
-                SET paid_amount = ?,
-                    status      = CASE
-                                    WHEN ? < total_amount - 0.001 THEN 'pending'
-                                    ELSE status
-                                  END
-                WHERE id = ?
-            ")->execute([$new_paid, $new_paid, $debt_id]);
-
-            // 4. Restaurar saldo en la cuenta
-            $pdo->prepare("
-                UPDATE accounts SET balance = balance + ? WHERE id = ?
-            ")->execute([$amount, $account_id]);
-
-            $pdo->commit();
-
-            echo json_encode([
-                'success'    => true,
-                'message'    => 'Pago de RD$ ' . number_format($amount, 2) . ' revertido correctamente.',
-                'payment_id' => $payment_id,
-                'debt_id'    => $debt_id,
-                'new_paid'   => $new_paid,
-            ]);
-            break;
+        case 'get_charges':
+            $st = $pdo->prepare("SELECT c.id, c.amount, c.charge_date, c.note FROM debt_charges c
+                                 JOIN debts d ON d.id = c.debt_id WHERE c.debt_id = ? AND d.user_id = ?
+                                 ORDER BY c.charge_date DESC, c.id DESC");
+            $st->execute([(int) ($_GET['debt_id'] ?? $_POST['debt_id'] ?? 0), $user_id]);
+            json_ok('', ['charges' => $st->fetchAll(PDO::FETCH_ASSOC)]);
 
         default:
             fail("Acción '{$action}' no reconocida.");
     }
 
-} catch (PDOException $e) {
-    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-    $full = 'PDOException: ' . $e->getMessage()
-          . ' | ' . $e->getFile() . ':' . $e->getLine();
-    echo json_encode([
-        'success'      => false,
-        'message'      => 'Error en la base de datos. Revisa la consola.',
-        'full_message' => $full,
-    ]);
-} catch (Exception $e) {
-    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-    echo json_encode([
-        'success'      => false,
-        'message'      => $e->getMessage(),
-        'full_message' => 'Exception: ' . $e->getMessage()
-                        . ' | ' . $e->getFile() . ':' . $e->getLine(),
-    ]);
+} catch (Throwable $e) {
+    api_handle_exception($pdo, $e, 'debts');
 }

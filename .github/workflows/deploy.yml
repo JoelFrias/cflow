@@ -3,14 +3,18 @@ name: Deploy to InfinityFree
 on:
   push:
     branches:
-      - main  # cambia a tu rama si es diferente
+      - main
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout código
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
@@ -21,3 +25,25 @@ jobs:
           port: ${{ secrets.FTP_PORT }}
           local-dir: ./
           server-dir: /htdocs/
+          # Lo que no se necesita en producción
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            tests/**
+            bin/**
+            vendor/**
+            composer.*
+            phpunit.xml
+            *.md
+            start.sh
+            database/**
+            config/database.php
+            .env*
+            PLAN_MEJORAS.md
+            libs/fpdf/doc/**
+            libs/fpdf/tutorial/**
+            libs/fpdf/makefont/**
+            libs/fpdf/*.htm
+            libs/fpdf/*.css
+            libs/fpdf/*.txt

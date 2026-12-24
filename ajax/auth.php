@@ -3,6 +3,7 @@
 // Solo responde JSON. Nunca renderiza HTML.
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../lib/security.php';
 
 header('Content-Type: application/json');
 header('X-Content-Type-Options: nosniff');
@@ -36,28 +37,12 @@ function verify_csrf(): void {
     }
 }
 
-/**
- * Rate limiting simple basado en sesión.
- * Bloquea si se superan $max intentos en $window segundos.
- *
- * @param string $key    Clave única por acción (ej: 'login')
- * @param int    $max    Intentos máximos permitidos
- * @param int    $window Ventana de tiempo en segundos
- */
-function rate_limit(string $key, int $max = 5, int $window = 60): void {
-    $now = time();
-    $rl  = &$_SESSION['rate_limit'][$key];
-
-    // Inicializar o reiniciar si la ventana expiró
-    if (empty($rl) || ($now - $rl['start']) > $window) {
-        $rl = ['count' => 1, 'start' => $now];
-        return;
-    }
-
-    $rl['count']++;
-    if ($rl['count'] > $max) {
-        $wait = $window - ($now - $rl['start']);
-        json_out(false, "Demasiados intentos. Espera {$wait} segundos antes de volver a intentarlo.");
+/** Corta la petición si el bucket superó $max eventos en $window segundos. */
+function rl_guard(PDO $pdo, string $bucket, int $max, int $window): void {
+    $wait = rl_blocked($pdo, $bucket, $max, $window);
+    if ($wait > 0) {
+        http_response_code(429);
+        json_out(false, "Demasiados intentos. Espera {$wait} segundos antes de volver a intentarlo.", ['retry_after' => $wait]);
     }
 }
 
@@ -66,6 +51,9 @@ function rate_limit(string $key, int $max = 5, int $window = 60): void {
 // GET ajax/auth.php?action=check&field=username&value=xxx
 // ─────────────────────────────────────────────────────────────
 if ($action === 'check' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    rl_guard($pdo, 'check:ip:' . client_ip(), 60, 60);
+    rl_hit($pdo, 'check:ip:' . client_ip());
+
     $field = $_GET['field'] ?? '';
     $value = trim($_GET['value'] ?? '');
 
@@ -87,33 +75,48 @@ if ($action === 'check' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 // ─────────────────────────────────────────────────────────────
 if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Limitar intentos fallidos: 5 por minuto
-    rate_limit('login', 5, 60);
-
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
+    // Límite persistente (BD): por IP y por usuario, solo cuenta intentos fallidos
+    $ipBucket   = 'login:ip:'   . client_ip();
+    $userBucket = 'login:user:' . mb_strtolower($username);
+    rl_guard($pdo, $ipBucket,   20, 900);
+    rl_guard($pdo, $userBucket,  5, 900);
+
     if ($username === '' || $password === '') {
         json_out(false, 'Completa todos los campos.');
+    }
+
+    if (mb_strlen($username) > 150 || strlen($password) > 1024) {
+        json_out(false, 'Usuario o contraseña incorrectos.');
     }
 
     $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ? OR email = ?");
     $stmt->execute([$username, $username]);
     $user = $stmt->fetch();
 
-    // Tiempo constante para evitar user enumeration por timing
-    if ($user && password_verify($password, $user['password'])) {
+    // Tiempo parecido exista o no el usuario (evita enumeración por timing): siempre se calcula un hash
+    static $dummy = '$2y$12$wuy/D31emeqHF81AycYXmOHkCuNm6sEmoLHHeowjjpOz5GxwYBX9e';
+    $ok = password_verify($password, $user['password'] ?? $dummy) && $user;
+
+    if ($ok) {
+        // Sube el costo del hash si la configuración de PHP cambió
+        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+            $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+        }
 
         // Regenerar ID de sesión para prevenir session fixation
         session_regenerate_id(true);
 
-        // Limpiar contadores de rate limit al autenticarse correctamente
-        unset($_SESSION['rate_limit']['login']);
+        // Limpiar el contador del usuario al autenticarse correctamente
+        rl_clear($pdo, $userBucket);
 
         $_SESSION['user_id']       = $user['id'];
         $_SESSION['user_name']     = $user['name'];
         $_SESSION['user_username'] = $user['username'];
         $_SESSION['user_email']    = $user['email'];
+        $_SESSION['pw_changed_at'] = $user['password_changed_at'] ?? null;
 
         // Generar token CSRF fresco tras login
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -123,6 +126,9 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'csrf_token' => $_SESSION['csrf_token'],
         ]);
     }
+
+    rl_hit($pdo, $ipBucket);
+    rl_hit($pdo, $userBucket);
 
     // Respuesta genérica: no revelar si el usuario existe
     json_out(false, 'Usuario o contraseña incorrectos.');
@@ -134,8 +140,9 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // ─────────────────────────────────────────────────────────────
 if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Limitar registros: 3 por 5 minutos desde la misma sesión
-    rate_limit('register', 3, 300);
+    // Limitar registros: 5 por hora por IP
+    rl_guard($pdo, 'register:ip:' . client_ip(), 5, 3600);
+    rl_hit($pdo, 'register:ip:' . client_ip());
 
     $name     = trim($_POST['name']     ?? '');
     $username = trim($_POST['username'] ?? '');
@@ -149,11 +156,14 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         json_out(false, 'El email no tiene un formato válido.');
     }
-    if (strlen($password) < 6) {
-        json_out(false, 'La contraseña debe tener al menos 6 caracteres.');
+    if ($err = password_policy_error($password)) {
+        json_out(false, $err);
     }
-    if (!preg_match('/^[a-zA-Z0-9_]{3,20}$/', $username)) {
-        json_out(false, 'El usuario solo puede tener letras, números y _ (3–20 caracteres).');
+    if (!preg_match('/^[a-zA-Z0-9_.\-]{3,20}$/', $username)) {
+        json_out(false, 'El usuario solo puede tener letras, números, punto, guion y _ (3–20 caracteres).');
+    }
+    if (mb_strlen($name) > 100 || mb_strlen($email) > 150) {
+        json_out(false, 'El nombre o el email son demasiado largos.');
     }
 
     // — Registro dentro de transacción para garantizar atomicidad —
@@ -187,6 +197,7 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         json_out(true, 'Cuenta creada. Ya puedes iniciar sesión.');
 
     } catch (PDOException $e) {
+    error_log('PDOException ['.basename(__FILE__).']: '.$e->getMessage().' | '.$e->getFile().':'.$e->getLine());
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
@@ -203,10 +214,7 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // ─────────────────────────────────────────────────────────────
 if ($action === 'logout') {
 
-    // Verificar CSRF solo si hay sesión activa con token generado
-    if (!empty($_SESSION['csrf_token'])) {
-        verify_csrf();
-    }
+    verify_csrf();
 
     // Destruir completamente la sesión
     $_SESSION = [];

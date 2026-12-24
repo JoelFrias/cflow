@@ -1,0 +1,28 @@
+# Bloquea archivos sensibles (Apache). En Nginx replicar con location ... { deny all; }
+Options -Indexes
+
+# Archivos de configuración, dependencias, scripts y documentación: nunca por HTTP
+<FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|phpunit\.xml.*|.*\.(sql|md|sh|log|bak|backup|yml|yaml|dist|example|ini|lock))$">
+    Require all denied
+</FilesMatch>
+
+# Directorios internos no accesibles por HTTP (ajax/ y assets/ siguen públicos)
+RedirectMatch 403 ^/(config|database|lib|libs|bin|tests|vendor|logs|\.github)(/|$)
+
+# Cabeceras (si mod_headers está disponible)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Errores de PHP nunca visibles al usuario en producción
+<IfModule mod_php.c>
+    php_flag display_errors off
+</IfModule>
+
+# Forzar HTTPS: descomenta cuando el dominio tenga certificado activo
+# RewriteEngine On
+# RewriteCond %{HTTPS} !=on
+# RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

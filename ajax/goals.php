@@ -1,282 +1,80 @@
 <?php
-// ajax/goals.php - Maneja todas las operaciones relacionadas con las metas de ahorro.
-
+// ajax/goals.php — Metas de ahorro (lógica en lib/savings.php).
 require_once '../config/database.php';
+require_once '../lib/security.php';
+csrf_enforce();
+require_once '../lib/money.php';
+require_once '../lib/api.php';
+require_once '../lib/transactions.php';
+require_once '../lib/savings.php';
 
 header('Content-Type: application/json');
-
 redirectIfNotLoggedIn();
 
 $user_id = (int) $_SESSION['user_id'];
 $action  = trim($_POST['action'] ?? $_GET['action'] ?? '');
 
-/**
- * Devuelve un JSON de error y termina la ejecución.
- * Hace rollback si hay una transacción activa.
- */
-function fail(PDO $pdo, string $message, string $full = ''): never
+function goal_row(PDO $pdo, int $id, int $uid): array
 {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    echo json_encode([
-        'success'      => false,
-        'message'      => $message,
-        'full_message' => $full ?: $message,
-    ]);
-    exit;
-}
-
-// ─────────────────────────────────────────────────────────────
-// Helper: verifica que una meta exista y pertenezca al usuario.
-// Lanza Exception si no se encuentra.
-// ─────────────────────────────────────────────────────────────
-function fetchGoalOrFail(PDO $pdo, int $goal_id, int $user_id): array
-{
-    $stmt = $pdo->prepare("
-        SELECT * FROM savings_goals
-        WHERE id = ? AND user_id = ?
-        LIMIT 1
-    ");
-    $stmt->execute([$goal_id, $user_id]);
-    $goal = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$goal) {
-        throw new Exception('Meta no encontrada.');
-    }
-
-    return $goal;
+    $st = $pdo->prepare("SELECT * FROM savings_goals WHERE id = ? AND user_id = ?");
+    $st->execute([$id, $uid]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: throw new ApiException('Meta no encontrada.');
 }
 
 try {
-
     switch ($action) {
-
-        // ============================================================
-        // OBTENER TODAS LAS METAS
-        // ============================================================
         case 'get_goals':
-            $stmt = $pdo->prepare("
-                SELECT * FROM savings_goals
-                WHERE user_id = ?
-                ORDER BY is_completed ASC, deadline ASC
-            ");
-            $stmt->execute([$user_id]);
-            $goals = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $st = $pdo->prepare("SELECT * FROM savings_goals WHERE user_id = ? ORDER BY is_completed ASC, deadline ASC");
+            $st->execute([$user_id]);
+            $acc = $pdo->prepare("SELECT id, name, balance FROM accounts
+                                  WHERE user_id = ? AND currency_code = 'DOP' AND is_active = 1
+                                    AND type NOT IN ('credit_card','debit_card') ORDER BY name");
+            $acc->execute([$user_id]);
+            json_ok('', ['goals' => $st->fetchAll(PDO::FETCH_ASSOC), 'accounts' => $acc->fetchAll(PDO::FETCH_ASSOC)]);
 
-            $usd_rate = getUSDRate($pdo);
-
-            echo json_encode([
-                'success'  => true,
-                'goals'    => $goals,
-                'usd_rate' => (float) $usd_rate,
-            ]);
-            break;
-
-        // ============================================================
-        // CREAR META
-        // ============================================================
         case 'add_goal':
-            $name     = trim($_POST['name'] ?? '');
-            $target   = (float) ($_POST['target_amount'] ?? 0);
-            $deadline = trim($_POST['deadline'] ?? '');
+            $name = trim($_POST['name'] ?? '');
+            $id   = goal_create($pdo, $user_id, $name, money_in($_POST['target_amount'] ?? 0), trim($_POST['deadline'] ?? ''));
+            json_ok("Meta \"{$name}\" creada correctamente.", ['goal' => goal_row($pdo, $id, $user_id)]);
 
-            if ($name === '')     throw new Exception('El nombre de la meta es obligatorio.');
-            if ($target <= 0)     throw new Exception('El monto objetivo debe ser mayor a 0.');
-            if ($deadline === '') throw new Exception('La fecha límite es obligatoria.');
+        case 'edit_goal':
+            $gid = (int) ($_POST['goal_id'] ?? 0);
+            goal_update($pdo, $user_id, $gid, trim($_POST['name'] ?? ''), money_in($_POST['target_amount'] ?? 0), trim($_POST['deadline'] ?? ''));
+            json_ok('Meta actualizada.', ['goal' => goal_row($pdo, $gid, $user_id)]);
 
-            // Validar formato de fecha (YYYY-MM-DD)
-            $d = DateTime::createFromFormat('Y-m-d', $deadline);
-            if (!$d || $d->format('Y-m-d') !== $deadline) {
-                throw new Exception('El formato de la fecha límite no es válido (YYYY-MM-DD).');
-            }
-
-            $pdo->beginTransaction();
-
-            $stmt = $pdo->prepare("
-                INSERT INTO savings_goals (user_id, name, target_amount, deadline)
-                VALUES (?, ?, ?, ?)
-            ");
-            $stmt->execute([$user_id, $name, $target, $deadline]);
-            $new_id = (int) $pdo->lastInsertId();
-
-            $pdo->commit();
-
-            // Leer la meta recién creada fuera de la transacción
-            $stmt2 = $pdo->prepare("SELECT * FROM savings_goals WHERE id = ?");
-            $stmt2->execute([$new_id]);
-            $new_goal = $stmt2->fetch(PDO::FETCH_ASSOC);
-
-            echo json_encode([
-                'success' => true,
-                'message' => "Meta \"{$name}\" creada correctamente.",
-                'goal'    => $new_goal,
-            ]);
-            break;
-
-        // ============================================================
-        // AGREGAR ABONO A META
-        // ============================================================
         case 'add_contribution':
-            $goal_id           = (int)   ($_POST['goal_id']           ?? 0);
-            $amount            = (float) ($_POST['amount']            ?? 0);
-            $contribution_date = trim(   $_POST['contribution_date']  ?? '');
-            $notes             = trim(   $_POST['notes']              ?? '');
+            $gid = (int) ($_POST['goal_id'] ?? 0);
+            $amt = money_in($_POST['amount'] ?? 0);
+            goal_contribute($pdo, $user_id, $gid, $amt, trim($_POST['contribution_date'] ?? ''),
+                trim($_POST['notes'] ?? ''), (int) ($_POST['account_id'] ?? 0) ?: null);
+            json_ok('Abono de RD$ ' . number_format($amt, 2) . ' registrado correctamente.', ['updated_goal' => goal_row($pdo, $gid, $user_id)]);
 
-            if ($goal_id <= 0)         throw new Exception('El ID de la meta no es válido.');
-            if ($amount  <= 0)         throw new Exception('El monto debe ser mayor a 0.');
-            if ($contribution_date === '') throw new Exception('La fecha del abono es obligatoria.');
+        case 'delete_contribution':
+            $gid = goal_delete_contribution($pdo, $user_id, (int) ($_POST['contribution_id'] ?? 0));
+            json_ok('Abono revertido.', ['updated_goal' => goal_row($pdo, $gid, $user_id)]);
 
-            // Validar formato de fecha
-            $d = DateTime::createFromFormat('Y-m-d', $contribution_date);
-            if (!$d || $d->format('Y-m-d') !== $contribution_date) {
-                throw new Exception('El formato de la fecha del abono no es válido (YYYY-MM-DD).');
-            }
-
-            $pdo->beginTransaction();
-
-            // Verificar que la meta pertenece al usuario (con FOR UPDATE para evitar
-            // condiciones de carrera si se hacen abonos simultáneos)
-            $stmt = $pdo->prepare("
-                SELECT * FROM savings_goals
-                WHERE id = ? AND user_id = ?
-                LIMIT 1
-                FOR UPDATE
-            ");
-            $stmt->execute([$goal_id, $user_id]);
-            $goal = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$goal) {
-                throw new Exception('Meta no encontrada.');
-            }
-
-            if ((bool) $goal['is_completed']) {
-                throw new Exception('No se pueden agregar abonos a una meta ya completada.');
-            }
-
-            // Insertar el abono
-            $pdo->prepare("
-                INSERT INTO savings_contributions (goal_id, user_id, amount, contribution_date, notes)
-                VALUES (?, ?, ?, ?, ?)
-            ")->execute([$goal_id, $user_id, $amount, $contribution_date, $notes]);
-
-            // Actualizar el monto acumulado y marcar como completada si corresponde
-            // Se hace en una sola sentencia para evitar dos viajes a la BD
-            $pdo->prepare("
-                UPDATE savings_goals
-                SET
-                    current_amount = current_amount + ?,
-                    is_completed   = IF(current_amount + ? >= target_amount, 1, is_completed)
-                WHERE id = ? AND user_id = ?
-            ")->execute([$amount, $amount, $goal_id, $user_id]);
-
-            $pdo->commit();
-
-            // Leer la meta actualizada fuera de la transacción
-            $stmt2 = $pdo->prepare("SELECT * FROM savings_goals WHERE id = ? AND user_id = ?");
-            $stmt2->execute([$goal_id, $user_id]);
-            $updated_goal = $stmt2->fetch(PDO::FETCH_ASSOC);
-
-            echo json_encode([
-                'success'      => true,
-                'message'      => 'Abono de RD$ ' . number_format($amount, 2) . ' registrado correctamente.',
-                'updated_goal' => $updated_goal,
-            ]);
-            break;
-
-        // ============================================================
-        // HISTORIAL DE ABONOS DE UNA META
-        // ============================================================
         case 'get_history':
-            $goal_id = (int) ($_GET['goal_id'] ?? $_POST['goal_id'] ?? 0);
+            $gid = (int) ($_GET['goal_id'] ?? $_POST['goal_id'] ?? 0);
+            goal_row($pdo, $gid, $user_id);
+            $st = $pdo->prepare("SELECT c.*, a.name AS account_name FROM savings_contributions c
+                                 LEFT JOIN accounts a ON a.id = c.account_id
+                                 WHERE c.goal_id = ? AND c.user_id = ?
+                                 ORDER BY c.contribution_date DESC, c.id DESC");
+            $st->execute([$gid, $user_id]);
+            json_ok('', ['data' => $st->fetchAll(PDO::FETCH_ASSOC)]);
 
-            if ($goal_id <= 0) throw new Exception('El ID de la meta no es válido.');
-
-            // Lanza Exception si no existe / no pertenece al usuario
-            fetchGoalOrFail($pdo, $goal_id, $user_id);
-
-            $stmt = $pdo->prepare("
-                SELECT * FROM savings_contributions
-                WHERE goal_id = ? AND user_id = ?
-                ORDER BY contribution_date DESC, created_at DESC
-            ");
-            $stmt->execute([$goal_id, $user_id]);
-            $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            echo json_encode([
-                'success' => true,
-                'data'    => $history,
-            ]);
-            break;
-
-        // ============================================================
-        // ELIMINAR META
-        // ============================================================
         case 'delete_goal':
-            $goal_id = (int) ($_POST['goal_id'] ?? 0);
-
-            if ($goal_id <= 0) throw new Exception('El ID de la meta no es válido.');
-
+            $gid = (int) ($_POST['goal_id'] ?? 0);
             $pdo->beginTransaction();
-
-            // Bloquear la fila para evitar eliminaciones concurrentes
-            $stmt = $pdo->prepare("
-                SELECT name, current_amount FROM savings_goals
-                WHERE id = ? AND user_id = ?
-                LIMIT 1
-                FOR UPDATE
-            ");
-            $stmt->execute([$goal_id, $user_id]);
-            $goal = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$goal) {
-                throw new Exception('Meta no encontrada.');
-            }
-
-            if ((float) $goal['current_amount'] > 0) {
-                throw new Exception('No puedes eliminar una meta que ya tiene abonos registrados.');
-            }
-
-            $pdo->prepare("
-                DELETE FROM savings_goals WHERE id = ? AND user_id = ?
-            ")->execute([$goal_id, $user_id]);
-
+            $g = goal_lock($pdo, $user_id, $gid);
+            if ((float) $g['current_amount'] > 0) throw new ApiException('Antes de eliminar la meta, revierte sus abonos desde el historial.');
+            $pdo->prepare("DELETE FROM savings_goals WHERE id = ? AND user_id = ?")->execute([$gid, $user_id]);
             $pdo->commit();
+            json_ok("Meta \"{$g['name']}\" eliminada correctamente.", ['goal_id' => $gid]);
 
-            echo json_encode([
-                'success' => true,
-                'message' => "Meta \"{$goal['name']}\" eliminada correctamente.",
-                'goal_id' => $goal_id,
-            ]);
-            break;
-
-        // ============================================================
-        // ACCIÓN NO RECONOCIDA
-        // ============================================================
         default:
-            $safe_action = htmlspecialchars($action, ENT_QUOTES, 'UTF-8');
-            throw new Exception("Acción '{$safe_action}' no reconocida.");
+            throw new ApiException('Acción no reconocida.');
     }
-
-} catch (PDOException $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-
-    $full = 'PDOException [' . $e->getCode() . ']: ' . $e->getMessage()
-          . ' | ' . $e->getFile() . ':' . $e->getLine();
-
-    echo json_encode([
-        'success'      => false,
-        'message'      => 'Error en la base de datos. Por favor, inténtalo de nuevo.',
-        'full_message' => $full,
-    ]);
-
-} catch (Exception $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-
-    echo json_encode([
-        'success'      => false,
-        'message'      => $e->getMessage(),
-        'full_message' => 'Exception: ' . $e->getMessage()
-                        . ' | ' . $e->getFile() . ':' . $e->getLine(),
-    ]);
+} catch (Throwable $e) {
+    api_handle_exception($pdo, $e, 'goals');
 }

@@ -14,10 +14,10 @@ if (isLoggedIn()) {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CFlow - Finanzas Personales</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <link href="assets/css/style.css" rel="stylesheet">
     <link href="assets/css/auth.css" rel="stylesheet">
     <link rel="icon" href="assets/img/favicon.ico" type="image/x-icon">
@@ -223,7 +223,7 @@ if (isLoggedIn()) {
     </div><!-- /auth-card -->
 </div><!-- /auth-page -->
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════
 //  CONFIG
@@ -407,9 +407,9 @@ async function checkField(field) {
     if (!val) return;
 
     // Validación local inmediata
-    if (field === 'username' && !/^[a-zA-Z0-9_]{3,20}$/.test(val)) {
+    if (field === 'username' && !/^[a-zA-Z0-9_.\-]{3,20}$/.test(val)) {
         input.classList.add('field-error');
-        msg.textContent = 'Solo letras, números y _ · 3–20 caracteres';
+        msg.textContent = 'Letras, números, . - y _ · 3–20 caracteres';
         msg.className   = 'field-msg err';
         return;
     }
@@ -454,7 +454,7 @@ function evalPassword() {
     const segs = [1, 2, 3, 4].map(i => $('seg' + i));
     let score  = 0;
 
-    if (val.length >= 6)  score++;
+    if (val.length >= 8)  score++;
     if (val.length >= 10) score++;
     if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
     if (/[\d\W]/.test(val)) score++;
@@ -468,8 +468,8 @@ function evalPassword() {
 
     if (!val) {
         msg.textContent = ''; msg.className = 'field-msg';
-    } else if (val.length < 6) {
-        msg.textContent = 'Mínimo 6 caracteres'; msg.className = 'field-msg err';
+    } else if (val.length < 8) {
+        msg.textContent = 'Mínimo 8 caracteres, con letras y números'; msg.className = 'field-msg err';
     } else {
         msg.textContent = label[score];
         msg.className   = 'field-msg ' + (score >= 3 ? 'ok' : 'err');
@@ -495,16 +495,16 @@ async function doRegister() {
         showMsg('reg-warn', 'Completa todos los campos.');
         return;
     }
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-        showMsg('reg-error', 'El usuario solo puede tener letras, números y _ (3–20 caracteres).');
+    if (!/^[a-zA-Z0-9_.\-]{3,20}$/.test(username)) {
+        showMsg('reg-error', 'El usuario solo puede tener letras, números, punto, guion y _ (3–20 caracteres).');
         return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showMsg('reg-error', 'Ingresa un email válido.');
         return;
     }
-    if (password.length < 6) {
-        showMsg('reg-error', 'La contraseña debe tener al menos 6 caracteres.');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+        showMsg('reg-error', 'La contraseña debe tener al menos 8 caracteres, con letras y números.');
         return;
     }
     if ($('reg-username').classList.contains('field-error') ||

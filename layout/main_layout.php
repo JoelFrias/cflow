@@ -2,9 +2,23 @@
 // layout/main_layout.php - Plantilla principal del sistema
 
 require_once 'config/database.php';
+require_once 'lib/security.php';
+require_once 'lib/money.php';
+require_once 'lib/api.php';
+require_once 'lib/transactions.php';
+require_once 'lib/recurring.php';
 redirectIfNotLoggedIn();
+$csrf = csrf_token();
+
+// Genera las transacciones recurrentes vencidas (sin cron en hosting compartido)
+try { $recurring_run = recurring_run_due($pdo, (int) $_SESSION['user_id']); }
+catch (Throwable $e) { error_log('recurring_run_due: ' . $e->getMessage()); $recurring_run = ['created' => 0, 'failed' => 0]; }
 $user_id = $_SESSION['user_id'];
+$valid_modules = ['dashboard','accounts','transactions','cards','debts','categories','reminders','goals','profile','budgets','recurring'];
 $current_module = $_GET['module'] ?? 'dashboard';
+if (!is_string($current_module) || !in_array($current_module, $valid_modules, true)) {
+    $current_module = 'dashboard';
+}
 
 // Detectar la ruta base relativa al archivo de layout
 $base_path = str_repeat('../', substr_count($_SERVER['PHP_SELF'], '/') - 1);
@@ -15,13 +29,47 @@ if (empty($base_path)) $base_path = '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <script>
+    // Tema antes de pintar (evita parpadeo): preferencia guardada o la del sistema
+    (function () {
+        var t = null; try { t = localStorage.getItem('cf-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', t);
+    })();
+    </script>
+    <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
     <title>CFlow - <?= ucfirst($current_module) ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js" integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script>
+    // CSRF global: añade X-CSRF-Token a toda petición same-origin que no sea GET/HEAD
+    (function () {
+        const token = document.querySelector('meta[name="csrf-token"]').content;
+        const safe  = m => /^(GET|HEAD|OPTIONS)$/i.test(m || 'GET');
+        const origFetch = window.fetch;
+        window.fetch = function (input, init) {
+            init = init || {};
+            const method = init.method || (input instanceof Request ? input.method : 'GET');
+            if (!safe(method)) {
+                const h = new Headers(init.headers || (input instanceof Request ? input.headers : {}));
+                h.set('X-CSRF-Token', token);
+                init.headers = h;
+            }
+            return origFetch.call(this, input, init);
+        };
+        window.addEventListener('DOMContentLoaded', function () {
+            if (window.jQuery) jQuery.ajaxPrefilter(function (opts, orig, xhr) {
+                if (!safe(opts.type || opts.method)) xhr.setRequestHeader('X-CSRF-Token', token);
+            });
+        });
+    })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link href="assets/css/style.css" rel="stylesheet">
+    <link href="assets/css/cflow-ui.css" rel="stylesheet">
     <!-- ✅ Favicon con ruta absoluta desde la raíz del dominio -->
     <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico">
     <link rel="shortcut icon" type="image/x-icon" href="/assets/img/favicon.ico">
@@ -38,7 +86,8 @@ if (empty($base_path)) $base_path = '';
         }
 
         body {
-            background-color: #f4f6f9;
+            background-color: var(--cf-bg);
+            color: var(--cf-ink);
             overflow-x: hidden;
         }
 
@@ -430,9 +479,9 @@ if (empty($base_path)) $base_path = '';
         .footer {
             text-align: center;
             padding: 20px;
-            color: #6c757d;
+            color: var(--cf-muted);
             font-size: 0.8rem;
-            border-top: 1px solid #dee2e6;
+            border-top: 1px solid var(--cf-border);
             margin-top: 30px;
         }
 
@@ -536,6 +585,7 @@ if (empty($base_path)) $base_path = '';
     </style>
 </head>
 <body>
+    <a href="#mainContent" class="cf-skip-link">Saltar al contenido</a>
 
     <!-- ══════════════════════════════════════════ -->
     <!-- OVERLAY DE CARGA                          -->
@@ -564,15 +614,17 @@ if (empty($base_path)) $base_path = '';
         </div>
 
         <ul class="sidebar-nav">
-            <li><a href="?module=dashboard"    class="<?= $current_module == 'dashboard'    ? 'active' : '' ?>"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
-            <li><a href="?module=transactions" class="<?= $current_module == 'transactions' ? 'active' : '' ?>"><i class="fas fa-exchange-alt"></i><span>Transacciones</span></a></li>
-            <li><a href="?module=accounts"     class="<?= $current_module == 'accounts'     ? 'active' : '' ?>"><i class="fas fa-wallet"></i><span>Cuentas</span></a></li>
-            <li><a href="?module=cards"        class="<?= $current_module == 'cards'        ? 'active' : '' ?>"><i class="fas fa-credit-card"></i><span>Tarjetas</span></a></li>
-            <li><a href="?module=goals"        class="<?= $current_module == 'goals'        ? 'active' : '' ?>"><i class="fas fa-piggy-bank"></i><span>Metas de Ahorro</span></a></li>
-            <li><a href="?module=debts"        class="<?= $current_module == 'debts'        ? 'active' : '' ?>"><i class="fas fa-hand-holding-usd"></i><span>Deudas</span></a></li>
-            <li><a href="?module=reminders"    class="<?= $current_module == 'reminders'    ? 'active' : '' ?>"><i class="fas fa-bell"></i><span>Recordatorios</span></a></li>
-            <li><a href="?module=categories"   class="<?= $current_module == 'categories'   ? 'active' : '' ?>"><i class="fas fa-tags"></i><span>Categorías</span></a></li>
-            <li><a href="?module=profile"      class="<?= $current_module == 'profile'      ? 'active' : '' ?>"><i class="fas fa-user-circle"></i><span>Mi Perfil</span></a></li>
+            <li><a href="?module=dashboard"    <?= $current_module == 'dashboard' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'dashboard'    ? 'active' : '' ?>"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
+            <li><a href="?module=transactions" <?= $current_module == 'transactions' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'transactions' ? 'active' : '' ?>"><i class="fas fa-exchange-alt"></i><span>Transacciones</span></a></li>
+            <li><a href="?module=accounts"     <?= $current_module == 'accounts' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'accounts'     ? 'active' : '' ?>"><i class="fas fa-wallet"></i><span>Cuentas</span></a></li>
+            <li><a href="?module=cards"        <?= $current_module == 'cards' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'cards'        ? 'active' : '' ?>"><i class="fas fa-credit-card"></i><span>Tarjetas</span></a></li>
+            <li><a href="?module=goals"        <?= $current_module == 'goals' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'goals'        ? 'active' : '' ?>"><i class="fas fa-piggy-bank"></i><span>Metas de Ahorro</span></a></li>
+            <li><a href="?module=debts"        <?= $current_module == 'debts' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'debts'        ? 'active' : '' ?>"><i class="fas fa-hand-holding-usd"></i><span>Deudas</span></a></li>
+            <li><a href="?module=reminders"    <?= $current_module == 'reminders' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'reminders'    ? 'active' : '' ?>"><i class="fas fa-bell"></i><span>Recordatorios</span></a></li>
+            <li><a href="?module=budgets"      <?= $current_module == 'budgets' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'budgets' ? 'active' : '' ?>"><i class="fas fa-chart-pie"></i><span>Presupuestos</span></a></li>
+            <li><a href="?module=recurring"    <?= $current_module == 'recurring' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'recurring' ? 'active' : '' ?>"><i class="fas fa-redo-alt"></i><span>Recurrentes</span></a></li>
+            <li><a href="?module=categories"   <?= $current_module == 'categories' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'categories'   ? 'active' : '' ?>"><i class="fas fa-tags"></i><span>Categorías</span></a></li>
+            <li><a href="?module=profile"      <?= $current_module == 'profile' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'profile'      ? 'active' : '' ?>"><i class="fas fa-user-circle"></i><span>Mi Perfil</span></a></li>
         </ul>
 
         <div class="sidebar-footer">
@@ -582,7 +634,8 @@ if (empty($base_path)) $base_path = '';
                     <i class="fas fa-user-circle"></i>
                     <small><?= htmlspecialchars($_SESSION['user_username'] ?? $_SESSION['user_name']) ?></small>
                 </div>
-                <a href="logout.php" class="btn btn-sm btn-outline-light">
+                <button type="button" class="btn btn-sm btn-outline-light cf-theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Tema claro/oscuro"><i class="fas fa-moon"></i></button>
+                <a href="logout.php?t=<?= urlencode($csrf) ?>" class="btn btn-sm btn-outline-light" aria-label="Cerrar sesión">
                     <i class="fas fa-sign-out-alt"></i> Salir
                 </a>
             </div>
@@ -597,6 +650,7 @@ if (empty($base_path)) $base_path = '';
             <i class="fas fa-coins"></i>
             <span>CFlow</span>
         </div>
+        <button type="button" class="cf-theme-toggle cf-theme-toggle-mobile" aria-label="Cambiar tema claro/oscuro"><i class="fas fa-moon"></i></button>
         <div class="user-pill">
             <i class="fas fa-user-circle"></i>
             <span><?= htmlspecialchars($_SESSION['user_name']) ?></span>
@@ -606,7 +660,7 @@ if (empty($base_path)) $base_path = '';
     <!-- ══════════════════════════════════════════ -->
     <!-- MAIN CONTENT                              -->
     <!-- ══════════════════════════════════════════ -->
-    <div class="main-content" id="mainContent">
+    <main class="main-content" id="mainContent" tabindex="-1">
 
         <?php
         $module_path = '';
@@ -617,6 +671,8 @@ if (empty($base_path)) $base_path = '';
             case 'cards':        $module_path = 'modules/cards.php';        break;
             case 'debts':        $module_path = 'modules/debts.php';        break;
             case 'categories':   $module_path = 'modules/categories.php';   break;
+            case 'budgets':      $module_path = 'modules/budgets.php';      break;
+            case 'recurring':    $module_path = 'modules/recurring.php';    break;
             case 'reminders':    $module_path = 'modules/reminders.php';    break;
             case 'goals':        $module_path = 'modules/goals.php';        break;
             case 'profile':      $module_path = 'modules/profile.php';      break;
@@ -633,7 +689,7 @@ if (empty($base_path)) $base_path = '';
         <div class="footer">
             <small>CFlow &copy; <?= date('Y') ?> - Controla tu dinero en DOP y USD</small>
         </div>
-    </div>
+    </main>
 
     <!-- ══════════════════════════════════════════ -->
     <!-- BARRA INFERIOR — Solo móvil               -->
@@ -683,6 +739,14 @@ if (empty($base_path)) $base_path = '';
                 <i class="fas fa-bell"></i>
                 <span>Recordatorios</span>
             </a>
+            <a href="?module=budgets" class="drawer-item <?= $current_module == 'budgets' ? 'active' : '' ?>">
+                <i class="fas fa-chart-pie"></i>
+                <span>Presupuestos</span>
+            </a>
+            <a href="?module=recurring" class="drawer-item <?= $current_module == 'recurring' ? 'active' : '' ?>">
+                <i class="fas fa-redo-alt"></i>
+                <span>Recurrentes</span>
+            </a>
             <a href="?module=categories" class="drawer-item <?= $current_module == 'categories' ? 'active' : '' ?>">
                 <i class="fas fa-tags"></i>
                 <span>Categorías</span>
@@ -695,14 +759,18 @@ if (empty($base_path)) $base_path = '';
 
         <hr class="drawer-divider">
 
-        <a href="logout.php" class="drawer-logout">
+        <a href="logout.php?t=<?= urlencode($csrf) ?>" class="drawer-logout">
             <i class="fas fa-sign-out-alt"></i>
             <span>Cerrar sesión</span>
         </a>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="assets/js/functions.js"></script>
+    <script src="assets/js/cflow-ui.js"></script>
+<?php if (!empty($recurring_run['created'])): ?>
+    <script>window.addEventListener('load', function () { Swal.fire({ toast: true, position: 'top-start', icon: 'info', title: 'Se registraron <?= (int) $recurring_run['created'] ?> transacción(es) recurrente(s)', showConfirmButton: false, timer: 4000 }); });</script>
+<?php endif; ?>
 
     <script>
     // ════════════════════════════════════════════
@@ -752,7 +820,7 @@ if (empty($base_path)) $base_path = '';
         });
 
         // Si el módulo activo está en el drawer, marcarlo como activo en el botón "Más"
-        const drawerModules = ['goals', 'debts', 'reminders', 'categories', 'profile'];
+        const drawerModules = ['goals', 'debts', 'reminders', 'budgets', 'recurring', 'categories', 'profile'];
         const currentModule = '<?= $current_module ?>';
         if (drawerModules.includes(currentModule)) {
             moreBtn.classList.add('active');
@@ -776,6 +844,8 @@ if (empty($base_path)) $base_path = '';
             'debts':        'Deudas',
             'reminders':    'Recordatorios',
             'categories':   'Categorías',
+            'budgets':      'Presupuestos',
+            'recurring':    'Recurrentes',
             'profile':      'Mi Perfil',
         };
 

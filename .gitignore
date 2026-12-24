@@ -65,6 +65,8 @@ build/
 # BASE DE DATOS LOCAL
 # =========================
 *.sql
+!database/*.sql
+!database/migrations/*.sql
 *.sqlite
 
 # =========================

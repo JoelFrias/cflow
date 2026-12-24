@@ -1,0 +1,126 @@
+<?php
+// lib/security.php — CSRF, rate limiting persistente, política de contraseñas y validaciones de propiedad.
+// Requiere que config/database.php ya se haya cargado ($pdo + sesión).
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+/** Exige token CSRF en cualquier petición que no sea GET/HEAD/OPTIONS. */
+function csrf_enforce(): void
+{
+    if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD', 'OPTIONS'], true)) return;
+
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
+    if ($sent === '' || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $sent)) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        echo json_encode([
+            'success' => false,
+            'message' => 'Token de seguridad inválido. Recarga la página e intenta de nuevo.',
+        ]);
+        exit;
+    }
+}
+
+function client_ip(): string
+{
+    return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+}
+
+// ── Rate limiting en BD (no se evade borrando la cookie) ─────────────────────
+function rl_ensure_table(PDO $pdo): void
+{
+    static $done = false;
+    if ($done) return;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rate_limits (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        bucket VARCHAR(190) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (bucket, created_at)
+    ) ENGINE=InnoDB");
+    $done = true;
+}
+
+/** La columna admite 190 caracteres: las claves largas (p. ej. un usuario enorme en el login) se acortan con un hash. */
+function rl_key(string $bucket): string
+{
+    return strlen($bucket) > 150 ? mb_strcut($bucket, 0, 80, 'UTF-8') . ':' . sha1($bucket) : $bucket;
+}
+
+/** Segundos que faltan para desbloquear, o 0 si no está bloqueado. */
+function rl_blocked(PDO $pdo, string $bucket, int $max, int $window): int
+{
+    rl_ensure_table($pdo);
+    $bucket = rl_key($bucket);
+    $st = $pdo->prepare("SELECT COUNT(*), MIN(created_at) FROM rate_limits
+                         WHERE bucket = ? AND created_at > (NOW() - INTERVAL ? SECOND)");
+    $st->execute([$bucket, $window]);
+    [$count, $oldest] = $st->fetch(PDO::FETCH_NUM);
+    if ((int) $count < $max) return 0;
+    return max(1, $window - (time() - strtotime((string) $oldest)));
+}
+
+function rl_hit(PDO $pdo, string $bucket): void
+{
+    rl_ensure_table($pdo);
+    $bucket = rl_key($bucket);
+    $pdo->prepare("INSERT INTO rate_limits (bucket) VALUES (?)")->execute([$bucket]);
+    if (random_int(1, 50) === 1) {
+        $pdo->exec("DELETE FROM rate_limits WHERE created_at < (NOW() - INTERVAL 1 DAY)");
+    }
+}
+
+function rl_clear(PDO $pdo, string $bucket): void
+{
+    rl_ensure_table($pdo);
+    $bucket = rl_key($bucket);
+    $pdo->prepare("DELETE FROM rate_limits WHERE bucket = ?")->execute([$bucket]);
+}
+
+// ── Contraseñas ──────────────────────────────────────────────────────────────
+/** Devuelve el mensaje de error o null si la contraseña cumple la política. */
+function password_policy_error(string $pw): ?string
+{
+    if (strlen($pw) < 8)                       return 'La contraseña debe tener al menos 8 caracteres.';
+    if (strlen($pw) > 72)                      return 'La contraseña no puede superar 72 caracteres.';
+    if (!preg_match('/[A-Za-z]/', $pw) || !preg_match('/[0-9]/', $pw)) {
+        return 'La contraseña debe contener al menos una letra y un número.';
+    }
+    return null;
+}
+
+// ── Propiedad de recursos ────────────────────────────────────────────────────
+/** La categoría debe ser del usuario o global (y estar activa). */
+function category_usable(PDO $pdo, ?int $category_id, int $user_id): bool
+{
+    if ($category_id === null) return true;
+    $st = $pdo->prepare("SELECT 1 FROM categories
+                         WHERE id = ? AND (user_id = ? OR is_global = 1) AND is_active = 1 LIMIT 1");
+    $st->execute([$category_id, $user_id]);
+    return (bool) $st->fetchColumn();
+}
+
+// ── Invalida sesiones antiguas tras un cambio de contraseña ──────────────────
+function session_enforce_password_version(PDO $pdo): void
+{
+    if (empty($_SESSION['user_id'])) return;
+    $st = $pdo->prepare("SELECT password_changed_at FROM users WHERE id = ? LIMIT 1");
+    $st->execute([$_SESSION['user_id']]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) { $_SESSION = []; return; }
+
+    if (!array_key_exists('pw_changed_at', $_SESSION)) {      // sesión previa a esta versión
+        $_SESSION['pw_changed_at'] = $row['password_changed_at'];
+        return;
+    }
+    if ($_SESSION['pw_changed_at'] !== $row['password_changed_at']) {
+        $_SESSION = [];                                        // isLoggedIn() pasa a false
+        session_regenerate_id(true);
+    }
+}
+if (isset($pdo) && $pdo instanceof PDO) session_enforce_password_version($pdo);

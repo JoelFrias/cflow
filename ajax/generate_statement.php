@@ -4,6 +4,8 @@
 // Llamado vía GET: ?account_id=X&month=4&year=2026
 
 require_once '../config/database.php';
+require_once '../lib/security.php';
+csrf_enforce();
 require_once '../libs/fpdf/fpdf.php';
 
 // ─── Seguridad ────────────────────────────────────────────────
@@ -232,7 +234,7 @@ $stmtTrueInit = $pdo->prepare("
         COALESCE(SUM(CASE WHEN t.type = 'income'  THEN t.amount ELSE 0 END), 0) AS total_inc,
         COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END), 0) AS total_exp,
         COALESCE(SUM(CASE WHEN t.type = 'transfer' AND t.account_id          = :aid1 THEN t.amount ELSE 0 END), 0) AS total_out,
-        COALESCE(SUM(CASE WHEN t.type = 'transfer' AND t.transfer_to_account = :aid2 THEN t.amount ELSE 0 END), 0) AS total_in
+        COALESCE(SUM(CASE WHEN t.type = 'transfer' AND t.transfer_to_account = :aid2 THEN COALESCE(t.dest_amount, t.amount) ELSE 0 END), 0) AS total_in
     FROM transactions t
     WHERE t.account_id = :aid3 OR t.transfer_to_account = :aid4
 ");
@@ -260,7 +262,7 @@ $stmtAllPrev = $pdo->prepare("
         COALESCE(
             SUM(CASE WHEN type = 'transfer' AND account_id          = :aid1 THEN -amount ELSE 0 END), 0)
           + COALESCE(
-            SUM(CASE WHEN type = 'transfer' AND transfer_to_account = :aid2 THEN  amount ELSE 0 END), 0)
+            SUM(CASE WHEN type = 'transfer' AND transfer_to_account = :aid2 THEN COALESCE(dest_amount, amount) ELSE 0 END), 0)
           AS transfer_net
     FROM transactions
     WHERE (account_id = :aid3 OR transfer_to_account = :aid4)
@@ -290,6 +292,7 @@ $stmtTx = $pdo->prepare("
         t.date,
         t.type,
         t.amount,
+        t.dest_amount,
         t.account_id,
         t.description,
         t.transfer_to_account,
@@ -313,6 +316,7 @@ $txProcessed  = [];
 
 foreach ($transactions as $tx) {
     $amt    = (float)$tx['amount'];
+    $inAmt  = (float)($tx['dest_amount'] ?? $tx['amount']);   // lo acreditado al destino (puede diferir si cambia la moneda)
     $credit = 0;
     $debit  = 0;
 
@@ -325,8 +329,8 @@ foreach ($transactions as $tx) {
     } elseif ($tx['type'] === 'transfer') {
         if ((int)$tx['transfer_to_account'] === $accountId) {
             // Esta cuenta es el DESTINO → crédito
-            $credit = $amt;
-            $totalCredits += $amt;
+            $credit = $inAmt;
+            $totalCredits += $inAmt;
         } else {
             // Esta cuenta es el ORIGEN → débito
             $debit = $amt;

@@ -2,6 +2,9 @@
 // ajax/profile.php - Maneja operaciones del perfil del usuario: obtener datos, actualizar perfil, cambiar contraseña.
 
 require_once '../config/database.php';
+require_once '../lib/security.php';
+csrf_enforce();
+require_once '../lib/api.php';
 
 header('Content-Type: application/json');
 
@@ -9,22 +12,6 @@ redirectIfNotLoggedIn();
 
 $user_id = (int) $_SESSION['user_id'];
 $action  = trim($_POST['action'] ?? $_GET['action'] ?? '');
-
-// ─────────────────────────────────────────────────────────────
-// Helper: respuesta de error + rollback + exit
-// ─────────────────────────────────────────────────────────────
-function fail(PDO $pdo, string $message, string $full = ''): never
-{
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    echo json_encode([
-        'success'      => false,
-        'message'      => $message,
-        'full_message' => $full ?: $message,
-    ]);
-    exit;
-}
 
 try {
 
@@ -43,13 +30,9 @@ try {
             $stmt->execute([$user_id]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$user) throw new Exception('Usuario no encontrado.');
+            if (!$user) throw new ApiException('Usuario no encontrado.');
 
-            echo json_encode([
-                'success' => true,
-                'user'    => $user,
-            ]);
-            break;
+            json_ok('', ['user' => $user]);
 
         // ============================================================
         // ACTUALIZAR PERFIL
@@ -61,16 +44,19 @@ try {
 
             // Validaciones
             if ($name === '' || $username === '' || $email === '') {
-                throw new Exception('Todos los campos son requeridos.');
+                throw new ApiException('Todos los campos son requeridos.');
             }
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                throw new Exception('El formato del email no es válido.');
+                throw new ApiException('El formato del email no es válido.');
             }
-            if (!preg_match('/^[a-zA-Z0-9_.\-]{3,30}$/', $username)) {
-                throw new Exception('El nombre de usuario solo puede contener letras, números, puntos, guiones y guiones bajos (3-30 caracteres).');
+            if (!preg_match('/^[a-zA-Z0-9_.\-]{3,20}$/', $username)) {
+                throw new ApiException('El nombre de usuario solo puede contener letras, números, puntos, guiones y guiones bajos (3-20 caracteres).');
+            }
+            if (mb_strlen($email) > 150) {
+                throw new ApiException('El email es demasiado largo.');
             }
             if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
-                throw new Exception('El nombre debe tener entre 2 y 100 caracteres.');
+                throw new ApiException('El nombre debe tener entre 2 y 100 caracteres.');
             }
 
             $pdo->beginTransaction();
@@ -78,17 +64,17 @@ try {
             // Verificar que el usuario existe y bloquear la fila
             $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? LIMIT 1 FOR UPDATE");
             $stmt->execute([$user_id]);
-            if (!$stmt->fetch()) throw new Exception('Usuario no encontrado.');
+            if (!$stmt->fetch()) throw new ApiException('Usuario no encontrado.');
 
             // Username duplicado
             $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1");
             $stmt->execute([$username, $user_id]);
-            if ($stmt->fetch()) throw new Exception('El nombre de usuario ya está en uso.');
+            if ($stmt->fetch()) throw new ApiException('El nombre de usuario ya está en uso.');
 
             // Email duplicado
             $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1");
             $stmt->execute([$email, $user_id]);
-            if ($stmt->fetch()) throw new Exception('El email ya está en uso.');
+            if ($stmt->fetch()) throw new ApiException('El email ya está en uso.');
 
             $pdo->prepare("
                 UPDATE users SET name = ?, username = ?, email = ? WHERE id = ?
@@ -101,12 +87,7 @@ try {
             $_SESSION['user_username'] = $username;
             $_SESSION['user_email']    = $email;
 
-            echo json_encode([
-                'success' => true,
-                'message' => 'Perfil actualizado correctamente.',
-                'user'    => compact('name', 'username', 'email'),
-            ]);
-            break;
+            json_ok('Perfil actualizado correctamente.', ['user' => compact('name', 'username', 'email')]);
 
         // ============================================================
         // CAMBIAR CONTRASEÑA
@@ -117,20 +98,21 @@ try {
             $confirm_password = $_POST['confirm_password'] ?? '';
 
             if ($current_password === '' || $new_password === '' || $confirm_password === '') {
-                throw new Exception('Todos los campos son requeridos.');
+                throw new ApiException('Todos los campos son requeridos.');
             }
             if ($new_password !== $confirm_password) {
-                throw new Exception('Las contraseñas nuevas no coinciden.');
+                throw new ApiException('Las contraseñas nuevas no coinciden.');
             }
-            if (strlen($new_password) < 8) {
-                throw new Exception('La contraseña debe tener al menos 8 caracteres.');
-            }
-            // Política básica de seguridad: al menos una letra y un número
-            if (!preg_match('/[A-Za-z]/', $new_password) || !preg_match('/[0-9]/', $new_password)) {
-                throw new Exception('La contraseña debe contener al menos una letra y un número.');
+            if ($err = password_policy_error($new_password)) {
+                throw new ApiException($err);
             }
             if ($current_password === $new_password) {
-                throw new Exception('La nueva contraseña no puede ser igual a la actual.');
+                throw new ApiException('La nueva contraseña no puede ser igual a la actual.');
+            }
+
+            $pwBucket = 'chpw:user:' . $user_id;
+            if ($wait = rl_blocked($pdo, $pwBucket, 5, 900)) {
+                throw new ApiException("Demasiados intentos. Espera {$wait} segundos.");
             }
 
             $pdo->beginTransaction();
@@ -142,57 +124,39 @@ try {
             $stmt->execute([$user_id]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$user) throw new Exception('Usuario no encontrado.');
+            if (!$user) throw new ApiException('Usuario no encontrado.');
 
             // Verificar contraseña actual — mensaje genérico para no dar pistas
             if (!password_verify($current_password, $user['password'])) {
-                throw new Exception('Contraseña actual incorrecta.');
+                $pdo->rollBack();
+                rl_hit($pdo, $pwBucket);
+                throw new ApiException('Contraseña actual incorrecta.');
             }
 
             $new_hash = password_hash($new_password, PASSWORD_BCRYPT, ['cost' => 12]);
 
             $pdo->prepare("
-                UPDATE users SET password = ? WHERE id = ?
+                UPDATE users SET password = ?, password_changed_at = NOW() WHERE id = ?
             ")->execute([$new_hash, $user_id]);
+
+            $stamp = $pdo->prepare("SELECT password_changed_at FROM users WHERE id = ?");
+            $stamp->execute([$user_id]);
+            $_SESSION['pw_changed_at'] = $stamp->fetchColumn();   // esta sesión sigue válida; las demás no
 
             $pdo->commit();
 
             // Regenerar ID de sesión como buena práctica tras cambio de credenciales
             session_regenerate_id(true);
 
-            echo json_encode([
-                'success' => true,
-                'message' => 'Contraseña actualizada correctamente.',
-            ]);
-            break;
+            json_ok('Contraseña actualizada correctamente.');
 
         // ============================================================
         // ACCIÓN NO RECONOCIDA
         // ============================================================
         default:
-            $safe = htmlspecialchars($action, ENT_QUOTES, 'UTF-8');
-            throw new Exception("Acción '{$safe}' no reconocida.");
+            throw new ApiException('Acción no reconocida.');
     }
 
-} catch (PDOException $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-
-    $full = 'PDOException [' . $e->getCode() . ']: ' . $e->getMessage()
-          . ' | ' . $e->getFile() . ':' . $e->getLine();
-
-    echo json_encode([
-        'success'      => false,
-        'message'      => 'Error en la base de datos. Por favor, inténtalo de nuevo.',
-        'full_message' => $full,
-    ]);
-
-} catch (Exception $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-
-    echo json_encode([
-        'success'      => false,
-        'message'      => $e->getMessage(),
-        'full_message' => 'Exception: ' . $e->getMessage()
-                        . ' | ' . $e->getFile() . ':' . $e->getLine(),
-    ]);
+} catch (Throwable $e) {
+    api_handle_exception($pdo, $e, 'profile');
 }

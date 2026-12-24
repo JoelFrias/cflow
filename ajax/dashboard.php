@@ -4,9 +4,11 @@
 // Todas las respuestas son JSON.
 
 require_once '../config/database.php';
-
-// ── Zona horaria ──────────────────────────────────────────────────────────────
-date_default_timezone_set('America/Santo_Domingo');
+require_once '../lib/security.php';
+csrf_enforce();
+require_once '../lib/api.php';
+require_once '../lib/recurring.php';
+require_once '../lib/dashboard.php';
 
 header('Content-Type: application/json');
 
@@ -41,9 +43,12 @@ function resolveDateRange(string $period): array
         case 'custom':
             $from = $_POST['date_from'] ?? $now->format('Y-m-01');
             $to   = $_POST['date_to']   ?? $now->format('Y-m-d');
-            $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : $now->format('Y-m-01');
-            $to   = preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)   ? $to   : $now->format('Y-m-d');
+            $from = valid_date((string) $from) ? $from : $now->format('Y-m-01');
+            $to   = valid_date((string) $to)   ? $to   : $now->format('Y-m-d');
             if ($from > $to) [$from, $to] = [$to, $from];
+            // Máx. 5 años: la tendencia diaria recorre cada día del rango
+            $min = (new DateTime($to))->modify('-5 years')->format('Y-m-d');
+            if ($from < $min) $from = $min;
             return [$from, $to];
 
         default: // current_month
@@ -74,22 +79,10 @@ try {
         // ──────────────────────────────────────────
         case 'get_kpis':
 
-            // 1. Balance total (sin tarjetas de crédito)
-            $stmt = $pdo->prepare("
-                SELECT COALESCE(SUM(a.balance * c.exchange_rate_to_dop), 0) AS total_dop
-                FROM   accounts a
-                JOIN   currencies c ON a.currency_code = c.code
-                WHERE  a.user_id = ?
-                  AND  a.type != 'credit_card'
-                  AND  a.is_active = 1
-            ");
-            $stmt->execute([$user_id]);
-            $total_dop = (float) ($stmt->fetchColumn() ?? 0);
-
-            // Tasa USD
-            $stmt_usd = $pdo->query("SELECT exchange_rate_to_dop FROM currencies WHERE code = 'USD' LIMIT 1");
-            $usd_rate  = (float) ($stmt_usd->fetchColumn() ?: 1);
-            $total_usd = $usd_rate > 0 ? $total_dop / $usd_rate : 0;
+            // 1. Balance por moneda (sin tarjetas de crédito). No se convierten entre sí.
+            $by_cur    = dash_balances_by_currency($pdo, $user_id);
+            $total_dop = (float) ($by_cur['DOP'] ?? 0);
+            $total_usd = (float) ($by_cur['USD'] ?? 0);
 
             // 2. Balance adeudado
             $stmt = $pdo->prepare("
@@ -113,8 +106,8 @@ try {
             $credit_owed_dop = (float) $owed_row['credit_owed_dop'];
             $credit_owed_usd = (float) $owed_row['credit_owed_usd'];
 
-            $total_owed     = $debts_owed + $credit_owed_dop;
-            $total_owed_usd = $credit_owed_usd + ($usd_rate > 0 ? $debts_owed / $usd_rate : 0);
+            $total_owed     = $debts_owed + $credit_owed_dop;   // RD$ (deudas + tarjetas en RD$)
+            $total_owed_usd = $credit_owed_usd;                 // US$ (tarjetas en US$)
 
             // 3. Ingresos / Gastos del período
             //    EXCLUYE: transferencias Y transacciones marcadas como ajuste
@@ -157,10 +150,10 @@ try {
         case 'get_expenses_by_category':
 
             $stmt = $pdo->prepare("
-                SELECT   c.name,
+                SELECT   COALESCE(c.name, 'Sin categoría') AS name,
                          COALESCE(SUM(t.converted_amount_dop), 0) AS total
                 FROM     transactions t
-                JOIN     categories c ON t.category_id = c.id
+                LEFT JOIN categories c ON t.category_id = c.id
                 WHERE    t.user_id = ? AND t.type = 'expense'
                   AND    t.date BETWEEN ? AND ?
                   AND    t.excluded_from_reports = 0
@@ -183,43 +176,27 @@ try {
         // ──────────────────────────────────────────
         case 'get_balance_trend':
 
+            // Tendencia solo de cuentas en RD$ (no hay tasa para sumar otras monedas)
             $stmt = $pdo->prepare("
-                SELECT COALESCE(SUM(a.balance * c.exchange_rate_to_dop), 0) AS total_dop
+                SELECT COALESCE(SUM(a.balance), 0) AS total_dop
                 FROM   accounts a
-                JOIN   currencies c ON a.currency_code = c.code
-                WHERE  a.user_id = ? AND a.type != 'credit_card' AND a.is_active = 1
+                WHERE  a.user_id = ? AND a.currency_code = 'DOP'
+                  AND  a.type NOT IN ('credit_card', 'debit_card') AND a.is_active = 1
             ");
             $stmt->execute([$user_id]);
             $current_balance = (float) $stmt->fetchColumn();
 
-            $stmt = $pdo->prepare("
-                SELECT COALESCE(SUM(
-                    CASE WHEN type = 'income'  THEN  converted_amount_dop
-                         WHEN type = 'expense' THEN -converted_amount_dop
-                         ELSE 0 END
-                ), 0) AS period_net
-                FROM transactions
-                WHERE user_id = ? AND date BETWEEN ? AND ?
-                  AND type IN ('income', 'expense')
-                  AND excluded_from_reports = 0
-            ");
-            $stmt->execute([$user_id, $date_from, $date_to]);
-            $period_net    = (float) $stmt->fetchColumn();
-            $balance_start = $current_balance - $period_net;
+            // Movimientos que afectan saldos reales (cuentas no tarjeta), incluidos pagos de
+            // deuda/tarjeta aunque estén excluidos de reportes. Las transferencias no cambian el total.
+            $net_by_day = dash_net_by_day($pdo, $user_id, $date_from);
 
-            $stmt = $pdo->prepare("
-                SELECT date,
-                       COALESCE(SUM(CASE WHEN type = 'income'  THEN converted_amount_dop ELSE 0 END), 0) AS income,
-                       COALESCE(SUM(CASE WHEN type = 'expense' THEN converted_amount_dop ELSE 0 END), 0) AS expense
-                FROM   transactions
-                WHERE  user_id = ? AND date BETWEEN ? AND ?
-                  AND  type IN ('income', 'expense')
-                  AND  excluded_from_reports = 0
-                GROUP  BY date
-                ORDER  BY date ASC
-            ");
-            $stmt->execute([$user_id, $date_from, $date_to]);
-            $daily_map = array_column($stmt->fetchAll(PDO::FETCH_ASSOC), null, 'date');
+            // Saldo al inicio del período = saldo actual − todo lo ocurrido desde date_from (hasta hoy)
+            $balance_start = $current_balance - array_sum(array_map('floatval', $net_by_day));
+
+            $daily_map = [];
+            foreach ($net_by_day as $d => $net) {
+                $daily_map[$d] = ['income' => max(0, (float) $net), 'expense' => max(0, -(float) $net)];
+            }
 
             $labels   = [];
             $balances = [];
@@ -242,6 +219,7 @@ try {
                 'success'  => true,
                 'labels'   => $labels,
                 'balances' => $balances,
+                'has_movements' => count(array_filter(array_keys($net_by_day), fn($d) => $d <= $date_to)) > 0,
             ]);
             break;
 
@@ -306,7 +284,7 @@ try {
             $cashflow = [];
             for ($m = 1; $m <= 12; $m++) {
                 $cashflow[] = [
-                    'month'   => date('M', mktime(0, 0, 0, $m, 1)),
+                    'month'   => ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][$m - 1],
                     'income'  => (float) ($by_month[$m]['income']  ?? 0),
                     'expense' => (float) ($by_month[$m]['expense'] ?? 0),
                 ];
@@ -315,6 +293,7 @@ try {
             echo json_encode([
                 'success'  => true,
                 'year'     => $year,
+                'has_movements' => count($rows) > 0,
                 'cashflow' => $cashflow,
             ]);
             break;
@@ -338,11 +317,11 @@ try {
                        (total_amount - paid_amount) AS remaining
                 FROM   debts
                 WHERE  user_id = ? AND status = 'pending'
-                  AND  due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+                  AND  due_date IS NOT NULL AND due_date <= ?
                 ORDER  BY due_date ASC
                 LIMIT  5
             ");
-            $stmt->execute([$user_id]);
+            $stmt->execute([$user_id, (new DateTime('+30 days'))->format('Y-m-d')]);
 
             echo json_encode([
                 'success'        => true,
@@ -363,7 +342,7 @@ try {
                 SELECT id, title, description, reminder_date,
                        is_recurring, recurrence_interval
                 FROM   reminders
-                WHERE  user_id = ? AND completed = 0 AND reminder_date >= CURDATE()
+                WHERE  user_id = ? AND completed = 0
                 ORDER  BY reminder_date ASC
                 LIMIT  5
             ");
@@ -395,6 +374,65 @@ try {
             ]);
             break;
 
+        // ──────────────────────────────────────────
+        // Cuentas (saldo por cuenta, sin tarjetas)
+        // ──────────────────────────────────────────
+        case 'get_accounts':
+            $stmt = $pdo->prepare("
+                SELECT id, name, type, currency_code, balance
+                FROM   accounts
+                WHERE  user_id = ? AND is_active = 1
+                  AND  type NOT IN ('credit_card', 'debit_card') AND currency_code IS NOT NULL
+                ORDER  BY currency_code = 'DOP' DESC, balance DESC, name
+            ");
+            $stmt->execute([$user_id]);
+            $accounts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($accounts as &$a) $a['balance'] = (float) $a['balance'];
+            unset($a);
+
+            $cstmt = $pdo->prepare("SELECT COUNT(*) FROM accounts WHERE user_id = ? AND is_active = 1 AND type IN ('credit_card','debit_card')");
+            $cstmt->execute([$user_id]);
+
+            echo json_encode(['success' => true, 'accounts' => $accounts, 'cards_count' => (int) $cstmt->fetchColumn()]);
+            break;
+
+        // ──────────────────────────────────────────
+        // Presupuestos del mes en curso
+        // ──────────────────────────────────────────
+        case 'get_budgets':
+            $rows = budgets_status($pdo, $user_id, date('Y-m'));
+            usort($rows, fn($a, $b) => $b['percent'] <=> $a['percent']);
+            echo json_encode([
+                'success'      => true,
+                'count'        => count($rows),
+                'budgets'      => array_slice($rows, 0, 5),
+                'total_budget' => round(array_sum(array_column($rows, 'amount_dop')), 2),
+                'total_spent'  => round(array_sum(array_column($rows, 'spent')), 2),
+            ]);
+            break;
+
+        // ──────────────────────────────────────────
+        // Próximos movimientos recurrentes
+        // ──────────────────────────────────────────
+        case 'get_upcoming_recurring':
+            $stmt = $pdo->prepare("
+                SELECT r.id, r.type, r.amount, r.description, r.frequency, r.next_date,
+                       c.name AS category_name, a.name AS account_name
+                FROM   recurring_transactions r
+                JOIN   categories c ON c.id = r.category_id
+                JOIN   accounts   a ON a.id = r.account_id
+                WHERE  r.user_id = ? AND r.is_active = 1
+                  AND  (r.end_date IS NULL OR r.end_date >= r.next_date)
+                ORDER  BY r.next_date ASC
+                LIMIT  5
+            ");
+            $stmt->execute([$user_id]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as &$r) $r['amount'] = (float) $r['amount'];
+            unset($r);
+            echo json_encode(['success' => true, 'recurring' => $rows]);
+            break;
+
         default:
             jsonError('Acción no reconocida.');
     }
@@ -403,9 +441,9 @@ try {
     error_log('PDOException [dashboard.php / ' . $action . ']: ' . $e->getMessage() . ' | ' . $e->getFile() . ':' . $e->getLine());
     jsonError('Error interno en la base de datos. Inténtalo de nuevo.', 500);
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log('Exception [dashboard.php / ' . $action . ']: ' . $e->getMessage());
-    jsonError($e->getMessage(), 500);
+    jsonError('No se pudieron cargar los datos. Inténtalo de nuevo.', 500);
 }
 
 // ── Funciones auxiliares ──────────────────────────────────────────────────────
@@ -428,9 +466,9 @@ function _reactivateRecurringReminders(PDO $pdo, int $user_id): void
     $stmt = $pdo->prepare("
         SELECT id, title, reminder_date, recurrence_interval
         FROM   reminders
-        WHERE  user_id = ? AND is_recurring = 1 AND completed = 1 AND reminder_date < CURDATE()
+        WHERE  user_id = ? AND is_recurring = 1 AND completed = 1 AND reminder_date < ?
     ");
-    $stmt->execute([$user_id]);
+    $stmt->execute([$user_id, date('Y-m-d')]);
     $expired = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (empty($expired)) return;
@@ -462,6 +500,7 @@ function _reactivateRecurringReminders(PDO $pdo, int $user_id): void
         }
         $pdo->commit();
     } catch (PDOException $e) {
+    error_log('PDOException ['.basename(__FILE__).']: '.$e->getMessage().' | '.$e->getFile().':'.$e->getLine());
         $pdo->rollBack();
         error_log('PDOException [_reactivateRecurringReminders]: ' . $e->getMessage());
     }

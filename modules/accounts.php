@@ -13,7 +13,7 @@ $currencies = $stmt->fetchAll();
     <!-- ── Balance total ── -->
     <div class="acc-total-bar">
         <div>
-            <div class="acc-total-label">Balance Total Consolidado</div>
+            <div class="acc-total-label">Balance Total</div>
             <div class="acc-total-value" id="balance-total-value">—</div>
         </div>
         <button class="btn-new-acc" data-bs-toggle="modal" data-bs-target="#createAccountModal">
@@ -54,7 +54,7 @@ $currencies = $stmt->fetchAll();
                         <option value="bank">Cuenta Bancaria</option>
                         <option value="wallet">Wallet Digital</option>
                     </select>
-                    <div style="font-size:11px;color:#9ca3af;margin-top:4px">Las tarjetas se gestionan en el módulo "Tarjetas"</div>
+                    <div style="font-size:11px;color:var(--cf-faint);margin-top:4px">Las tarjetas se gestionan en el módulo "Tarjetas"</div>
                 </div>
                 <div class="mb-3">
                     <label class="acc-form-label">Moneda</label>
@@ -71,7 +71,7 @@ $currencies = $stmt->fetchAll();
                     <input type="number" step="0.01" id="acc-balance" class="form-control acc-form-control" value="0">
                 </div>
             </div>
-            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid #f0f0f0">
+            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border)">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn-save-acc" id="btn-create-account">
                     <span id="btn-create-text">Crear Cuenta</span>
@@ -117,7 +117,7 @@ $currencies = $stmt->fetchAll();
                     </select>
                 </div>
             </div>
-            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid #f0f0f0">
+            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border)">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn-save-acc" id="btn-update-account">
                     <span id="btn-update-text">Guardar Cambios</span>
@@ -137,7 +137,7 @@ $currencies = $stmt->fetchAll();
             <div class="modal-header acc-modal-header">
                 <div>
                     <h5 class="modal-title" style="font-size:16px;font-weight:500" id="acc-history-name">Historial</h5>
-                    <div style="font-size:12px;color:#9ca3af;margin-top:2px">Transacciones de la cuenta</div>
+                    <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Transacciones de la cuenta</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -198,10 +198,10 @@ $currencies = $stmt->fetchAll();
                 </div>
 
                 <!-- Paginación + contador -->
-                <div id="acc-history-count" style="font-size:11px;color:#9ca3af;text-align:right;margin-top:8px"></div>
+                <div id="acc-history-count" style="font-size:11px;color:var(--cf-faint);text-align:right;margin-top:8px"></div>
                 <div id="acc-pagination" style="margin-top:10px"></div>
             </div>
-            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid #f0f0f0">
+            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border)">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
@@ -217,10 +217,10 @@ $currencies = $stmt->fetchAll();
 
             <div class="modal-header acc-modal-header">
                 <div>
-                    <h5 class="modal-title" style="font-size:16px;font-weight:600;color:#1f2937">
+                    <h5 class="modal-title" style="font-size:16px;font-weight:600;color:var(--cf-ink)">
                         Estado de Cuenta
                     </h5>
-                    <div style="font-size:12px;color:#9ca3af;margin-top:2px" id="stmt-account-label">—</div>
+                    <div style="font-size:12px;color:var(--cf-faint);margin-top:2px" id="stmt-account-label">—</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -244,7 +244,7 @@ $currencies = $stmt->fetchAll();
                 </button>
             </div>
 
-            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid #f0f0f0;gap:8px">
+            <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border);gap:8px">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="stmt-btn-generate" id="btn-stmt-generate">
                     <span id="stmt-gen-text">&#128196; Generar PDF(s)</span>
@@ -262,16 +262,16 @@ $currencies = $stmt->fetchAll();
 <style>
 #accounts-module {
     --acc-radius: 10px;
-    --acc-border: #e8e8e8;
+    --acc-border: var(--cf-border);
     --acc-inc: #1D9E75;
     --acc-exp: #D85A30;
     --acc-trf: #3b82f6;
-    --acc-inc-bg: #eaf3de;
-    --acc-exp-bg: #faece7;
-    --acc-trf-bg: #eff6ff;
-    --acc-inc-text: #3B6D11;
-    --acc-exp-text: #993C1D;
-    --acc-trf-text: #1e40af;
+    --acc-inc-bg: var(--cf-green-bg);
+    --acc-exp-bg: var(--cf-red-bg);
+    --acc-trf-bg: var(--cf-blue-bg);
+    --acc-inc-text: var(--cf-green-ink);
+    --acc-exp-text: var(--cf-red-ink);
+    --acc-trf-text: var(--cf-blue-ink);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -280,7 +280,7 @@ $currencies = $stmt->fetchAll();
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #fff;
+    background: var(--cf-surface);
     border: 1px solid var(--acc-border);
     border-radius: var(--acc-radius);
     padding: 16px 20px;
@@ -290,20 +290,20 @@ $currencies = $stmt->fetchAll();
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: .05em;
-    color: #9ca3af;
+    color: var(--cf-faint);
     margin-bottom: 4px;
 }
 .acc-total-value {
     font-size: 22px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--cf-ink);
 }
 .btn-new-acc {
     display: flex;
     align-items: center;
     gap: 6px;
     padding: 8px 18px;
-    background: #374151;
+    background: var(--cf-btn-dark);
     color: #fff;
     border: none;
     border-radius: 20px;
@@ -313,7 +313,7 @@ $currencies = $stmt->fetchAll();
     white-space: nowrap;
     transition: background .15s;
 }
-.btn-new-acc:hover { background: #1f2937; }
+.btn-new-acc:hover { background: var(--cf-btn-dark-h); }
 
 /* ── Loading / empty ── */
 .acc-loading {
@@ -322,13 +322,13 @@ $currencies = $stmt->fetchAll();
     justify-content: center;
     gap: 10px;
     padding: 48px 0;
-    color: #9ca3af;
+    color: var(--cf-faint);
     font-size: 14px;
 }
 .acc-empty {
     text-align: center;
     padding: 56px 20px;
-    color: #9ca3af;
+    color: var(--cf-faint);
 }
 .acc-empty-icon {
     font-size: 36px;
@@ -346,7 +346,7 @@ $currencies = $stmt->fetchAll();
 
 /* ── Tarjeta de cuenta ── */
 .acc-card {
-    background: #fff;
+    background: var(--cf-surface);
     border: 1px solid var(--acc-border);
     border-radius: var(--acc-radius);
     padding: 16px 18px;
@@ -354,7 +354,7 @@ $currencies = $stmt->fetchAll();
     position: relative;
 }
 .acc-card:hover {
-    border-color: #d1d5db;
+    border-color: var(--cf-border-2);
     box-shadow: 0 2px 12px rgba(0,0,0,.05);
 }
 .acc-card-top {
@@ -366,7 +366,7 @@ $currencies = $stmt->fetchAll();
 .acc-card-name {
     font-size: 14px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--cf-ink);
     line-height: 1.3;
     max-width: 170px;
     overflow: hidden;
@@ -383,8 +383,8 @@ $currencies = $stmt->fetchAll();
     height: 30px;
     border-radius: 8px;
     border: 1px solid var(--acc-border);
-    background: #f9fafb;
-    color: #6b7280;
+    background: var(--cf-surface-2);
+    color: var(--cf-muted);
     font-size: 12px;
     display: flex;
     align-items: center;
@@ -392,8 +392,8 @@ $currencies = $stmt->fetchAll();
     cursor: pointer;
     transition: all .12s;
 }
-.acc-action-btn:hover { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
-.acc-action-btn.del:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.acc-action-btn:hover { background: var(--cf-surface-3); color: var(--cf-ink-2); border-color: var(--cf-border-2); }
+.acc-action-btn.del:hover { background: var(--cf-red-bg); color: #dc2626; border-color: var(--cf-red-bd); }
 .acc-card-badges {
     display: flex;
     gap: 6px;
@@ -406,17 +406,17 @@ $currencies = $stmt->fetchAll();
     border-radius: 20px;
     letter-spacing: .03em;
 }
-.pill-type { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; }
-.pill-currency { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+.pill-type { background: var(--cf-surface-3); color: var(--cf-muted); border: 1px solid var(--cf-border); }
+.pill-currency { background: var(--cf-blue-bg); color: var(--cf-blue-ink); border: 1px solid var(--cf-blue-bd); }
 .acc-card-balance {
     font-size: 22px;
     font-weight: 700;
-    color: #1f2937;
+    color: var(--cf-ink);
     letter-spacing: -.01em;
 }
 .acc-card-balance-label {
     font-size: 10px;
-    color: #9ca3af;
+    color: var(--cf-faint);
     margin-top: 2px;
     text-transform: uppercase;
     letter-spacing: .04em;
@@ -430,13 +430,13 @@ $currencies = $stmt->fetchAll();
 }
 .acc-modal-header {
     padding: 18px 24px 12px;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--cf-surface-3);
 }
 .acc-form-label {
     display: block;
     font-size: 11px !important;
     font-weight: 600 !important;
-    color: #9ca3af !important;
+    color: var(--cf-faint) !important;
     text-transform: uppercase;
     letter-spacing: .04em;
     margin-bottom: 5px !important;
@@ -444,22 +444,22 @@ $currencies = $stmt->fetchAll();
 .acc-form-control {
     font-size: 14px !important;
     padding: 8px 12px !important;
-    border: 1px solid #e5e7eb !important;
+    border: 1px solid var(--cf-border) !important;
     border-radius: 8px !important;
-    background: #fafafa !important;
-    color: #374151;
+    background: var(--cf-surface-2) !important;
+    color: var(--cf-ink-2);
     width: 100%;
     outline: none;
     transition: border-color .15s, background .15s;
 }
 .acc-form-control:focus {
-    border-color: #a5b4fc !important;
-    background: #fff !important;
+    border-color: var(--cf-blue-bd) !important;
+    background: var(--cf-surface) !important;
     box-shadow: 0 0 0 3px rgba(165,180,252,.15) !important;
 }
 .btn-save-acc {
     padding: 8px 22px;
-    background: #374151;
+    background: var(--cf-btn-dark);
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -471,11 +471,11 @@ $currencies = $stmt->fetchAll();
     gap: 6px;
     transition: background .15s;
 }
-.btn-save-acc:hover { background: #1f2937; }
+.btn-save-acc:hover { background: var(--cf-btn-dark-h); }
 
 /* ── Historial: resumen ── */
 .acc-sum-card {
-    background: #f9fafb;
+    background: var(--cf-surface-2);
     border: 1px solid var(--acc-border);
     border-radius: var(--acc-radius);
     padding: 12px 14px;
@@ -484,7 +484,7 @@ $currencies = $stmt->fetchAll();
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: .05em;
-    color: #9ca3af;
+    color: var(--cf-faint);
     margin-bottom: 4px;
 }
 .acc-sum-val { font-size: 16px; font-weight: 600; }
@@ -503,7 +503,7 @@ $currencies = $stmt->fetchAll();
 }
 .btn-apply-hist {
     padding: 8px 18px;
-    background: #374151;
+    background: var(--cf-btn-dark);
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -513,13 +513,13 @@ $currencies = $stmt->fetchAll();
     transition: background .15s;
     height: 38px;
 }
-.btn-apply-hist:hover { background: #1f2937; }
+.btn-apply-hist:hover { background: var(--cf-btn-dark-h); }
 
 /* ── Historial: hint móvil ── */
 .acc-swipe-hint {
     text-align: center;
     font-size: 11px;
-    color: #b0b7c3;
+    color: var(--cf-faint);
     margin-bottom: 8px;
     letter-spacing: .02em;
 }
@@ -532,7 +532,7 @@ $currencies = $stmt->fetchAll();
 }
 .acc-hist-item {
     border-radius: 8px;
-    background: #fff;
+    background: var(--cf-surface);
     border: 1px solid var(--acc-border);
     overflow: hidden;
 }
@@ -560,7 +560,7 @@ $currencies = $stmt->fetchAll();
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #f8f9fb;
+    background: var(--cf-surface-2);
 }
 .acc-hist-dot {
     width: 34px;
@@ -580,12 +580,12 @@ $currencies = $stmt->fetchAll();
 .acc-hist-cat {
     font-size: 13px;
     font-weight: 500;
-    color: #1f2937;
+    color: var(--cf-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.acc-hist-date { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+.acc-hist-date { font-size: 11px; color: var(--cf-faint); margin-top: 2px; }
 .acc-hist-amt { text-align: right; flex-shrink: 0; }
 .acc-hist-amt-main { font-size: 14px; font-weight: 600; }
 .hamt-inc { color: var(--acc-inc); }
@@ -594,14 +594,14 @@ $currencies = $stmt->fetchAll();
 .acc-hist-extra-col { flex: 1; min-width: 0; }
 .acc-ex-label {
     font-size: 9px;
-    color: #9ca3af;
+    color: var(--cf-faint);
     text-transform: uppercase;
     letter-spacing: .05em;
     margin-bottom: 2px;
 }
 .acc-ex-val {
     font-size: 12px;
-    color: #374151;
+    color: var(--cf-ink-2);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -614,8 +614,8 @@ $currencies = $stmt->fetchAll();
     gap: 4px;
     padding: 4px 0 3px;
 }
-.acc-dot-ind { width: 5px; height: 5px; border-radius: 50%; background: #d1d5db; transition: background .2s; }
-.acc-dot-ind.active { background: #6b7280; }
+.acc-dot-ind { width: 5px; height: 5px; border-radius: 50%; background: var(--cf-border-2); transition: background .2s; }
+.acc-dot-ind.active { background: var(--cf-muted); }
 
 /* ── Historial: tabla desktop ── */
 .acc-hist-table-wrap { overflow-x: auto; display: none; }
@@ -624,24 +624,24 @@ $currencies = $stmt->fetchAll();
     border-collapse: collapse;
     font-size: 13px;
 }
-.acc-hist-table thead tr { border-bottom: 2px solid #f3f4f6; }
+.acc-hist-table thead tr { border-bottom: 2px solid var(--cf-surface-3); }
 .acc-hist-table thead th {
     padding: 9px 12px;
     text-align: left;
     font-size: 10px;
     font-weight: 600;
-    color: #9ca3af;
+    color: var(--cf-faint);
     text-transform: uppercase;
     letter-spacing: .05em;
     white-space: nowrap;
 }
 .acc-hist-table tbody tr {
-    border-bottom: 1px solid #f9fafb;
+    border-bottom: 1px solid var(--cf-surface-2);
     transition: background .1s;
 }
 .acc-hist-table tbody tr:last-child { border-bottom: none; }
-.acc-hist-table tbody tr:hover { background: #fafafa; }
-.acc-hist-table td { padding: 10px 12px; color: #374151; vertical-align: middle; }
+.acc-hist-table tbody tr:hover { background: var(--cf-surface-2); }
+.acc-hist-table td { padding: 10px 12px; color: var(--cf-ink-2); vertical-align: middle; }
 .acc-badge {
     display: inline-flex;
     align-items: center;
@@ -666,8 +666,8 @@ $currencies = $stmt->fetchAll();
     width: 32px; height: 32px;
     border-radius: 8px;
     border: 1px solid var(--acc-border);
-    background: #fff;
-    color: #6b7280;
+    background: var(--cf-surface);
+    color: var(--cf-muted);
     font-size: 13px;
     display: flex;
     align-items: center;
@@ -676,8 +676,8 @@ $currencies = $stmt->fetchAll();
     transition: all .1s;
     text-decoration: none;
 }
-.acc-pag-btn:hover { background: #f3f4f6; color: #1f2937; }
-.acc-pag-btn.active { background: #374151; color: #fff; border-color: #374151; }
+.acc-pag-btn:hover { background: var(--cf-surface-3); color: var(--cf-ink); }
+.acc-pag-btn.active { background: var(--cf-btn-dark); color: #fff; border-color: var(--cf-ink-2); }
 .acc-pag-btn.disabled { opacity: .4; pointer-events: none; }
 
 /* ── Responsive ── */
@@ -690,7 +690,7 @@ $currencies = $stmt->fetchAll();
 /* ── Modal Estado de Cuenta ── */
 .stmt-hint {
     font-size: 12px;
-    color: #9ca3af;
+    color: var(--cf-faint);
     margin-bottom: 14px;
     line-height: 1.5;
 }
@@ -712,8 +712,8 @@ $currencies = $stmt->fetchAll();
 .stmt-remove-btn {
     width: 34px;
     height: 36px;
-    border: 1px solid #fecaca;
-    background: #fef2f2;
+    border: 1px solid var(--cf-red-bd);
+    background: var(--cf-red-bg);
     color: #dc2626;
     border-radius: 8px;
     font-size: 14px;
@@ -724,26 +724,26 @@ $currencies = $stmt->fetchAll();
     transition: all .12s;
     flex-shrink: 0;
 }
-.stmt-remove-btn:hover { background: #fee2e2; }
+.stmt-remove-btn:hover { background: var(--cf-red-bg); }
 
 /* Botón agregar período */
 .stmt-btn-add {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #f3f4f6;
-    border: 1px dashed #d1d5db;
+    background: var(--cf-surface-3);
+    border: 1px dashed var(--cf-border-2);
     border-radius: 8px;
     padding: 8px 14px;
     font-size: 13px;
-    color: #6b7280;
+    color: var(--cf-muted);
     cursor: pointer;
     width: 100%;
     justify-content: center;
     transition: all .15s;
     margin-top: 4px;
 }
-.stmt-btn-add:hover { background: #e5e7eb; color: #374151; border-color: #9ca3af; }
+.stmt-btn-add:hover { background: var(--cf-border); color: var(--cf-ink-2); border-color: var(--cf-faint); }
 
 /* Botón generar */
 .stmt-btn-generate {
@@ -767,593 +767,4 @@ $currencies = $stmt->fetchAll();
 <!-- ============================================ -->
 <!-- JAVASCRIPT                                   -->
 <!-- ============================================ -->
-<script>
-const ACCOUNTS_AJAX_URL = 'ajax/accounts.php';
-
-const ACC_TYPE_NAMES = { cash: 'Efectivo', bank: 'Banco', wallet: 'Wallet' };
-
-// ─── Helpers ──────────────────────────────────
-
-function accShowError(msg, full) {
-    console.error('[Accounts]', full ?? msg);
-    Swal.fire({ toast: true, position: 'top-start', icon: 'error', title: msg,
-        showConfirmButton: false, timer: 4000, timerProgressBar: true });
-}
-function accShowSuccess(msg) {
-    Swal.fire({ toast: true, position: 'top-start', icon: 'success', title: msg,
-        showConfirmButton: false, timer: 3000, timerProgressBar: true });
-}
-function accEsc(str) {
-    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
-function accFmt(n, sym) {
-    return (sym ? accEsc(sym) + ' ' : '') +
-        parseFloat(n).toLocaleString('es-DO', { minimumFractionDigits: 2 });
-}
-
-// ─── Renderizar tarjeta ────────────────────────
-
-function renderAccountCard(acc) {
-    const typeName = ACC_TYPE_NAMES[acc.type] || acc.type;
-    const balance  = parseFloat(acc.balance).toLocaleString('es-DO', { minimumFractionDigits: 2 });
-    const dataAcc  = accEsc(JSON.stringify(acc).replace(/'/g, "&#39;"));
-
-    return `
-    <div class="acc-card" id="account-card-${acc.id}">
-        <div class="acc-card-top">
-            <div class="acc-card-name" title="${accEsc(acc.name)}">${accEsc(acc.name)}</div>
-            <div class="acc-card-actions">
-                <button class="acc-action-btn btn-statement-account"
-                        data-id="${acc.id}" data-name="${accEsc(acc.name)}" title="Estado de Cuenta"
-                        style="font-size:13px">
-                    <i class="fa-regular fa-file"></i>
-                </button>
-                <button class="acc-action-btn btn-edit-account"
-                        data-account='${dataAcc}' title="Editar">
-                    <i class="fa-regular fa-pen-to-square"></i>
-                </button>
-                <button class="acc-action-btn del btn-delete-account"
-                        data-id="${acc.id}" data-name="${accEsc(acc.name)}" title="Eliminar">
-                    <i class="fa-solid fa-x"></i>
-                </button>
-            </div>
-        </div>
-        <div class="acc-card-badges">
-            <span class="acc-pill pill-type">${typeName}</span>
-            <span class="acc-pill pill-currency">${accEsc(acc.currency_code)}</span>
-        </div>
-        <div class="acc-card-balance">${accEsc(acc.symbol)} ${balance}</div>
-        <div class="acc-card-balance-label">Saldo actual</div>
-    </div>`;
-}
-
-function renderEmptyState() {
-    return `<div class="acc-empty" id="accounts-empty">
-        <div class="acc-empty-icon">🏦</div>
-        <p>No tienes cuentas registradas aún</p>
-        <button class="btn-new-acc" data-bs-toggle="modal" data-bs-target="#createAccountModal">
-            <span>+</span> Crear primera cuenta
-        </button>
-    </div>`;
-}
-
-// ─── Cargar cuentas ────────────────────────────
-
-function loadAccounts() {
-    fetch(ACCOUNTS_AJAX_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'action=get_accounts',
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (!data.success) {
-            accShowError(data.message, data.full_message);
-            document.getElementById('accounts-list').innerHTML = renderEmptyState();
-            return;
-        }
-        const totalDop = parseFloat(data.total_dop).toLocaleString('es-DO', { minimumFractionDigits: 2 });
-        document.getElementById('balance-total-value').textContent = 'RD$ ' + totalDop;
-
-        const list = document.getElementById('accounts-list');
-        if (!data.accounts.length) {
-            list.innerHTML = renderEmptyState();
-        } else {
-            list.innerHTML = '<div class="acc-grid">' + data.accounts.map(renderAccountCard).join('') + '</div>';
-            attachCardEvents();
-        }
-    })
-    .catch(err => {
-        accShowError('No se pudieron cargar las cuentas.', err.message);
-        document.getElementById('accounts-list').innerHTML = renderEmptyState();
-    });
-}
-
-// ─── Eventos de tarjetas ──────────────────────
-
-function attachCardEvents() {
-    document.querySelectorAll('.btn-edit-account').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.stopPropagation();
-            openEditModal(JSON.parse(btn.dataset.account));
-        });
-    });
-    document.querySelectorAll('.btn-delete-account').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.stopPropagation();
-            deleteAccount(btn.dataset.id, btn.dataset.name);
-        });
-    });
-    document.querySelectorAll('.btn-statement-account').forEach(btn => {
-    btn.addEventListener('click', e => {
-        e.stopPropagation();
-        openStatementModal(btn.dataset.id, btn.dataset.name);
-    });
-});
-}
-
-// ─── Historial ────────────────────────────────
-
-let _accTxAll   = [];
-let _accPage    = 1;
-let _accSymbol  = '';
-const ACC_PAGE  = 10;
-
-function loadAccountTx(id) {
-    const container = document.getElementById('acc-history-container');
-    container.innerHTML = '<div class="acc-loading"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div><span>Cargando…</span></div>';
-    document.getElementById('acc-history-summary').style.display = 'none';
-
-    fetch(ACCOUNTS_AJAX_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-            action:     'get_account_transactions',
-            account_id: id,
-            date_from:  document.getElementById('acc-filter-date-from').value,
-            date_to:    document.getElementById('acc-filter-date-to').value,
-            type:       document.getElementById('acc-filter-type').value,
-        }),
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (!data.success) { accShowError(data.message, data.full_message); return; }
-
-        _accTxAll  = data.transactions || [];
-        _accSymbol = data.currency_symbol || '';
-        _accPage   = 1;
-
-        // Resumen
-        let inc = 0, exp = 0;
-        _accTxAll.forEach(t => {
-            const a = parseFloat(t.amount) || 0;
-            if (t.type === 'income')  inc += a;
-            if (t.type === 'expense') exp += a;
-        });
-        if (_accTxAll.length) {
-            const net   = inc - exp;
-            const s     = _accSymbol;
-            const fmt2  = v => v.toLocaleString('es-DO', { minimumFractionDigits: 2 });
-            document.getElementById('acc-summary-income').textContent  = s + ' ' + fmt2(inc);
-            document.getElementById('acc-summary-expense').textContent = s + ' ' + fmt2(exp);
-            const netEl = document.getElementById('acc-summary-net');
-            netEl.textContent = s + ' ' + fmt2(Math.abs(net));
-            netEl.style.color = net >= 0 ? '#1D9E75' : '#D85A30';
-            const sumBar = document.getElementById('acc-history-summary');
-            sumBar.style.display = 'grid';
-            sumBar.style.gridTemplateColumns = '1fr 1fr 1fr';
-            sumBar.style.gap = '10px';
-            sumBar.style.marginBottom = '18px';
-        }
-
-        // Hint móvil
-        const hint = document.getElementById('accSwipeHint');
-        if (hint) hint.style.display = window.innerWidth < 768 && _accTxAll.length ? 'block' : 'none';
-
-        renderAccPage();
-    })
-    .catch(err => {
-        accShowError('Error de conexión.', err.message);
-        document.getElementById('acc-history-container').innerHTML =
-            '<div class="acc-empty"><p style="color:#D85A30">Error al cargar transacciones.</p></div>';
-    });
-}
-
-function renderAccPage() {
-    const container = document.getElementById('acc-history-container');
-    const countEl   = document.getElementById('acc-history-count');
-    const paginEl   = document.getElementById('acc-pagination');
-
-    if (!_accTxAll.length) {
-        container.innerHTML = `<div class="acc-empty">
-            <div class="acc-empty-icon" style="font-size:28px;opacity:.3">📭</div>
-            <p>No hay transacciones que coincidan</p></div>`;
-        countEl.textContent  = '';
-        paginEl.innerHTML    = '';
-        return;
-    }
-
-    const total      = _accTxAll.length;
-    const totalPages = Math.ceil(total / ACC_PAGE);
-    const start      = (_accPage - 1) * ACC_PAGE;
-    const end        = Math.min(start + ACC_PAGE, total);
-    const slice      = _accTxAll.slice(start, end);
-
-    const dotCls = { income: 'hdot-inc', expense: 'hdot-exp', transfer: 'hdot-trf' };
-    const amtCls = { income: 'hamt-inc', expense: 'hamt-exp', transfer: 'hamt-trf' };
-    const icons  = { income: '↓', expense: '↑', transfer: '⇄' };
-    const signs  = { income: '+', expense: '−', transfer: '' };
-
-    // ── MÓVIL ──
-    const mobileHtml = '<div class="acc-hist-list">' + slice.map(t => {
-        const d   = dotCls[t.type] || 'hdot-trf';
-        const a   = amtCls[t.type] || 'hamt-trf';
-        const ico = icons[t.type]  || '⇄';
-        const sgn = signs[t.type]  || '';
-        const sym = accEsc(t.currency_symbol || _accSymbol);
-        const amt = parseFloat(t.amount).toLocaleString('es-DO', { minimumFractionDigits: 2 });
-        const dt  = t.date ? new Date(t.date + 'T00:00:00').toLocaleDateString('es-DO', { day:'2-digit', month:'2-digit', year:'numeric' }) : '—';
-        return `
-        <div class="acc-hist-item">
-            <div class="acc-hist-scroll" id="ahs${t.id}">
-                <div class="acc-hist-panel">
-                    <div class="acc-hist-dot ${d}">${ico}</div>
-                    <div class="acc-hist-main">
-                        <div class="acc-hist-cat">${accEsc(t.category_name || 'Sin categoría')}</div>
-                        <div class="acc-hist-date">${dt}</div>
-                    </div>
-                    <div class="acc-hist-amt">
-                        <div class="acc-hist-amt-main ${a}">${sgn} ${sym} ${amt}</div>
-                    </div>
-                </div>
-                <div class="acc-hist-panel-extra">
-                    <div class="acc-hist-extra-col">
-                        <div class="acc-ex-label">Descripción</div>
-                        <div class="acc-ex-val">${accEsc(t.description || '—')}</div>
-                    </div>
-                    <div class="acc-ex-divider"></div>
-                    <div class="acc-hist-extra-col">
-                        <div class="acc-ex-label">Tipo</div>
-                        <div class="acc-ex-val">${t.type === 'income' ? 'Ingreso' : t.type === 'expense' ? 'Gasto' : 'Transferencia'}</div>
-                    </div>
-                </div>
-            </div>
-            <div class="acc-hist-dots">
-                <div class="acc-dot-ind active" id="ahd0-${t.id}"></div>
-                <div class="acc-dot-ind" id="ahd1-${t.id}"></div>
-            </div>
-        </div>`;
-    }).join('') + '</div>';
-
-    // ── DESKTOP ──
-    const desktopRows = slice.map(t => {
-        const bCls = t.type === 'income' ? 'abadge-inc' : t.type === 'expense' ? 'abadge-exp' : 'abadge-trf';
-        const aCls = amtCls[t.type] || 'hamt-trf';
-        const sgn  = signs[t.type] || '';
-        const sym  = accEsc(t.currency_symbol || _accSymbol);
-        const amt  = parseFloat(t.amount).toLocaleString('es-DO', { minimumFractionDigits: 2 });
-        const lbl  = t.type === 'income' ? 'Ingreso' : t.type === 'expense' ? 'Gasto' : 'Transferencia';
-        const dt   = t.date ? new Date(t.date + 'T00:00:00').toLocaleDateString('es-DO', { day:'2-digit', month:'short', year:'numeric' }) : '—';
-        return `<tr>
-            <td style="white-space:nowrap;color:#9ca3af;font-size:12px">${dt}</td>
-            <td>${accEsc(t.description || '—')}</td>
-            <td>${accEsc(t.category_name || '—')}</td>
-            <td><span class="acc-badge ${bCls}">${lbl}</span></td>
-            <td style="text-align:right" class="${aCls}">${sgn} ${sym} ${amt}</td>
-        </tr>`;
-    }).join('');
-
-    const desktopHtml = `<div class="acc-hist-table-wrap">
-        <table class="acc-hist-table">
-            <thead><tr>
-                <th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Tipo</th>
-                <th style="text-align:right">Monto</th>
-            </tr></thead>
-            <tbody>${desktopRows}</tbody>
-        </table>
-    </div>`;
-
-    container.innerHTML = mobileHtml + desktopHtml;
-
-    // Dots scroll móvil
-    slice.forEach(t => {
-        const sc = document.getElementById('ahs' + t.id);
-        if (!sc) return;
-        sc.addEventListener('scroll', () => {
-            const at = sc.scrollLeft > sc.scrollWidth * 0.3;
-            document.getElementById('ahd0-' + t.id)?.classList.toggle('active', !at);
-            document.getElementById('ahd1-' + t.id)?.classList.toggle('active', at);
-        });
-    });
-
-    // Contador
-    countEl.textContent = `${start + 1}–${end} de ${total} transacciones`;
-
-    // Paginación
-    if (totalPages <= 1) { paginEl.innerHTML = ''; return; }
-    let ph = '<div class="acc-pagination">';
-    ph += `<a class="acc-pag-btn ${_accPage<=1?'disabled':''}" href="#" onclick="changeAccPage(1);return false;">«</a>`;
-    ph += `<a class="acc-pag-btn ${_accPage<=1?'disabled':''}" href="#" onclick="changeAccPage(${_accPage-1});return false;">‹</a>`;
-    const s2 = Math.max(1, _accPage-2), e2 = Math.min(totalPages, _accPage+2);
-    if (s2>1) ph += `<span class="acc-pag-btn disabled">…</span>`;
-    for (let i=s2; i<=e2; i++)
-        ph += `<a class="acc-pag-btn ${i===_accPage?'active':''}" href="#" onclick="changeAccPage(${i});return false;">${i}</a>`;
-    if (e2<totalPages) ph += `<span class="acc-pag-btn disabled">…</span>`;
-    ph += `<a class="acc-pag-btn ${_accPage>=totalPages?'disabled':''}" href="#" onclick="changeAccPage(${_accPage+1});return false;">›</a>`;
-    ph += `<a class="acc-pag-btn ${_accPage>=totalPages?'disabled':''}" href="#" onclick="changeAccPage(${totalPages});return false;">»</a>`;
-    ph += '</div>';
-    paginEl.innerHTML = ph;
-}
-
-function changeAccPage(p) {
-    const total = Math.ceil(_accTxAll.length / ACC_PAGE);
-    if (p < 1 || p > total) return;
-    _accPage = p;
-    renderAccPage();
-    document.getElementById('acc-history-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
-
-document.getElementById('btn-acc-apply-filters').addEventListener('click', () => {
-    const id = document.getElementById('acc-history-id').value;
-    if (id) loadAccountTx(id);
-});
-
-// ─── Editar cuenta ────────────────────────────
-
-function openEditModal(acc) {
-    document.getElementById('edit-account-id').value   = acc.id;
-    document.getElementById('edit-acc-name').value     = acc.name;
-    document.getElementById('edit-acc-type').value     = acc.type;
-    document.getElementById('edit-acc-currency').value = acc.currency_code;
-    new bootstrap.Modal(document.getElementById('editAccountModal')).show();
-}
-
-document.getElementById('btn-update-account').addEventListener('click', function () {
-    const id       = document.getElementById('edit-account-id').value;
-    const name     = document.getElementById('edit-acc-name').value.trim();
-    const type     = document.getElementById('edit-acc-type').value;
-    const currency = document.getElementById('edit-acc-currency').value;
-    if (!name) { accShowError('El nombre es obligatorio.'); return; }
-
-    const txt = document.getElementById('btn-update-text');
-    const spn = document.getElementById('btn-update-spinner');
-    txt.textContent = 'Guardando…'; spn.classList.remove('d-none'); this.disabled = true;
-
-    fetch(ACCOUNTS_AJAX_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ action:'update_account', account_id:id, name, type, currency_code:currency }),
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (!data.success) { accShowError(data.message, data.full_message); return; }
-        accShowSuccess(data.message);
-        bootstrap.Modal.getInstance(document.getElementById('editAccountModal')).hide();
-        loadAccounts();
-    })
-    .catch(err => accShowError('No se pudo actualizar la cuenta.', err.message))
-    .finally(() => {
-        txt.textContent = 'Guardar Cambios'; spn.classList.add('d-none');
-        document.getElementById('btn-update-account').disabled = false;
-    });
-});
-
-// ─── Eliminar cuenta ──────────────────────────
-
-function deleteAccount(id, name) {
-    Swal.fire({
-        title: '¿Eliminar cuenta?',
-        html: `¿Seguro que deseas eliminar <strong>${accEsc(name)}</strong>?<br>Esta acción no se puede deshacer.`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc2626',
-        cancelButtonColor: '#6b7280',
-        confirmButtonText: 'Sí, eliminar',
-        cancelButtonText: 'Cancelar',
-    }).then(result => {
-        if (!result.isConfirmed) return;
-        fetch(ACCOUNTS_AJAX_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ action:'delete_account', account_id:id }),
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (!data.success) { accShowError(data.message, data.full_message); return; }
-            accShowSuccess(data.message);
-            loadAccounts();
-        })
-        .catch(err => accShowError('Error al eliminar la cuenta.', err.message));
-    });
-}
-
-// ─── Crear cuenta ─────────────────────────────
-
-document.getElementById('btn-create-account').addEventListener('click', function () {
-    const name     = document.getElementById('acc-name').value.trim();
-    const type     = document.getElementById('acc-type').value;
-    const currency = document.getElementById('acc-currency').value;
-    const balance  = document.getElementById('acc-balance').value || '0';
-    if (!name) { accShowError('El nombre de la cuenta es obligatorio.'); return; }
-
-    const txt = document.getElementById('btn-create-text');
-    const spn = document.getElementById('btn-create-spinner');
-    txt.textContent = 'Creando…'; spn.classList.remove('d-none'); this.disabled = true;
-
-    fetch(ACCOUNTS_AJAX_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ action:'create_account', name, type, currency_code:currency, initial_balance:balance }),
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (!data.success) { accShowError(data.message, data.full_message); return; }
-        accShowSuccess(data.message);
-        bootstrap.Modal.getInstance(document.getElementById('createAccountModal')).hide();
-        document.getElementById('acc-name').value    = '';
-        document.getElementById('acc-balance').value = '0';
-        loadAccounts();
-    })
-    .catch(err => accShowError('No se pudo crear la cuenta.', err.message))
-    .finally(() => {
-        txt.textContent = 'Crear Cuenta'; spn.classList.add('d-none');
-        document.getElementById('btn-create-account').disabled = false;
-    });
-});
-
-// ─── Estado de Cuenta ────────────────────────────────────────
-
-const STMT_MONTHS = [
-    'Enero','Febrero','Marzo','Abril','Mayo','Junio',
-    'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'
-];
-
-let _stmtRowCount = 0;
-
-function buildMonthOptions(selectedMonth) {
-    return STMT_MONTHS.map((m, i) => {
-        const val = i + 1;
-        const sel = val === selectedMonth ? ' selected' : '';
-        return `<option value="${val}"${sel}>${m}</option>`;
-    }).join('');
-}
-
-function buildYearOptions(selectedYear) {
-    const currentYear = new Date().getFullYear();
-    let opts = '';
-    for (let y = currentYear; y >= currentYear - 5; y--) {
-        const sel = y === selectedYear ? ' selected' : '';
-        opts += `<option value="${y}"${sel}>${y}</option>`;
-    }
-    return opts;
-}
-
-function addStatementPeriodRow(month, year) {
-    _stmtRowCount++;
-    const id      = _stmtRowCount;
-    const now     = new Date();
-    const selMonth = month ?? (now.getMonth() + 1);
-    const selYear  = year  ?? now.getFullYear();
-
-    const row = document.createElement('div');
-    row.className = 'stmt-period-row';
-    row.dataset.rowId = id;
-
-    row.innerHTML = `
-        <div>
-            <label class="acc-form-label">Mes</label>
-            <select class="acc-form-control stmt-month-sel" id="stmt-month-${id}">
-                ${buildMonthOptions(selMonth)}
-            </select>
-        </div>
-        <div>
-            <label class="acc-form-label">Año</label>
-            <select class="acc-form-control stmt-year-sel" id="stmt-year-${id}">
-                ${buildYearOptions(selYear)}
-            </select>
-        </div>
-        <button class="stmt-remove-btn" onclick="removeStatementRow(${id})" title="Quitar">✕</button>
-    `;
-
-    document.getElementById('stmt-periods-list').appendChild(row);
-    updateRemoveButtons();
-}
-
-function removeStatementRow(id) {
-    const row = document.querySelector(`.stmt-period-row[data-row-id="${id}"]`);
-    if (row) {
-        row.style.transition = 'opacity .15s, transform .15s';
-        row.style.opacity = '0';
-        row.style.transform = 'translateY(-4px)';
-        setTimeout(() => { row.remove(); updateRemoveButtons(); }, 150);
-    }
-}
-
-function updateRemoveButtons() {
-    const rows = document.querySelectorAll('.stmt-period-row');
-    rows.forEach(r => {
-        const btn = r.querySelector('.stmt-remove-btn');
-        if (btn) btn.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
-    });
-}
-
-function openStatementModal(accountId, accountName) {
-    document.getElementById('stmt-account-id').value         = accountId;
-    document.getElementById('stmt-account-label').textContent = accountName;
-    document.getElementById('stmt-periods-list').innerHTML   = '';
-    _stmtRowCount = 0;
-
-    // Fila inicial con mes/año actual
-    addStatementPeriodRow();
-
-    new bootstrap.Modal(document.getElementById('statementModal')).show();
-}
-
-// Botón para agregar más períodos
-document.getElementById('btn-stmt-add-period').addEventListener('click', () => {
-    addStatementPeriodRow();
-});
-
-// Botón generar
-document.getElementById('btn-stmt-generate').addEventListener('click', function () {
-    const accountId = document.getElementById('stmt-account-id').value;
-    if (!accountId) return;
-
-    const rows = document.querySelectorAll('.stmt-period-row');
-    if (!rows.length) {
-        accShowError('Agrega al menos un período.');
-        return;
-    }
-
-    // Recopilar períodos seleccionados
-    const periods = [];
-    const seen    = new Set();
-    let hasDupe   = false;
-
-    rows.forEach(row => {
-        const rowId = row.dataset.rowId;
-        const month = document.getElementById(`stmt-month-${rowId}`).value;
-        const year  = document.getElementById(`stmt-year-${rowId}`).value;
-        const key   = `${month}-${year}`;
-        if (seen.has(key)) { hasDupe = true; return; }
-        seen.add(key);
-        periods.push({ month, year });
-    });
-
-    if (hasDupe) {
-        accShowError('Hay períodos duplicados. Por favor verifica la selección.');
-        return;
-    }
-
-    // Feedback visual
-    const btn = this;
-    const txt = document.getElementById('stmt-gen-text');
-    const spn = document.getElementById('stmt-gen-spinner');
-    btn.disabled = true;
-    txt.textContent = 'Abriendo…';
-    spn.classList.remove('d-none');
-
-    // Abrir un tab por cada período (con pequeño delay entre cada uno
-    // para evitar que el bloqueador de popups los detenga)
-    periods.forEach((p, idx) => {
-        setTimeout(() => {
-            const url = `ajax/generate_statement.php?account_id=${encodeURIComponent(accountId)}`
-                      + `&month=${encodeURIComponent(p.month)}`
-                      + `&year=${encodeURIComponent(p.year)}`;
-            window.open(url, '_blank');
-
-            // Restaurar botón al terminar el último
-            if (idx === periods.length - 1) {
-                setTimeout(() => {
-                    btn.disabled = false;
-                    txt.textContent = 'Generar PDF(s)';
-                    spn.classList.add('d-none');
-                }, 400);
-            }
-        }, idx * 350);   // 350ms entre tabs para no disparar bloqueador
-    });
-});
-
-// ─── Init ─────────────────────────────────────
-loadAccounts();
-</script>
+<script src="assets/js/modules/accounts.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/accounts.js') ?>"></script>

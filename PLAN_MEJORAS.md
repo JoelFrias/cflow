@@ -1,0 +1,232 @@
+# CFlow — Análisis y plan de implementación
+
+Fecha: 2026-12-23 · Alcance: backend (`ajax/`, `config/`), frontend (`modules/`, `layout/`, `assets/`), esquema, despliegue.
+Método: lectura completa de `ajax/*`, `config/`, `layout/`, `index.php`, schema, y revisión dirigida de `modules/*` (sinks XSS, llamadas AJAX, CSS). `php -l` pasa en todos los archivos. No se ejecutó la app contra una BD.
+
+---
+
+## 1. Hallazgos
+
+### 1.1 Críticos (corregir primero)
+
+| # | Hallazgo | Dónde |
+|---|----------|-------|
+| C1 | **`add_transaction` / `edit_transaction` rompen con error fatal**: llaman a `getExchangeRate()`, `convertAmount()` y `getCurrencySymbol()`, que no existen en ningún archivo del repo ni en el `config/database.php` local. Si en producción existen, hay *drift* no versionado. | `ajax/transactions.php:271,286,318,330,524,542,557,596,608` |
+| C2 | **Sin protección CSRF** salvo en `auth.php`. El token se genera (`config/database.php:36`) pero ningún otro endpoint ni `fetch/$.ajax` de los módulos lo envía/verifica. Cualquier sitio puede borrar cuentas, crear transacciones, cambiar la contraseña. | todos los `ajax/*.php` excepto `auth.php` |
+| C3 | **XSS reflejado** vía `?module=`: `const currentModule = '<?= $current_module ?>'` y `<title>… <?= ucfirst($current_module) ?>` sin escapar. | `layout/main_layout.php:18,756` |
+| C4 | **XSS almacenado en el dashboard**: `account_name`, `creditor`, `r.title`, `r.description`, `g.name`, `category_name` se inyectan en `innerHTML` sin escapar (existe `esc()` pero no se usa). Otros módulos sí escapan. | `modules/dashboard.php:1313,1314,1339,1364,1366,1386` |
+| C5 | **Posible exposición de `.env`, `config/`, `database/`**: despliegue FTP a `htdocs/` sin `.htaccess`; Apache sirve `.env` y los `.php` de config se ejecutan pero `.env` se descarga. | raíz del proyecto, `.github/workflows/deploy.yml` |
+| C6 | **Fuga de información interna**: casi todos los endpoints devuelven `full_message` con mensaje de PDO, ruta de archivo y línea. | `ajax/{accounts,transactions,cards,debts,goals,profile}.php` |
+
+### 1.2 Lógica y cálculos (integridad del dinero)
+
+- **L1 · Dinero en `float`.** Todo el cálculo (`(float)$_POST['amount']`, `$amount * $rate`) usa binarios flotantes y no redondea a 2 decimales antes de guardar. Acumula centavos de error entre `amount`, `converted_amount_dop` y saldos.
+- **L2 · Transferencias multimoneda inconsistentes.** Al crear se acredita `convertido × tasa_actual`; al **borrar** se revierte el destino con `$trans['amount']` sin convertir (`ajax/transactions.php:411-415`); al **editar** se recalcula con la tasa *de hoy* (`:519-528`). Si la tasa cambió o las monedas difieren, los saldos quedan descuadrados. Falta guardar `dest_amount` y `exchange_rate` usados en la fila.
+- **L3 · Editar/borrar no respeta vínculos.** Una transacción de pago de deuda (`category_id=12`, `reference_id`) o pago de tarjeta se puede editar/borrar desde el módulo de transacciones y desincroniza `debts.paid_amount` / balances de tarjeta. Reglas de ventana inconsistentes: editar ≤ 24 h, borrar ≤ 3 días, tarjetas 3 días. Borrar un ingreso ya gastado deja saldo negativo sin aviso; el borrado no bloquea (`FOR UPDATE`) las cuentas.
+- **L4 · Pago de tarjeta cuenta doble.** `pay_card` inserta un `expense` con `category_id NULL` y `excluded_from_reports=0` (`ajax/cards.php:334-351`) además del gasto original de la tarjeta → gastos duplicados en KPIs y flujo mensual. Tampoco valida que la cuenta origen sea DOP, que `card_id` sea tarjeta, ni que `pay_dop` no sea negativo (con `pay_usd>0` y `pay_dop<0` pasa la validación `:290` y aumenta saldo).
+- **L5 · Reportes del dashboard.**
+  - `get_balance_trend` (`ajax/dashboard.php:186-208`) calcula saldo inicial = saldo actual − neto del período; sólo es correcto si el período termina hoy y no hay gastos de tarjeta (que no tocan `balance`). Meses anteriores y años dan curvas falsas.
+  - "Gastos por categoría" hace `JOIN categories` e ignora gastos sin categoría, así que no suma lo mismo que el KPI.
+  - `date('M')` devuelve meses en inglés en el gráfico de flujo.
+  - `debts_owed` suma deudas (sin moneda) con tarjetas en DOP.
+- **L6 · Cuentas.** `update_account` permite cambiar `currency_code` sin convertir el saldo ni las transacciones históricas. `create_account` fija saldo inicial sin registrar movimiento (el PDF tiene que reconstruirlo). `delete_account` borra en cascada todo el historial aunque el saldo ≠ 0, y falla con error crudo si hay `debt_payments` (FK sin cascade).
+- **L7 · Tarjetas.** Doble modelo de saldo (`balance` vs `balance_usd/balance_dop`), sin tasa de interés, fecha de corte/pago ni pago mínimo. `add_card_expense` no valida formato de fecha ni propiedad de `category_id`.
+- **L8 · Deudas.** `interest_rate` se guarda pero **nunca se usa**; sólo DOP; no se puede editar una deuda; `get_debts` ordena por `due_date` con NULLs primero.
+- **L9 · Metas.** Los abonos no mueven dinero de ninguna cuenta (son un contador paralelo); no se puede corregir/borrar un abono; `current_amount` es campo derivado sin recomputación; `get_goal_history.php` consulta `savings_goals.currency_code` que no está en el esquema.
+- **L10 · Categorías.** `add_transaction`/`edit_transaction` no validan que `category_id` sea del usuario o global, y `get_transactions` hace `LEFT JOIN` por id → un usuario puede ver nombres de categorías ajenas.
+- **L11 · Tasa de cambio.** Una sola tasa USD global (`currencies`, sembrada en 60). `modules/exchange_rates.php` existe pero **no está en el router** (`layout/main_layout.php:613`) y no tiene auth ni CSRF; no hay UI para actualizarla → todas las conversiones usan una tasa congelada, y sin histórico no se pueden reconstruir.
+- **L12 · Recordatorios.** Todo el endpoint corre dentro de una transacción (incluso lecturas), no valida fecha ni `recurrence` contra whitelist, la reactivación de recurrentes es un efecto lateral de un `GET` del dashboard, y no hay notificaciones reales.
+
+### 1.3 Seguridad (además de C1–C6)
+
+- Rate limit **en sesión** (`auth.php:48-65`): se evade borrando la cookie. Hace falta límite por IP + usuario en BD.
+- Cookies de sesión sin `HttpOnly/Secure/SameSite` ni `use_strict_mode`; no hay `session_regenerate_id` periódico ni timeout por inactividad.
+- Política de contraseña inconsistente: registro ≥ 6 (`auth.php:~150`), perfil ≥ 8 + letra y número. `change_password` no invalida otras sesiones ni tiene rate limit. Sin recuperación de contraseña ni verificación de email.
+- `ajax/auth.php?action=check` permite enumerar usuarios/emails sin límite.
+- `logout.php` por GET (CSRF de cierre de sesión, menor) y duplicado con `auth.php?action=logout`.
+- Sin cabeceras: `X-Frame-Options`/`frame-ancestors`, `Content-Security-Policy`, `Referrer-Policy`, `HSTS`.
+- CDNs sin **SRI** y sin versión fija (`sweetalert2@11`, `chart.js` sin versión); Bootstrap 5.1.3, Font Awesome 6.0.0, jQuery 3.6.0 desactualizados.
+- `generate_statement.php`: `year` sin tope superior, `Output('I')` sin `Content-Disposition` sanitizado (revisar nombre de archivo con `account name`).
+- Consistencia de errores: `accounts.php` responde 200 con "Sesión no iniciada" en vez de 401; cada endpoint reimplementa `fail()`/`jsonResponse()`.
+
+### 1.4 Arquitectura y mantenimiento
+
+- `.gitignore` excluye `config/database.php` y `*.sql` → un clon **no puede arrancar**; el esquema es "reconstruido" y ya difiere de la BD real (p. ej. `currency_code` en metas).
+- Sin migraciones, sin tests, sin CI de calidad (sólo deploy FTP de todo el repo, incluidos `libs/fpdf/doc` y `tutorial`).
+- Lógica duplicada en 12 endpoints (auth, JSON, validación de fechas, bloqueo de cuentas, conversión).
+- `functions.js` tiene código muerto (`viewCardTransactions` → endpoint inexistente, `markReminderComplete` → ruta GET inexistente, `setInterval` con condición siempre falsa).
+- `README.md` está en UTF-16 (ilegible en GitHub/diffs).
+
+### 1.5 Frontend / UX
+
+- **~4 350 líneas de CSS inline** repartidas en `<style>` por módulo y ~640 colores hexadecimales literales; no hay tokens compartidos, cada módulo tiene su propio sistema (`--tx-*`, `--green`, `--success-light`…). `assets/css/style.css` es residual (navbar antigua).
+- Sin modo oscuro, accesibilidad pobre (≈18 atributos `aria-*/role` en todo el proyecto; `user-scalable=no` en `index.php`; modales sin foco gestionado).
+- Formato numérico siempre `en-US` con símbolo `RD$`; fechas en 3 formatos distintos.
+- Feedback inconsistente (SweetAlert modal para éxitos, banners, alerts nativos); sin estados vacíos guiados ni *skeleton loaders*; sin onboarding para el usuario nuevo (primero debe crear cuenta → categorías → transacción).
+- Faltan funciones esperables: presupuestos por categoría, transacciones recurrentes, exportar CSV/Excel, búsqueda global, adjuntos/recibos, reportes comparativos, notificaciones de vencimientos.
+
+---
+
+## 2. Plan de implementación
+
+Cada fase es desplegable por sí sola. Estimación para una persona.
+
+### Fase 0 — Hotfix (½–1 día) · *bloquea todo lo demás*
+1. **C1** Crear `lib/money.php` con `getExchangeRate()`, `convertAmount()`, `getCurrencySymbol()` (leyendo `currencies`, redondeo a 2 decimales) y cargarlo desde `config/database.php`; documentar en el repo. Verificar contra producción si ya existen allí.
+2. **C5** Añadir `.htaccess` raíz (`Require all denied` para `.env`, `config/`, `database/`, `libs/`, `*.sql`, `*.md`) y mover `.env` fuera de `htdocs` si el hosting lo permite. Rotar credenciales de BD y FTP si el sitio estuvo publicado sin protección.
+3. **C3/C4** `htmlspecialchars` en `title`; `json_encode($current_module, JSON_HEX_TAG)` para JS (o whitelist del módulo antes de renderizar). Escapar con `esc()` los seis sinks del dashboard.
+4. **C6** Quitar `full_message` de las respuestas; `error_log()` en servidor. Un único `ajax/_bootstrap.php`.
+5. Quitar la ruta/archivo huérfano `exchange_rates.php` hasta rediseñarlo (Fase 3) o protegerlo con auth + CSRF.
+
+**Aceptación:** crear/editar transacción funciona; `?module='</title><script>` no ejecuta; `curl /.env` → 403; ninguna respuesta contiene rutas ni SQL.
+
+### Fase 1 — Seguridad base (2–3 días)
+1. **CSRF global:** wrapper JS `api(url, data)` que añade `X-CSRF-Token` (token en `<meta name="csrf">`); `_bootstrap.php` exige POST + token en toda acción que escribe y responde 401/403/422 con JSON uniforme (`json_ok()/json_fail()`).
+2. **Sesión:** `session_set_cookie_params(httponly, samesite=Lax, secure)`, `use_strict_mode`, timeout por inactividad, regenerar id al elevar privilegios; `change_password` invalida otras sesiones.
+3. **Rate limiting en BD** (`login_attempts` por IP+usuario, backoff exponencial) para login, registro, `check`, `change_password`.
+4. **Contraseñas:** una sola política (≥ 10 caracteres, bloqueo de lista común), `PASSWORD_DEFAULT` en todos lados, rehash al login si el costo cambió.
+5. **Cabeceras** (CSP con nonce, `X-Content-Type-Options`, `frame-ancestors 'none'`, `Referrer-Policy`, HSTS) y **SRI + versiones fijas** de CDNs (o servir Bootstrap/jQuery/Chart.js/SweetAlert localmente en `assets/vendor`).
+6. Validación de propiedad de `category_id`, `account_id`, `card_id` con un helper `ownedOrFail($table, $id, $user_id)` en todos los endpoints.
+7. Cerrar `logout.php` GET; un único logout POST.
+
+**Aceptación:** pruebas manuales/`curl` de POST sin token → 403; prueba de 10 logins fallidos → bloqueo persistente aun sin cookie; escaneo de cabeceras (securityheaders.com) ≥ A.
+
+### Fase 2 — Integridad financiera (4–6 días)
+1. **Dinero exacto:** migrar a enteros (centavos) o `bcmath` en PHP; `DECIMAL(15,2)` en BD; función `Money::mul($amount, $rate)` con redondeo bancario explícito; pruebas unitarias.
+2. **Esquema de transacciones:** añadir `exchange_rate_used`, `dest_amount`, `dest_currency`, `kind` (`normal|transfer|debt_payment|card_payment|adjustment|opening_balance`) y reemplazar `category_id=12` por `kind`. Revertir/editar siempre con los valores guardados, nunca con la tasa actual (arregla **L2**).
+3. **Reglas de mutación** en un servicio único `TransactionService` (crear/editar/borrar) con: bloqueo ordenado de cuentas, bloqueo por `kind` (sólo se edita/borra desde su módulo), ventana única configurable, aviso/validación de saldo negativo (**L3**).
+4. **Tarjetas:** `pay_card` crea transacción `kind=card_payment` con `excluded_from_reports=1` y vínculo a la tarjeta; validar moneda/tipo de cuenta y montos ≥ 0 (**L4**); unificar saldo de tarjeta en una tabla `card_balances(account_id, currency, balance)`; opcional: fecha de corte/pago e interés.
+5. **Cuentas:** saldo inicial como transacción `opening_balance`; cambiar moneda sólo si no tiene movimientos; borrar → archivar (`is_active=0`) y bloquear si saldo ≠ 0 o hay vínculos (**L6**).
+6. **Dashboard:** recalcular tendencia con saldo inicial = saldo al corte (suma histórica de movimientos), incluir gastos sin categoría como "Sin categoría", meses con `IntlDateFormatter`/mapa ES, deudas por moneda (**L5**).
+7. **Deudas:** calcular interés (simple/compuesto mensual) y mostrar proyección; editar deuda; moneda por deuda (**L8**).
+8. **Metas:** abono ligado a cuenta origen (crea transferencia a "reserva de meta" o descuenta saldo), editar/eliminar abono, `current_amount` derivado por `SUM` (**L9**).
+9. **Herramienta de conciliación:** script `bin/reconcile.php` que recalcula saldos desde movimientos y reporta diferencias; ejecutarlo en producción antes y después de migrar.
+10. **Tasas de cambio:** tabla `exchange_rates(date, from, to, rate)` con histórico, pantalla de gestión (auth + CSRF) y opción de actualización automática desde una API; la tasa usada queda en cada transacción (**L11**).
+
+**Aceptación:** suite de pruebas (alta/edición/borrado de ingreso, gasto, transferencia multimoneda, pago de deuda y de tarjeta) termina siempre con `reconcile` = 0 diferencias; KPIs = suma de listados.
+
+### Fase 3 — Arquitectura y calidad (3–4 días)
+1. Estructura: `app/` (servicios, repositorios), `ajax/` delgado → sólo controladores; un `Validator` y un `Response` compartidos.
+2. **Migraciones versionadas** (`database/migrations/NNN_*.sql` + runner simple), dejar de ignorar `schema.sql`; `config/database.example.php` versionado; README (UTF-8) con instalación y variables.
+3. Tests: PHPUnit para `Money`, `TransactionService`, conversiones; pruebas de endpoints con BD SQLite/MySQL de test. CI GitHub Actions: `php -l`, PHPUnit, luego deploy.
+4. Deploy: excluir `libs/fpdf/doc|tutorial|makefont`, `.github`, `*.md`, tests; considerar SFTP/FTPS.
+5. Limpiar código muerto de `functions.js`; extraer JS de cada módulo a `assets/js/modules/*.js`.
+
+### Fase 4 — Frontend y diseño (5–8 días, puede ir en paralelo a Fase 2)
+**Sistema de diseño**
+1. `assets/css/tokens.css` (colores semánticos income/expense/transfer, tipografía, radios, sombras, espaciado) + `components.css` (card, badge, tabla, modal, botón, formulario, chips). Mover los ~4 350 líneas de CSS inline y reemplazar hex literales por variables.
+2. **Modo oscuro** con `prefers-color-scheme` + toggle persistente.
+3. Tipografía única (Inter + mono para cifras con `font-variant-numeric: tabular-nums`) y un solo formateador `Intl.NumberFormat('es-DO')` para dinero/fechas.
+4. Actualizar Bootstrap 5.3, Font Awesome 6.5, jQuery 3.7 (o retirar jQuery progresivamente).
+
+**Experiencia**
+5. Dashboard: tarjeta héroe con patrimonio neto (activos − deudas − tarjetas), variación vs. mes anterior, gráfico donut de gastos, barra de presupuesto y "próximos vencimientos" (deudas, recordatorios, pago de tarjetas) unificados.
+6. **Botón de acción rápida (FAB)** "+ Transacción" en todas las pantallas y atajos de teclado (`N`, `/` para buscar).
+7. Toasts no bloqueantes para éxitos, modales sólo para confirmaciones destructivas con opción **Deshacer** (ventana de 10 s).
+8. Estados vacíos con guía, *skeleton loaders*, onboarding de 3 pasos (crear cuenta → categorías → primera transacción).
+9. Filtros de fecha rápidos (hoy/7d/mes/año), búsqueda global, filtros guardados; paginación consistente.
+10. Accesibilidad: `lang`, `aria-label` en botones icono, foco atrapado y devuelto en modales, contraste AA, quitar `user-scalable=no`, navegación por teclado.
+11. Móvil: ya existe barra inferior; añadir gestos (deslizar para borrar/editar), teclado numérico (`inputmode="decimal"`) y tamaños táctiles ≥ 44 px.
+
+### Fase 5 — Funciones nuevas (según prioridad del producto)
+Presupuestos por categoría con alertas · transacciones recurrentes (suscripciones) · exportar CSV/XLSX/PDF anual · adjuntar recibos · reportes comparativos mes a mes · notificaciones (email/web push) de vencimientos · recuperación de contraseña y verificación de email · 2FA (TOTP) · multiusuario/hogar compartido.
+
+---
+
+## 3. Orden recomendado y riesgos
+
+| Orden | Fase | Esfuerzo | Riesgo si se omite |
+|------:|------|---------:|--------------------|
+| 1 | 0 Hotfix | 0.5–1 d | App rota al registrar movimientos; credenciales y XSS expuestos |
+| 2 | 1 Seguridad | 2–3 d | CSRF/ataques de fuerza bruta sobre datos financieros |
+| 3 | 2 Integridad | 4–6 d | Saldos que se descuadran con cada edición/borrado multimoneda |
+| 4 | 3 Arquitectura | 3–4 d | Cada cambio posterior sigue costando 12× (código duplicado) |
+| 5 | 4 Frontend | 5–8 d | Deuda visual creciente (CSS inline por módulo) |
+| 6 | 5 Funciones | variable | — |
+
+**Riesgos de migración:** la Fase 2 cambia el esquema y reinterpreta transacciones existentes. Hacer **respaldo completo**, ejecutar `bin/reconcile.php` en modo sólo lectura antes, migrar en una ventana controlada y mantener un script de reversión. Confirmar primero con producción si `getExchangeRate/convertAmount/getCurrencySymbol` y la columna `savings_goals.currency_code` existen allí (el repo local no los define).
+
+## 4. Primeras tareas concretas (sugeridas para hoy)
+1. Definir los tres helpers faltantes y probar `add_transaction` / `edit_transaction`.
+2. Escapar `current_module` y los seis sinks del dashboard.
+3. Añadir `.htaccess` y quitar `full_message`.
+4. Subir CSRF global con el wrapper `api()` (un solo cambio en JS + `_bootstrap.php`).
+
+---
+
+## 5. Estado de ejecución
+
+- **Fase 0** ✔ · **Fase 1** ✔
+- **Fase 2** ✔ parcial. Hecho: migración `002_integrity.sql` (`kind`, `exchange_rate_used`, `dest_amount`, `users.password_changed_at`), `lib/transactions.php` (alta/edición/borrado que revierte con los montos guardados), bloqueo de edición/borrado de pagos de deuda/tarjeta, saldos negativos bloqueados al borrar/editar, `pay_card` validado y excluido de reportes, tendencia del dashboard corregida, meses en español, "Sin categoría", cuentas (moneda/borrado protegidos), invalidación de sesiones al cambiar contraseña, `bin/migrate.php`, `bin/reconcile.php`.
+- **Pendiente de Fase 2** (requiere decisión o UI): interés de deudas y edición de deuda, abonos de metas ligados a cuenta y reversibles, saldo inicial como movimiento `opening_balance`, tabla de histórico de tasas + pantalla de gestión (¿tasa global o por usuario?), tabla `card_balances`, aritmética decimal exacta con bcmath (hoy: redondeo a 2 decimales en cada paso con `money_in()`).
+
+Despliegue: respaldar → `php bin/migrate.php` → `php bin/reconcile.php` → revisar los avisos.
+- **Fase 3** ✔ parcial. Hecho: servicio de transacciones testeable (`lib/transactions.php`), `lib/api.php` (`ApiException`, `json_ok/json_fail`, `api_handle_exception`; ya usado por `ajax/transactions.php`), `lib/migrator.php`, PHPUnit (20 pruebas, BD `cflow_test` propia), CI (`ci.yml`) con lint + pruebas antes del deploy, deploy sin docs/tests/bin, README en UTF-8, `functions.js` reducido a lo que se usa.
+- **Pendiente de Fase 3:** migrar el resto de endpoints a `lib/api.php` y a servicios (cards, debts, goals, accounts) con sus pruebas; extraer el JS inline de cada módulo a `assets/js/modules/*.js` (se hace junto con la Fase 4 para no mover 10 000 líneas dos veces).
+- **Fase 4** ✔ parcial. Hecho: `cflow-ui.css`/`cflow-ui.js` (tokens `--cf-*`, foco visible, `prefers-reduced-motion`, enlace "saltar al contenido", `<main>`, `aria-current`, botón flotante + atajos **N** y **/**, onboarding para usuarios sin datos, chips de período en Transacciones, esqueletos de carga), viewport sin bloqueo de zoom, insight de deudas más claro, modal duplicado eliminado del dashboard, prueba de humo en navegador (`tests/e2e/smoke.js`). Se corrigió una regresión de la Fase 0 en el dashboard (`esc` fuera de alcance).
+- **Pendiente de Fase 4:** modo oscuro y migración de los ~640 colores literales a `--cf-*` (hay que hacerlo módulo por módulo; un modo oscuro parcial se vería peor que ninguno), unificar Bootstrap en un solo origen (`cards.php` carga 5.3 y el resto 5.1.3), deshacer tras borrar, gestos en móvil, búsqueda global, extraer el JS inline.
+- **Fase 5** ✔ parcial (se eligieron las 3 funciones de mayor valor/menor riesgo). Hecho: **presupuestos mensuales** por categoría con subcategorías, avisos al 80 %/100 % y alerta en el dashboard; **transacciones recurrentes** (semanal/quincenal/mensual/anual, día ancla, fecha fin, pausa, catch-up, reintento si falta saldo, sin cron: se ejecutan al abrir la app); **exportar CSV** con los filtros actuales (BOM UTF-8, protegido contra inyección de fórmulas). Migración `003`, `lib/recurring.php`, 7 pruebas nuevas (27 en total).
+- **Pendiente de Fase 5:** adjuntar recibos, reportes comparativos mes a mes, notificaciones por correo/push, recuperación de contraseña y verificación de email, 2FA, hogar compartido. Cada una requiere decisiones de producto (proveedor de correo, almacenamiento, modelo multiusuario).
+
+- **Fase 2 · tasas de cambio eliminadas** ✔ (decisión del usuario): ya no existe ninguna tasa. En cuentas en USD (ingresos/gastos, gastos/créditos de tarjeta) el usuario escribe el **equivalente en RD$**; en transferencias entre monedas distintas escribe **cuánto recibe la cuenta destino**. Migración `004` (borra `currencies.exchange_rate_to_dop` y `transactions.exchange_rate_used`, completando antes el monto destino de transferencias antiguas), `lib/money.php` sin conversión, dashboard y cuentas muestran totales **por moneda** (sin sumar RD$ con US$), tendencia solo de cuentas en RD$, recurrentes solo en cuentas en RD$. Quedan pendientes de Fase 2: interés/edición de deudas, abonos de metas ligados a cuenta, saldo inicial como movimiento, bcmath.
+- **Fase 2 · deudas y metas** ✔: migración `005`, `lib/savings.php`, `lib/debts.php`. **Metas:** abono opcionalmente descontado de una cuenta en RD$ (genera un movimiento `goal_contribution`, fuera de reportes de gasto), **revertible** desde el historial (devuelve el dinero y reabre la meta), **editar** meta. **Deudas:** **editar** (acreedor, total, interés anual, vencimiento; el total no puede bajar de lo pagado), **cargos de interés/mora** con historial reversible y sugerencia mensual según la tasa, vencimiento opcional sin romper la tarjeta. **Bugs corregidos:** el `UPDATE` de abonos marcaba la meta como completada antes de tiempo (MariaDB evalúa las columnas en orden); pagos de deuda nuevos quedaban con `kind='normal'` (editables desde Transacciones); `ajax/get_goal_history.php` (roto, sin uso) eliminado. `bin/reconcile.php` revisa metas y abonos. Pendiente de Fase 2: saldo inicial como movimiento y bcmath.
+- **Fase 3 · servicios** ✔: la lógica de dinero de **cuentas** (`lib/accounts.php`), **tarjetas** (`lib/cards.php`: gasto, devolución, pago, eliminar, revertir movimiento), **deudas** (`lib/debts.php`: crear, pagar, revertir pago, eliminar, editar, cargos) y **metas** (`lib/savings.php`) salió de los `ajax/` a servicios con una transacción de BD por operación; los endpoints quedaron delgados (`ajax/accounts.php` 216→80 líneas, `cards.php` 693→311, `debts.php` 509→183) con `api_handle_exception`. 48 pruebas (182 aserciones). Corrección incluida: no se puede eliminar un gasto de tarjeta que ya fue pagado (dejaba la deuda en negativo). Pendiente: `categories`, `reminders`, `profile`, `dashboard` y `generate_statement` siguen con su manejo de errores propio (sin lógica de dinero), y la extracción del JS inline va con la Fase 4.
+- **Fase 2 · saldo inicial** ✔ (migración `006`): el saldo inicial de una cuenta ahora es un movimiento `opening_balance` (fuera de reportes, no editable); las cuentas existentes recibieron el suyo calculado (saldo − efecto de sus movimientos). `bin/reconcile.php` exige ahora saldo = suma de movimientos. **bcmath: no se hizo a propósito** — toda la aritmética de saldos la hace MariaDB en `DECIMAL` y PHP solo compara/redondea a 2 decimales, así que no hay acumulación de errores de coma flotante que justifique la dependencia.
+- **Fase 4** ✔: **modo oscuro** (automático según el sistema + botón sol/luna en el menú, recordado en el navegador, sin parpadeo al cargar; gráficos y diálogos incluidos) con ~700 colores fijos migrados a variables `--cf-*` en los 11 módulos y `style.css`; **Bootstrap unificado en 5.3.3** con SRI (se quitó el 5.3 sin integridad que cargaba Tarjetas y su SweetAlert duplicado); **JS de cada módulo extraído** a `assets/js/modules/*.js` (con versión por `filemtime` para caché); **deshacer** tras eliminar una transacción (toast 8 s que la vuelve a crear); los movimientos de sistema (saldo inicial, pagos de deuda/tarjeta, abonos a metas) se muestran bloqueados en Transacciones y no cuentan en el resumen.
+- **No hechos (decisión):** gestos de deslizar en móvil y búsqueda global (valor bajo frente a su costo); `categories/reminders/profile/dashboard/generate_statement` no migrados a `lib/api.php` (ya no filtran detalles y no mueven dinero); recibos adjuntos, reportes comparativos, correo/push, recuperación de contraseña, verificación de email, 2FA y hogar compartido (necesitan decisiones de producto: proveedor de correo, almacenamiento de archivos, modelo multiusuario).
+
+---
+**Revisión de áreas no tocadas ✔** — recordatorios (sin fuga `debug`, validación, al completar uno recurrente se crea la siguiente fecha, "vencido" ya no marca los de hoy, etiquetas en español, el widget del dashboard muestra vencidos), categorías (se listan las del sistema en solo lectura, `lib/categories.php` único para alta con validación de tipo del padre), login/registro (hash ficticio para tiempo constante, límites de longitud, claves de rate-limit largas con hash, usuario admite `.` y `-`), estado de cuenta PDF (transferencias entrantes usan `dest_amount`), dashboard (rango máx. 5 años, errores genéricos), títulos de SweetAlert escapados. Tests: 55 / 217 aserciones.
+**Unificación visual ✔** — Tarjetas, Recordatorios y Categorías usan la barra superior estándar (`.cf-bar` en `cflow-ui.css`, igual que Cuentas/Metas). Tarjetas: eliminado el envoltorio `<html>/<head>/<body>` del módulo, slider móvil alineado con el contenido. Fix: el KPI del dashboard fallaba (HTML en vez de JSON) cuando existía una tarjeta de débito (`currency_code` nulo).
+**Rediseño del Inicio ✔** — Tarjeta de resumen (balance + ingresos/gastos/flujo/adeudado), accesos rápidos en chips y 3 pestañas: Resumen (últimas transacciones, perspectiva, cuentas), Análisis (gráficas, creadas al abrir la pestaña) y Pendientes (deudas, recordatorios, recurrentes, presupuestos, metas; contador en la pestaña). Nuevo: cuentas, presupuestos y próximos recurrentes. Sin datos: mensaje + acción en lugar de tablas/gráficas vacías. Backend: `get_accounts`, `get_budgets`, `get_upcoming_recurring`, `has_movements`; deudas vencidas visibles.
+
+---
+# Fase 6 — Cierre y publicación (pendientes) · un único commit al final
+
+Orden de ejecución. Marcar cada paso al terminarlo; el commit solo se hace tras el paso 6.
+
+## 1. Limpieza de código pendiente
+- [x] `database/schema.sql`: **se conserva** `exchange_rate_to_dop` a propósito (es el esquema base; la migración 004 necesita la columna y las BD ya desplegadas partieron de él). Documentado en la cabecera del archivo. La instalación limpia (schema + migraciones) se verifica en cada ejecución de PHPUnit.
+- [x] `lib/accounts.php`: reemplazar `CURDATE()` (fecha del saldo inicial) por fecha de PHP; test.
+- [x] Zona horaria central (en `lib/session.php`; además `display_errors` apagado): fijar `America/Santo_Domingo` una sola vez (en `lib/session.php` o `lib/security.php`) y quitar duplicados (`ajax/dashboard.php`, etc.).
+- [x] Tendencia de balance del Inicio: no contar `opening_balance` como movimiento (hoy parte de 0 en cuentas creadas el mismo día).
+
+## 2. Revisión de lo que falta por leer
+- [x] `modules/profile.php` + `assets/js/modules/profile.js`: validaciones, mensajes, estilo, cambio de contraseña (cierre de otras sesiones).
+- [x] `ajax/profile.php`: migrar a `lib/api.php` (errores genéricos, `json_ok/json_fail`).
+- [x] `.htaccess`: HTTPS, bloqueo de `config/`, `lib/`, `database/`, `bin/`, `tests/`, `.env`, `vendor/`; cabeceras de seguridad; no listar directorios.
+- [x] `.github/workflows/deploy.yml` (tests ya corrían antes del deploy; ahora CI también revisa la sintaxis JS): correr PHPUnit antes de subir por FTP, excluir `tests/`, `bin/`, `.env`, `PLAN_MEJORAS.md` del despliegue; nunca subir `config/database.php` local.
+- [x] `layout/main_layout.php`: panel de bienvenida y alertas (presupuesto/recordatorios) más compactos en móvil; el panel de 3 pasos se oculta al completarse o con botón "cerrar".
+
+## 3. Pulido visual
+- [x] Modales de Tarjetas, Recordatorios y Categorías con el estilo de los de Cuentas (cabecera, etiquetas, botón guardar oscuro).
+- [x] Botones de estados vacíos (Tarjetas: "Crear primera tarjeta", etc.) con el botón oscuro redondeado (`.cf-bar-btn`).
+- [x] Revisión final en claro/oscuro y móvil de los 11 módulos (capturas).
+
+## 4. Pruebas
+- [x] Tests nuevos: dashboard (`get_accounts`, `get_budgets`, `get_upcoming_recurring`, `has_movements`, deudas vencidas), tendencia sin `opening_balance`, tarjeta de débito no rompe KPIs.
+- [x] `vendor/bin/phpunit` verde, `php -l` de todo PHP, `node --check` de todo JS.
+- [x] Prueba de navegador `tests/e2e/smoke.js` (11 módulos × escritorio/móvil) en "Todo OK".
+- [x] Prueba funcional móvil de Tarjetas (slider, pestañas, modales) y de guardar desde el Inicio.
+- [x] `bin/reconcile.php` → "Todo cuadra".
+
+## 5. Documentación
+- [x] `README.md`: instalación (schema + migraciones), despliegue por FTP/phpMyAdmin, variables de configuración, cómo correr tests.
+- [x] `PLAN_MEJORAS.md`: marcar todas las fases como hechas.
+
+Notas del bloque: corregido el límite de usuario a 20 caracteres (la columna es VARCHAR(20)); `api_handle_exception` ya no muestra mensajes de `Error` internos; consultas del Inicio extraídas a `lib/dashboard.php` con tests (60 tests / 222 aserciones).
+
+## 6. Revisión previa al commit
+- [ ] `/code-review` sobre todo el cambio; corregir hallazgos reales.
+- [ ] `git status`: confirmar que no entren secretos (`.env`, `config/database.php`, `vendor/`, volcados de BD, capturas).
+- [ ] **Un único commit** (mensaje en español/inglés consistente con el historial) con el trailer de coautoría.
+
+## 7. Publicación (lo hace el usuario, con mi guía)
+- [ ] Respaldo de la BD de producción.
+- [ ] Aplicar migraciones 002 → 006 en orden (phpMyAdmin) y ejecutar `reconcile` (o su equivalente).
+- [ ] `config/database.php` de producción: cargar `lib/session.php`, zona horaria `America/Santo_Domingo`, `SET time_zone = '-04:00'`, sin `getUSDRate`.
+- [ ] Subir archivos (deploy), probar login, crear transacción, PDF de estado de cuenta y cada módulo.
+- [ ] Rotar credenciales de BD y FTP si el sitio estuvo publicado sin el nuevo `.htaccess`.
+
+## Decisiones ya tomadas (no entran en el plan)
+Sin bcmath (la BD calcula en DECIMAL) · sin tasas de cambio (el usuario escribe el equivalente en RD$) · recurrentes solo en cuentas RD$.

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: cflow_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+          tools: composer
+
+      - name: Sintaxis PHP
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './libs/*' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Sintaxis JavaScript
+        run: for f in assets/js/*.js assets/js/modules/*.js; do node --check "$f" || exit 1; done
+
+      - run: composer install --no-interaction --prefer-dist
+
+      - name: Pruebas
+        env:
+          TEST_DB_HOST: 127.0.0.1
+          TEST_DB_NAME: cflow_test
+          TEST_DB_USER: root
+          TEST_DB_PASS: root
+        run: vendor/bin/phpunit
