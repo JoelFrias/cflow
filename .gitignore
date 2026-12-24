@@ -79,4 +79,4 @@ database.php
 # BACKUPS
 # =========================
 *.bak
-*.backup
+*.backup_deploy/
