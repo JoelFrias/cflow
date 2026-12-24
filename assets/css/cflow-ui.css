@@ -260,3 +260,15 @@ kbd.cf-kbd {
 .cf-modal .modal-footer .btn-secondary:hover, .cf-modal .modal-footer .btn-light:hover { background: var(--cf-surface-3); color: var(--cf-ink); }
 .cf-modal .modal-footer .btn-primary { background: var(--cf-btn-dark); border-color: var(--cf-btn-dark); color: #fff; }
 .cf-modal .modal-footer .btn-primary:hover { background: var(--cf-btn-dark-h); border-color: var(--cf-btn-dark-h); }
+
+/* iOS Safari hace zoom automático al enfocar un campo con letra < 16px.
+   En pantallas táctiles los campos usan 16px: sin zoom y sin bloquear el pellizcar para ampliar. */
+@media (hover: none) and (pointer: coarse) {
+  html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),
+  html body select,
+  html body textarea,
+  html body .form-control,
+  html body .form-select,
+  html body [class*="-form-control"],
+  html body .filter-input { font-size: 16px !important; }
+}
