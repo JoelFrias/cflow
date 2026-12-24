@@ -534,7 +534,7 @@ const TransactionModule = (() => {
     }
 
     // Enviar edición al servidor
-    async function updateTransaction() {
+    async function _updateTransaction() {
         const transaction_id = document.getElementById('edit-transaction-id').value;
         const type           = document.querySelector('#edit-type-row input[name="edit-type"]:checked')?.value;
         const account_id     = document.getElementById('edit-modal-account-id').value;
@@ -699,7 +699,27 @@ const TransactionModule = (() => {
         el.addEventListener('shown.bs.modal', () => updateEquiv(edit));
     });
 
-    async function addTransaction() {
+    /**
+     * Bloquea un botón mientras corre una operación: spinner + texto, y evita el doble clic
+     * (que duplicaría la transacción). Siempre lo restaura al terminar, con éxito o error.
+     */
+    async function busy(btnId, label, fn) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return fn();
+        if (btn.dataset.busy === '1') return;
+        btn.dataset.busy = '1';
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>${label}`;
+        try { return await fn(); }
+        finally { btn.disabled = false; btn.dataset.busy = ''; btn.innerHTML = original; }
+    }
+
+    const addTransaction      = () => busy('btn-save-tx-new',  'Guardando…', _addTransaction);
+    const updateTransaction   = () => busy('btn-save-tx-edit', 'Guardando…', _updateTransaction);
+    const createQuickCategory = () => busy('btn-save-tx-cat',  'Creando…',   _createQuickCategory);
+
+    async function _addTransaction() {
         const type        = document.querySelector('input[name="type"]:checked')?.value;
         const account_id  = document.getElementById('modal-account-id').value;
         const transfer_to = document.getElementById('modal-transfer-to').value;
@@ -787,7 +807,7 @@ const TransactionModule = (() => {
 
     // ─── Crear categoría rápida ───────────────────
 
-    async function createQuickCategory() {
+    async function _createQuickCategory() {
         const name = document.getElementById('quickCategoryName').value.trim();
         const type = document.getElementById('quickCategoryType').value;
         if (!name) { showError('El nombre de la categoría es requerido.'); return; }

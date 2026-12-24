@@ -63,7 +63,8 @@ function card_check_movement(PDO $pdo, int $uid, string $currency, float $amount
     return ($amount_dop !== null && $amount_dop > 0) ? $amount_dop : null;
 }
 
-function card_expense(PDO $pdo, int $uid, int $card_id, string $currency, float $amount, ?float $amount_dop, string $date, string $desc, ?int $category_id): void
+/** Registra un gasto en la tarjeta. Pasarse del límite NO bloquea (la UI avisa antes). @return bool true si la deuda queda sobre el límite */
+function card_expense(PDO $pdo, int $uid, int $card_id, string $currency, float $amount, ?float $amount_dop, string $date, string $desc, ?int $category_id): bool
 {
     $dop = card_check_movement($pdo, $uid, $currency, $amount, $amount_dop, $date, $category_id);
     $pdo->beginTransaction();
@@ -71,16 +72,15 @@ function card_expense(PDO $pdo, int $uid, int $card_id, string $currency, float 
         $c   = card_lock($pdo, $uid, $card_id);
         $col = $currency === 'USD' ? 'balance_usd' : 'balance_dop';
         $lim = $currency === 'USD' ? 'credit_limit_usd' : 'credit_limit_dop';
-        $new = round((float) $c[$col] + $amount, 2);
-        if (!empty($c[$lim]) && $new > (float) $c[$lim]) {
-            throw new ApiException("Límite de crédito en {$currency} excedido. Límite: " . number_format((float) $c[$lim], 2));
-        }
+        $new  = round((float) $c[$col] + $amount, 2);
+        $over = !empty($c[$lim]) && $new > (float) $c[$lim];
         $pdo->prepare("UPDATE accounts SET {$col} = ? WHERE id = ?")->execute([$new, $card_id]);
         $pdo->prepare("INSERT INTO transactions (user_id, account_id, category_id, type, amount, original_amount,
                 original_currency, card_currency, converted_amount_dop, date, description)
             VALUES (?, ?, ?, 'expense', ?, ?, ?, ?, ?, ?, ?)")
             ->execute([$uid, $card_id, $category_id, $amount, $amount, $currency, $currency, $dop, $date, $desc]);
         $pdo->commit();
+        return $over;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 

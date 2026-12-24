@@ -467,6 +467,23 @@ document.getElementById('btn-add-expense').addEventListener('click', function ()
     const description = document.getElementById('expense-description').value.trim();
     if (!amount || parseFloat(amount) <= 0) { showError('El monto debe ser mayor a 0.'); return; }
 
+    // Aviso (no bloqueo) si el gasto deja la deuda por encima del límite de crédito
+    const card  = _allCards.find(c => String(c.id) === String(cardId));
+    const limit = card ? parseFloat(currency === 'USD' ? card.credit_limit_usd : card.credit_limit_dop) : 0;
+    const after = card ? parseFloat(currency === 'USD' ? card.balance_usd : card.balance_dop) + parseFloat(amount) : 0;
+    const proceed = (limit > 0 && after > limit)
+        ? Swal.fire({
+            icon: 'warning',
+            title: 'Excedes el límite de la tarjeta',
+            html: `La deuda quedaría en <b>${currency === 'USD' ? '$' : 'RD$'}${fmt(after)}</b> y el límite es <b>${currency === 'USD' ? '$' : 'RD$'}${fmt(limit)}</b>.<br>¿Deseas continuar de todos modos?`,
+            showCancelButton: true, confirmButtonText: 'Sí, continuar', cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#d33',
+        }).then(r => r.isConfirmed)
+        : Promise.resolve(true);
+
+    proceed.then(go => { if (go) submitExpense(); });
+
+    function submitExpense() {
     setLoading('btn-add-expense','btn-expense-text','btn-expense-spinner',true);
     ajaxPost({ action:'add_card_expense', card_id:cardId, currency, amount, category_id:categoryId, date, description })
         .then(data => {
@@ -477,6 +494,7 @@ document.getElementById('btn-add-expense').addEventListener('click', function ()
         })
         .catch(err => showError('Error de red al registrar el gasto.', err.message))
         .finally(() => setLoading('btn-add-expense','btn-expense-text','btn-expense-spinner',false));
+    }
 });
 
 /* ============================================

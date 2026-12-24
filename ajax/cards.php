@@ -119,7 +119,10 @@ try {
                        $cur === 'USD' ? money_in($_POST['amount_dop'] ?? 0) : null, trim($_POST['date'] ?? ''),
                        trim($_POST['description'] ?? ''), !empty($_POST['category_id']) ? (int) $_POST['category_id'] : null];
             $sym = $cur === 'USD' ? '$' : 'RD$';
-            if ($action === 'add_card_expense') { card_expense(...$args); json_ok("Gasto registrado en {$cur}: {$sym}" . number_format($amount, 2)); }
+            if ($action === 'add_card_expense') {
+                $over = card_expense(...$args);
+                json_ok("Gasto registrado en {$cur}: {$sym}" . number_format($amount, 2) . ($over ? ' · La deuda supera el límite de la tarjeta.' : ''), ['over_limit' => $over]);
+            }
             card_credit(...$args);
             json_ok("Crédito/devolución registrado en {$cur}: {$sym}" . number_format($amount, 2));
 

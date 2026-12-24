@@ -228,7 +228,7 @@ $ajax_category_url = 'ajax/create_category.php';
             </div>
             <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border)">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn-save-tx" onclick="TransactionModule.addTransaction()">Guardar</button>
+                <button type="button" class="btn-save-tx" id="btn-save-tx-new" onclick="TransactionModule.addTransaction()">Guardar</button>
             </div>
         </div>
     </div>
@@ -259,7 +259,7 @@ $ajax_category_url = 'ajax/create_category.php';
             </div>
             <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border)">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn-save-tx" onclick="TransactionModule.createQuickCategory()">Crear</button>
+                <button type="button" class="btn-save-tx" id="btn-save-tx-cat" onclick="TransactionModule.createQuickCategory()">Crear</button>
             </div>
         </div>
     </div>
@@ -368,7 +368,7 @@ $ajax_category_url = 'ajax/create_category.php';
             </div>
             <div class="modal-footer" style="padding:14px 24px;border-top:1px solid var(--cf-border)">
                 <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn-save-tx" onclick="TransactionModule.updateTransaction()">
+                <button type="button" class="btn-save-tx" id="btn-save-tx-edit" onclick="TransactionModule.updateTransaction()">
                     Guardar cambios
                 </button>
             </div>
@@ -1005,6 +1005,7 @@ $ajax_category_url = 'ajax/create_category.php';
     transition: background .15s;
 }
 .btn-save-tx:hover { background: var(--cf-btn-dark-h); }
+.btn-save-tx:disabled { opacity: .7; cursor: not-allowed; }
 
 /* ── Selector de tipo ── */
 .tx-type-row {

@@ -58,7 +58,12 @@ class AccountsCardsDebtsTest extends DbTestCase
         card_expense($this->pdo, $u, $c, 'USD', 40, 2400, date('Y-m-d'), 'x', null);
         card_expense($this->pdo, $u, $c, 'DOP', 300, null, date('Y-m-d'), 'y', null);
         $this->assertSame(['40.00', '300.00'], array_values($this->cardRow($c)));
-        try { card_expense($this->pdo, $u, $c, 'USD', 70, 4000, date('Y-m-d'), '', null); $this->fail('pasó el límite'); } catch (ApiException $e) { $this->assertStringContainsString('Límite', $e->getMessage()); }
+        // pasarse del límite NO bloquea: se registra y avisa (la UI pide confirmación antes)
+        $this->assertTrue(card_expense($this->pdo, $u, $c, 'USD', 70, 4000, date('Y-m-d'), 'sobre el límite', null));
+        $this->assertFalse(card_expense($this->pdo, $u, $c, 'DOP', 1, null, date('Y-m-d'), 'dentro del límite', null));
+        $this->assertSame(['110.00', '301.00'], array_values($this->cardRow($c)));
+        $this->pdo->exec("DELETE FROM transactions WHERE description IN ('sobre el límite','dentro del límite')");
+        $this->pdo->exec("UPDATE accounts SET balance_usd = 40, balance_dop = 300 WHERE id = $c");
         // un gasto en USD sobre la tarjeta NO pide equivalente en RD$ (queda sin equivalente)
         card_expense($this->pdo, $u, $c, 'USD', 5, null, date('Y-m-d'), 'sin equivalente', null);
         $this->assertSame(['45.00', '300.00'], array_values($this->cardRow($c)));

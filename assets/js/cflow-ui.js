@@ -9,6 +9,9 @@
 
   // ── Abrir "Nueva transacción" desde cualquier pantalla ──────────────────
   function openNewTransaction() {
+    // En el Dashboard el modal debe prepararse (cuentas, categorías, fecha) con DashQuickTx.open();
+    // abrirlo directamente lo deja en "Cargando cuentas…" sin poder guardar.
+    if (typeof DashQuickTx !== 'undefined' && document.getElementById('dashTxModal')) { DashQuickTx.open(); return; }
     const m = document.getElementById('transactionModal') || document.getElementById('dashTxModal');
     if (m && window.bootstrap) { bootstrap.Modal.getOrCreateInstance(m).show(); return; }
     location.href = '?module=transactions&new=1';
