@@ -40,11 +40,11 @@ try {
             $stmt2->execute([$user_id]);
             $dop_accounts = $stmt2->fetchAll(PDO::FETCH_ASSOC);
 
-            // Categorías de gasto del usuario
+            // Categorías de gasto: las del usuario + las del sistema (sin las internas de ajuste)
             $stmt3 = $pdo->prepare("
                 SELECT id, name FROM categories
-                WHERE user_id = ? AND type = 'expense' AND is_active = 1
-                ORDER BY name
+                WHERE (user_id = ? OR is_global = 1) AND type = 'expense' AND is_active = 1 AND is_adjustment = 0
+                ORDER BY is_global ASC, name
             ");
             $stmt3->execute([$user_id]);
             $categories = $stmt3->fetchAll(PDO::FETCH_ASSOC);
@@ -52,8 +52,8 @@ try {
             // Categorías de ingreso (globales + del usuario) para créditos/devoluciones
             $stmt4 = $pdo->prepare("
                 SELECT id, name FROM categories
-                WHERE (user_id = ? OR user_id IS NULL) AND type = 'income' AND is_active = 1
-                ORDER BY is_global DESC, name
+                WHERE (user_id = ? OR is_global = 1) AND type = 'income' AND is_active = 1 AND is_adjustment = 0
+                ORDER BY is_global ASC, name
             ");
             $stmt4->execute([$user_id]);
             $income_categories = $stmt4->fetchAll(PDO::FETCH_ASSOC);
