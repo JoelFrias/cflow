@@ -50,7 +50,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             echo "::group::Verificación $attempt (solo tamaños)"
             diff_out=$(run_lftp "mirror -R --no-perms --ignore-time --dry-run --verbose _deploy /htdocs" 2>&1 || true)
-            pending=$(echo "$diff_out" | grep -Ec '^(put|mkdir|rm) ' || true)
+            pending=$(echo "$diff_out" | grep -Ec '^put ' || true)   # 'mkdir -p …/htdocs' siempre aparece en dry-run: no es una diferencia
             echo "$diff_out" | tail -n 30
             echo "::endgroup::"
             if [ "$pending" -eq 0 ]; then
