@@ -230,3 +230,171 @@ Notas del bloque: corregido el límite de usuario a 20 caracteres (la columna es
 
 ## Decisiones ya tomadas (no entran en el plan)
 Sin bcmath (la BD calcula en DECIMAL) · sin tasas de cambio (el usuario escribe el equivalente en RD$) · recurrentes solo en cuentas RD$.
+
+
+---
+
+# Fase 7 — Reorganización del proyecto (sin romper nada)
+
+Fecha: 2026-12-26 · Base: `main` @ `e8d3743` · Estado: **propuesto, sin ejecutar**.
+Datos medidos hoy: 74 tests / 284 aserciones · 12 módulos · ~20 000 líneas propias · 83 archivos publicados.
+
+## 7.0 Diagnóstico resumido
+
+| # | Problema | Evidencia medida |
+|---|---|---|
+| P1 | Agregar un módulo obliga a editar ~6 sitios | `layout/main_layout.php` (lista válida l.17, `switch` ~l.680, menú lateral ~l.630, menú «Más» ~l.750, `moduleLabels` ~l.863, `drawerModules` ~l.848, `<title>` l.42) + `tests/e2e/smoke.js` l.13 |
+| P2 | CSS embebido en PHP | `modules/*.php`: ~3 600 de ~6 000 líneas son `<style>` (transactions 820/1205, cards 571/1005, accounts 504/768, debts 474/619, goals 438/607). `layout/main_layout.php`: 521 líneas CSS + 174 JS. `index.php`: 84 CSS + 337 JS |
+| P3 | JS con helpers duplicados | `esc` en 7 archivos, `fmt` en 5, `showError`/`showSuccess` en 4; 10 constantes globales `*_AJAX_URL`; 78 `onclick=` |
+| P4 | `ajax/` sin patrón único | 10 usan `json_ok/json_fail`, 7 `echo json_encode`, 1 `jsonResponse` propio; 3 estilos de comprobar sesión; `require_once '../…'` depende del directorio de trabajo; arranque copiado en cada archivo |
+| P5 | Lógica y SQL en endpoints grandes (sin tests) | `ajax/dashboard.php` 534 l., `ajax/generate_statement.php` 603 l., listados en `ajax/cards.php` y `ajax/transactions.php` (72 consultas en `ajax/` vs 111 en `lib/`) |
+| P6 | Nombres/raíz confusos | `lib/` (propio) vs `libs/` (FPDF); en raíz: `PLAN_MEJORAS.md`, `start.sh` |
+
+**Fuera de alcance (decisión):** framework, bundler, autoload de Composer (`vendor/` no se publica), URLs «bonitas», quitar el `$pdo` global, mover `ajax/` o `assets/`.
+
+## 7.1 Reglas de oro (aplican a TODAS las etapas)
+
+1. **Una etapa = uno o más commits pequeños; nunca mezclar «mover archivos» con «cambiar lógica».** Mover con `git mv` (conserva historial).
+2. **Cada commit deja el proyecto funcionando**: la referencia nueva y el archivo nuevo entran en el mismo commit; si hay que mantener algo viejo un tiempo, se deja un puente (ver 7.4).
+3. **No se renombran rutas públicas**: el navegador usa URLs relativas a `/index.php` (`ajax/x.php`, `assets/...`). Moverlas rompe todos los `fetch` y `<script src>`.
+4. **Un solo módulo a la vez** para CSS/JS; verificar y recién después el siguiente.
+5. **Sin push sin confirmación del usuario**, y **una etapa por despliegue** (si algo falla se sabe cuál fue).
+6. Etiquetar al terminar cada etapa (`git tag fase7-eN`) para poder volver con `git revert`.
+
+## 7.2 Mapa de dependencias de rutas (lo que se rompe si se mueve algo)
+
+| Quién referencia | Cómo | Qué hay que actualizar si cambia el destino |
+|---|---|---|
+| `ajax/*.php` | `require_once '../config/database.php'`, `'../lib/…'` (relativo al directorio de trabajo = `ajax/`) | Todas las líneas `require`; `ajax/generate_statement.php:9` → `'../libs/fpdf/fpdf.php'` |
+| `lib/*.php` | `require_once __DIR__ . '/…'` (`transactions`, `cards`, `dashboard` → `adjustments.php`); `config/database.php` → `__DIR__ . '/../lib/session.php'` | Solo si se mueve `lib/` |
+| `layout/main_layout.php` | `include $module_path` (`modules/<id>.php`, relativo a la raíz); `__DIR__ . '/../assets/js/…'` para `?v=filemtime` | Mapa módulo→archivo; helper de versión de assets |
+| `modules/*.php` | `<script src="assets/js/modules/<id>.js?v=<?= filemtime(__DIR__.'/../assets/js/modules/<id>.js') ?>">` | Rutas de JS/CSS por módulo |
+| JS de módulos | `fetch('ajax/<x>.php')` (relativo a la página raíz) | Nada si no se mueve `ajax/` (regla 3) |
+| `index.php`, `layout/main_layout.php` | `<link href="assets/css/…">`, formularios `action="logout.php"` | Nada si no se mueven `assets/` ni `logout.php` |
+| `.htaccess` | `RedirectMatch 403 ^/(config\|database\|lib\|libs\|bin\|tests\|vendor\|logs\|\.github)` y `FilesMatch` (`.md`, `.sql`, `.sh`…) | **Agregar** cada carpeta interna nueva (`docs`, `third_party`) y **mantener** `libs` mientras exista en el servidor |
+| `bin/build-deploy.py` | Regex `SKIP`: `^(tests\|bin\|vendor\|database)/`, `libs/fpdf/(doc\|tutorial\|makefont)/`, `libs/fpdf/[^/]*\.(htm\|css\|txt)$`, `\.md$`, `start.sh` | Actualizar al renombrar `libs/` o agregar carpetas que no deben publicarse |
+| `.github/workflows/ci.yml` | `php -l` con `-not -path './libs/*'`; `node --check` solo sobre `assets/js/*.js` y `assets/js/modules/*.js` | Excluir la nueva ruta de FPDF; **cualquier JS en una subcarpeta nueva quedaría sin revisar** → dejar los JS nuevos en `assets/js/` o ampliar el glob |
+| `tests/bootstrap.php` | `require __DIR__ . '/../lib/<x>.php'` explícito por archivo | Agregar/quitar cada `lib/` nueva |
+| `tests/e2e/smoke.js` | Lista `MODULES`; ya falla ante cualquier respuesta HTTP ≥ 400 (l.27) | Mantener sincronizada con el registro (E1) |
+| `deploy-check.php` + `deploy-manifest.json` | Manifiesto = archivos versionados no excluidos | Automático; no mover `deploy-check.php` |
+| `README.md` | Sección «Estructura del proyecto» | Actualizar al final de cada etapa que mueva archivos |
+
+**Producción (hosting gratuito):** el espejo FTP **no borra** archivos. Todo archivo movido/renombrado deja una copia huérfana en el servidor. Es inofensivo mientras `.htaccess` siga bloqueando esas carpetas y ningún código la use, pero **nunca se debe depender de que «el viejo ya no esté»**. Limpieza manual opcional desde el administrador de archivos al final.
+
+## 7.3 Etapas
+
+Orden: **E0 → E1 → E2 → E3 → E4 → E5 → E6**; E7 es independiente. Esfuerzo: S (≤½ día) · M (1 día) · L (2 días).
+
+### E0 — Red de seguridad (S–M) · *no cambia comportamiento*
+Sin esto, las etapas siguientes se hacen a ciegas.
+1. **`tests/PathsTest.php`** (PHPUnit): comprueba que (a) cada `require`/`include` en `ajax/`, `lib/`, `layout/`, `modules/`, `config/`, `index.php` apunta a un archivo que existe (resolviendo `__DIR__` y rutas relativas al directorio de trabajo correcto); (b) cada `assets/…` citado en PHP/JS/CSS existe; (c) cada `ajax/<x>.php` citado en JS existe; (d) cada módulo tiene su `.php` y su `.js`.
+2. **`tests/e2e/flows.js`**: flujo mínimo con usuario `@x.com` desechable: crear cuenta → transacción → tarjeta con deuda inicial → ajuste de saldo → meta/deuda/presupuesto básico → comprobar saldos. Hoy `smoke.js` solo verifica que las pantallas cargan sin errores; las etapas E3–E5 tocan JS y endpoints, y necesitan este flujo.
+3. **Instantáneas «golden» de endpoints** (`tests/e2e/golden.js` → `tests/e2e/golden/*.json`): para cada acción de cada `ajax/*.php` (menos `export`/`generate_statement`) guarda la respuesta con los campos volátiles (ids, fechas, timestamps) normalizados. Es el contrato que E4/E5 no pueden romper.
+4. **Capturas de referencia** (`tests/e2e/shots.js`): una por módulo a 390 y 1280 px, con datos y fecha fijos y animaciones desactivadas; se comparan después de E2.
+5. Guardar la línea base: «74 tests, 284 aserciones», «smoke Todo OK», «reconcile Todo cuadra».
+**Aceptación:** todo en verde sobre el código actual. **Riesgo:** nulo (solo añade pruebas).
+
+### E1 — Registro único de módulos (S)
+- **Nuevo `lib/view.php`**: arreglo `CF_MODULES` (id → título, ícono, archivo `modules/<id>.php`, JS, en menú lateral, en «Más», en barra inferior) y helper `asset(string $ruta): string` que devuelve `assets/…?v=<filemtime>` usando `dirname(__DIR__)`.
+- **`layout/main_layout.php`** consume el registro en los 7 puntos de P1 (lista válida, `switch`, menú lateral, «Más», `moduleLabels`/`drawerModules` emitidos como JSON, `<title>`). El HTML generado debe quedar **idéntico**: se compara el HTML del menú antes/después (normalizando espacios).
+- **`tests/ModulesRegistryTest.php`**: cada entrada tiene su `.php` y `.js`; los ids coinciden con `MODULES` de `tests/e2e/smoke.js`.
+- **No** se mueven los archivos de `modules/`.
+- **Riesgos:** orden de las opciones del menú y estado «activo» (`aria-current`); la barra inferior móvil tiene 4 ítems fijos + «Más». **Mitigación:** comparación del HTML y captura móvil.
+- **Aceptación:** agregar un módulo = 1 entrada en el registro + sus 2 archivos.
+
+### E2 — CSS y JS embebidos a archivos (M–L)
+Verificado hoy: **ningún `<style>` tiene PHP dentro** y **ninguno usa `url(...)`** → se pueden extraer sin tocar su contenido. Los `<script>` del layout tienen 1 línea con PHP (`$current_module`/token) que se pasa por `window.CFLOW = {…}` o `data-*`.
+1. **E2a — `layout/main_layout.php`** (l.78–598) → `assets/css/layout.css`, enlazado **justo después de `cflow-ui.css`** (misma posición que el `<style>` actual → misma cascada).
+2. **E2b — un módulo por vez**, de menor a mayor: `adjustments`, `recurring`, `budgets`, `profile`, `reminders`, `categories`, `dashboard` (2 bloques, se concatenan en orden), `goals`, `debts`, `accounts`, `cards`, `transactions`. Destino: `assets/css/modules/<id>.css`. El layout agrega en `<head>`, **después de `layout.css`**, `<link href="<?= asset('assets/css/modules/'.$current_module.'.css') ?>">` solo del módulo activo.
+   - **Regla crítica:** NUNCA cargar todos los CSS de módulos a la vez. Hay clases repetidas entre módulos (`.db-grid`, `.db-stat`, `.db-stats` en `dashboard.php` y `debts.php`; `.acc-card-name`, `.hdot-exp`, `.pill-overdue`…) que hoy no chocan solo porque se carga un módulo por página.
+3. **E2c — `index.php`** (84 líneas CSS) → `assets/css/auth.css` (existe; se añade al final); (337 líneas JS) → `assets/js/auth.js` (en `assets/js/` para que el CI lo revise).
+4. **E2d — versionado:** `style.css`, `cflow-ui.css`, `auth.css`, `layout.css` pasan a usar `asset()` (`?v=filemtime`) para que el teléfono no use CSS viejo tras desplegar.
+- **Verificación:** capturas de E0 **idénticas** (comparación byte a byte; si difiere se revisa a mano) en los 12 módulos × 2 tamaños, claro y oscuro; `smoke.js` sin HTTP ≥ 400 (detecta un CSS mal enlazado).
+- **Riesgos:** (a) orden de cascada → se mantiene la posición; (b) CSS que dependía de estar dentro del `<body>` → no aplica (no hay selectores por posición); (c) archivo truncado por el FTP → el despliegue ya lo repara y `deploy-check.php` lo detecta; (d) caché → E2d.
+- **Aceptación:** ningún `modules/*.php` con `<style>`; `main_layout.php` < 450 líneas.
+
+### E3 — JavaScript compartido (L)
+- **Nuevo `assets/js/core.js`** (en `assets/js/`, no en subcarpeta, para no salir del glob del CI), cargado en `<head>` **después de `cf-states.js` y antes de cualquier script de módulo**. Expone **un único global `window.CF`**: `esc`, `fmt`/`money`, `toast`, `showError`, `showSuccess`, `post(url, datos)` (usa `cfJson`; el token CSRF ya lo añade el `fetch` global del layout).
+- **Por qué un solo global:** los módulos declaran `const`/`function` de nivel superior; si `core.js` definiera `esc`/`fmt` globales, cualquier módulo que aún tenga la suya fallaría con `SyntaxError: Identifier 'esc' has already been declared` y **la pantalla se quedaría en blanco**.
+- **Antes de migrar:** auditar las 4 versiones de `showError`/`showSuccess` y las 7 de `esc`; el `CF.*` debe cubrir lo que hace cada una (mensaje + detalle, textos idénticos).
+- **Migración módulo por módulo**, de menor a mayor (reminders → categories → budgets → recurring → adjustments → profile → goals → debts → accounts → cards → transactions → dashboard): borrar la copia local, usar `CF.*`; **no** reescribir lógica ni los `onclick=` existentes (78; se cambian solo si se toca esa línea por otro motivo).
+- **Verificación:** `flows.js` + `smoke.js` + `node --check` (CI) + prueba manual del flujo crear/editar/eliminar del módulo migrado.
+- **Aceptación:** cada helper definido una sola vez; `grep -rn "function esc\|const esc" assets/js/modules` = 0.
+
+### E4 — Capa `ajax/` uniforme (M)
+- **Nuevo `lib/ajax.php`** con `ajax_boot(array $libs, array $opts): array` que hace, **en el orden actual**: `config/database.php` → `lib/security.php` → `csrf_enforce()` → `lib/api.php` → `lib/money.php` → libs pedidas → cabecera JSON → comprobación de sesión → comprobación de método. Todo con `__DIR__` (elimina la dependencia del directorio de trabajo, P4). Devuelve `[$pdo, $user_id, $action]`.
+- **Excepciones que NO pasan por el arranque JSON:** `ajax/auth.php` (no exige sesión), `ajax/export.php` (CSV por GET) y `ajax/generate_statement.php` (PDF); solo se les cambian los `require` a `__DIR__`. `ajax/accounts.php` conserva su lectura de acción por GET/POST hasta confirmar que ningún JS la usa.
+- Un endpoint por commit, de menor a mayor. Todos pasan a `json_ok/json_fail` **manteniendo las mismas claves de respuesta** (el JS depende de ellas); el endpoint no se da por migrado hasta que su «golden» coincide.
+- **Riesgos:** cambiar el orden CSRF→sesión→método (cambia códigos de error), cambiar el formato de error que el JS muestra. **Mitigación:** golden de E0 incluye casos de error (sin sesión, sin token, método GET).
+- **Aceptación:** `grep -n "'\.\./" ajax/*.php` = 0; un solo estilo de respuesta.
+
+### E5 — SQL de los endpoints grandes a `lib/` con tests (L)
+Uno por commit; el endpoint queda en `json_ok(..., lib_fn(...))`.
+
+| Endpoint (hoy) | Destino | Tests nuevos |
+|---|---|---|
+| `ajax/dashboard.php` (534 l.): KPIs, tendencia, flujo mensual, gastos por categoría, deudas/metas/recordatorios/recurrentes | `lib/dashboard.php`: `dash_kpis`, `dash_balance_trend`, `dash_cashflow`, `dash_expenses_by_category`, … | Reglas ya acordadas: tendencia desde el primer movimiento; flujo desde el mes del primer movimiento; ajustes excluidos |
+| `ajax/cards.php`: `get_cards`, `get_card_transactions` | `lib/cards.php`: `card_list`, `card_history` | Categorías propias+globales, pagos USD/DOP, saldo inicial |
+| `ajax/transactions.php`: `get_transactions`, `get_form_data` | `lib/transactions.php`: `tx_list`, `tx_form_data` | Filtros, paginación, categorías de ajuste ocultas |
+| `ajax/generate_statement.php` (603 l.) | `lib/statements.php` (datos) y `lib/statement_pdf.php` (dibujo FPDF) | Saldo inicial/corrido de un estado de cuenta |
+
+- **Regla:** primero se escribe el test contra el comportamiento actual (golden), **después** se mueve el código.
+- **Riesgo:** diferencias de redondeo o de orden de filas al reescribir la consulta → se copia la consulta tal cual; optimizar es otra fase.
+
+### E6 — Nombres y raíz (S)
+1. **`libs/fpdf` → `third_party/fpdf`** (`git mv`). Actualizar en el mismo commit: `ajax/generate_statement.php:9`, regex de `bin/build-deploy.py` (2 líneas), `-not -path` de `.github/workflows/ci.yml`, `.htaccess` (**agregar** `third_party`, **mantener** `libs` porque el servidor conservará la carpeta vieja), `README.md`. *Prueba:* generar un estado de cuenta PDF en local y en producción.
+2. **`PLAN_MEJORAS.md` → `docs/PLAN_MEJORAS.md`** (ya queda fuera de la publicación por la regla `\.md$`; agregar `docs` al `.htaccess` y a `SKIP` por claridad). **`start.sh` → `bin/start.sh`** (ya cubierto por `^bin/`; quitar `start.sh` de la regex cuando ya no esté en la raíz).
+3. **Se quedan en la raíz** (son URLs públicas o convenciones): `index.php`, `logout.php`, `deploy-check.php`, `.htaccess`, `composer.*`, `phpunit.xml`, `README.md`.
+4. Unificar Bootstrap del login (5.1.3 → 5.3.3, con su hash SRI) **solo después de E2c**, con captura antes/después de la pantalla de acceso.
+
+### E7 — Herramientas para la base de datos de producción (S) · independiente
+Las migraciones no se aplican solas en el hosting (el SQL se importa a mano). `bin/make-sql.php` genera dos archivos: instalación completa y «actualización desde la migración N». No cambia nada en tiempo de ejecución. Hace innecesario esquivar cambios de esquema como hicimos en «Ajustes de saldos».
+
+## 7.4 Procedimiento estándar por etapa
+
+1. Se trabaja en `main` con commits pequeños. Antes de empezar: árbol de trabajo limpio y la línea base de E0 en verde.
+2. Implementar **un** cambio (un módulo, un endpoint).
+3. Verificar, en este orden: `php -l` de todos los `.php` · `node --check` de todos los `.js` · `vendor/bin/phpunit` (≥ 74 + los nuevos) · servidor local `php -S 127.0.0.1:8099` + `smoke.js` + `flows.js` · (E2) comparación de capturas · (E4/E5) golden · `php bin/reconcile.php` · `python3 bin/build-deploy.py _deploy` y comparar la lista de archivos con el manifiesto anterior (la diferencia debe ser exactamente lo esperado).
+4. **Búsqueda de rutas viejas:** `grep -rn "<ruta_antigua>"` en `ajax lib layout modules assets config index.php bin .github tests README.md .htaccess` = 0 resultados.
+5. Commit con mensaje `refactor(<área>): …` y, **si el usuario lo confirma**, push.
+6. Tras el push: esperar CI + despliegue en verde; abrir `deploy-check.php` (`ok:true`, `bad:[]`); comprobar desde un navegador real que los archivos nuevos responden 200 y con tamaño > 0 (el hosting a veces entrega archivos truncados); revisar las pantallas afectadas.
+7. Si el despliegue falla por conexión (`max-retries exceeded`), usar «Re-run failed jobs»; no tocar el código.
+
+**Reversión:** `git revert <commit>` + push; los archivos nuevos que queden huérfanos en el servidor no se usan y no molestan. Nunca `git reset --hard` sobre `main` ya publicado.
+
+## 7.5 Riesgos transversales
+
+| Riesgo | Cómo se evita |
+|---|---|
+| Pantalla en blanco por redeclarar un identificador JS | `core.js` expone solo `window.CF`; migrar un módulo por vez; `node --check` + `smoke.js` |
+| Cascada CSS distinta tras extraer estilos | Misma posición en el `<head>`; solo el CSS del módulo activo; capturas idénticas |
+| CSS/JS viejo en el teléfono tras desplegar | `?v=filemtime` en todos los assets (E2d) |
+| Archivos huérfanos/truncados en el servidor | `.htaccess` mantiene los bloqueos; `deploy-check.php` valida el manifiesto; nunca depender del borrado |
+| `require` roto por cambiar el directorio de trabajo | `__DIR__` en todo + `PathsTest` |
+| Respuesta JSON que cambia de forma y rompe una pantalla | Golden de E0 antes de tocar cada endpoint |
+| Subida lenta/cortada del hosting con más archivos (+~30) | El pipeline ya reintenta y repara; una etapa por despliegue |
+| Mezclar refactor con funciones nuevas | Congelar funciones nuevas durante cada etapa; si urge algo, va en commit aparte |
+
+## 7.6 Definición de «hecho» de la Fase 7
+
+- `modules/*.php` sin `<style>` y todos < 300 líneas; `layout/main_layout.php` < 450; `index.php` solo HTML.
+- Agregar un módulo = 1 entrada en `lib/view.php` + `modules/<id>.php` + `assets/js/modules/<id>.js` (+ `assets/css/modules/<id>.css`).
+- Cada helper JS definido una sola vez; cada endpoint con el mismo arranque y el mismo formato de respuesta; ningún `require '../…'`.
+- Consultas de `dashboard`, `cards`, `transactions` y `statement` en `lib/` con tests; `ajax/*.php` < 150 líneas cada uno.
+- `third_party/` en lugar de `libs/`; raíz limpia; README actualizado.
+- 74 tests originales + los nuevos, `smoke.js` + `flows.js` en verde, `reconcile` «Todo cuadra», despliegue verificado en producción tras **cada** etapa.
+
+## 7.7 Esfuerzo y orden sugerido
+
+| Etapa | Esfuerzo | Beneficio | Riesgo |
+|---|---|---|---|
+| E0 Red de seguridad | S–M | Alto (habilita todo) | Nulo |
+| E1 Registro de módulos | S | Alto | Bajo |
+| E2 CSS/JS embebidos | M–L | Muy alto (orden, caché, tamaño) | Bajo-medio |
+| E3 `core.js` | L | Alto | Medio |
+| E4 `ajax/` uniforme | M | Medio-alto | Medio |
+| E5 SQL a `lib/` | L | Alto (más pruebas) | Medio |
+| E6 Nombres y raíz | S | Medio | Bajo |
+| E7 Herramientas SQL | S | Medio (operativo) | Nulo |
+
+Si solo se hace una parte: **E0 + E1 + E2**. Cubre P1 y P2 (el mayor desorden visible) con el menor riesgo.
