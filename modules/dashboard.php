@@ -374,36 +374,7 @@
               <span class="dtx-type-text" style="color:#3b82f6">Transferencia</span>
             </label>
 
-            <!-- Crédito Ajuste (no contabiliza) -->
-            <label class="dtx-type-card dtx-cadj-card" id="dtx-labelCAdj">
-              <input type="radio" name="dtx-type" value="credit_adjustment" class="d-none" id="dtx-typeCAdj">
-              <span class="dtx-type-icon dtx-icon-cadj">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7-7 7 7"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/></svg>
-              </span>
-              <span class="dtx-type-text" style="color:#0891b2">Crédito<br>Ajuste</span>
-            </label>
-
-            <!-- Débito Ajuste (no contabiliza) -->
-            <label class="dtx-type-card dtx-dadj-card" id="dtx-labelDAdj">
-              <input type="radio" name="dtx-type" value="debit_adjustment" class="d-none" id="dtx-typeDAdj">
-              <span class="dtx-type-icon dtx-icon-dadj">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7 7 7-7"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/></svg>
-              </span>
-              <span class="dtx-type-text" style="color:#9333ea">Débito<br>Ajuste</span>
-            </label>
-
           </div>
-        </div>
-
-        <!-- Badge: aviso de ajuste (oculto por defecto) -->
-        <div id="dtx-adj-badge" style="display:none;align-items:center;gap:9px;
-             background:var(--cf-blue-bg);border:1px solid var(--cf-blue-bd);border-radius:9px;
-             padding:9px 13px;margin-bottom:14px;font-size:.78rem;color:#0369a1;line-height:1.5">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
-            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
-          </svg>
-          <span>Esta transacción es un <strong>ajuste contable</strong>: se guardará en el historial pero <strong>no afectará</strong> los KPIs, gráficas ni reportes del dashboard.</span>
         </div>
 
         <!-- Cuenta origen -->
@@ -522,8 +493,6 @@
 .dtx-icon-inc  { background: var(--cf-green-bg); color: #1D9E75; }
 .dtx-icon-exp  { background: var(--cf-red-bg); color: #D85A30; }
 .dtx-icon-trf  { background: var(--cf-blue-bg); color: #3b82f6; }
-.dtx-icon-cadj { background: var(--cf-blue-bg); color: #0891b2; }
-.dtx-icon-dadj { background: var(--cf-purple-bg); color: #9333ea; }
 
 .dtx-type-text { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.3; }
 
@@ -531,8 +500,6 @@
 .dtx-income-card.dtx-selected   { border-color: #1D9E75; background: var(--cf-green-bg); box-shadow: 0 0 0 3px rgba(29,158,117,.1); }
 .dtx-expense-card.dtx-selected  { border-color: #D85A30; background: var(--cf-red-bg); box-shadow: 0 0 0 3px rgba(216,90,48,.1); }
 .dtx-transfer-card.dtx-selected { border-color: #3b82f6; background: var(--cf-blue-bg); box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
-.dtx-cadj-card.dtx-selected     { border-color: #0891b2; background: var(--cf-blue-bg); box-shadow: 0 0 0 3px rgba(8,145,178,.1); }
-.dtx-dadj-card.dtx-selected     { border-color: #9333ea; background: var(--cf-purple-bg); box-shadow: 0 0 0 3px rgba(147,51,234,.1); }
 
 /* ── Cuentas ────────────────────────────────────────── */
 .dtx-acc-grid {

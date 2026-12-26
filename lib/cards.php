@@ -1,6 +1,8 @@
 <?php
 // lib/cards.php — Tarjetas (débito/crédito): saldo separado por moneda en balance_usd / balance_dop.
 
+require_once __DIR__ . '/adjustments.php';
+
 const CARD_KINDS = ['debit_card', 'credit_card'];
 
 function card_lock(PDO $pdo, int $uid, int $id): array
@@ -203,6 +205,7 @@ function card_delete_transaction(PDO $pdo, int $uid, int $card_id, int $tx_id): 
         $st->execute([$tx_id, $uid]);
         $tx = $st->fetch(PDO::FETCH_ASSOC);
         if (!$tx) throw new ApiException('Transacción no encontrada.');
+        adjust_assert_not_adjustment($pdo, $tx, 'eliminar');
 
         $tz = new DateTimeZone('-04:00');
         $today = new DateTime('now', $tz); $today->setTime(0, 0, 0);

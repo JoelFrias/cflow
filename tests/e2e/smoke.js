@@ -10,7 +10,7 @@ const puppeteer = require('puppeteer-core');
 const BASE = process.env.BASE || 'http://127.0.0.1:8099';
 const USER = process.env.E2E_USER, PASS = process.env.E2E_PASS;
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
-const MODULES = ['dashboard', 'transactions', 'accounts', 'cards', 'goals', 'debts', 'reminders', 'budgets', 'recurring', 'categories', 'profile'];
+const MODULES = ['dashboard', 'transactions', 'accounts', 'cards', 'goals', 'debts', 'reminders', 'budgets', 'recurring', 'adjustments', 'categories', 'profile'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ✓ ' : '  ✗ ') + msg); if (!ok) failures++; };

@@ -4,6 +4,8 @@
 //   amount      = monto en la moneda de la cuenta origen
 //   dest_amount = monto acreditado a la cuenta destino (sólo transferencias)
 
+require_once __DIR__ . '/adjustments.php';
+
 const CARD_TYPES = ['debit_card', 'credit_card'];
 
 /** Cuenta del usuario. Falla si no existe. */
@@ -176,6 +178,7 @@ function tx_update(PDO $pdo, int $user_id, int $id, array $in): array
         $orig = $st->fetch(PDO::FETCH_ASSOC);
         if (!$orig) throw new ApiException('Transacción no encontrada o sin permiso para editarla.');
 
+        adjust_assert_not_adjustment($pdo, $orig, 'editar');
         if (in_array($orig['account_type'], CARD_TYPES, true)) {
             throw new ApiException('Las transacciones de tarjetas deben editarse desde el módulo de tarjetas.');
         }
@@ -246,6 +249,7 @@ function tx_delete(PDO $pdo, int $user_id, int $id): void
         $t = $st->fetch(PDO::FETCH_ASSOC);
         if (!$t) throw new ApiException('Transacción no encontrada o sin permiso para eliminarla.');
 
+        adjust_assert_not_adjustment($pdo, $t, 'eliminar');
         if (in_array($t['account_type'], CARD_TYPES, true)) {
             throw new ApiException('Para eliminar transacciones de tarjetas debe hacerlo desde el módulo de tarjetas.', ['is_card' => true]);
         }

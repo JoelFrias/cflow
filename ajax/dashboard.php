@@ -209,6 +209,7 @@ try {
                 FROM   transactions t
                 JOIN   accounts a ON a.id = t.account_id
                 WHERE  t.user_id = ? AND a.currency_code = 'DOP' AND a.type NOT IN ('credit_card', 'debit_card')
+                  AND  " . adjust_sql_exclude('t') . "
             ");
             $st->execute([$user_id]);
             $first_movement = $st->fetchColumn() ?: null;
@@ -299,7 +300,7 @@ try {
 
             // Mismo criterio que la tendencia: se omiten los meses anteriores al primer movimiento;
             // desde ese mes hasta el actual (o diciembre en años pasados) se muestran todos, con o sin movimientos.
-            $st = $pdo->prepare("SELECT MIN(date) FROM transactions WHERE user_id = ?");
+            $st = $pdo->prepare("SELECT MIN(t.date) FROM transactions t WHERE t.user_id = ? AND " . adjust_sql_exclude('t'));
             $st->execute([$user_id]);
             $first = $st->fetchColumn() ?: null;
             $first_year  = $first ? (int) substr($first, 0, 4) : PHP_INT_MAX;

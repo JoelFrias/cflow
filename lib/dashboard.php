@@ -1,6 +1,8 @@
 <?php
 // lib/dashboard.php — Consultas del Inicio que conviene poder probar.
 
+require_once __DIR__ . '/adjustments.php';
+
 /** Saldo por moneda de cuentas reales (sin tarjetas, que viven en `accounts` sin moneda). ['DOP' => 1200.0, 'USD' => 50.0] */
 function dash_balances_by_currency(PDO $pdo, int $uid): array
 {
@@ -28,6 +30,7 @@ function dash_net_by_day(PDO $pdo, int $uid, string $from): array
         JOIN   accounts a ON a.id = t.account_id
         WHERE  t.user_id = ? AND a.type NOT IN ('credit_card', 'debit_card') AND a.currency_code = 'DOP'
           AND  t.type IN ('income', 'expense') AND t.kind <> 'opening_balance' AND t.date >= ?
+          AND  " . adjust_sql_exclude('t') . "
         GROUP  BY t.date");
     $st->execute([$uid, $from]);
     $net = array_map('floatval', array_column($st->fetchAll(PDO::FETCH_ASSOC), 'net', 'date'));

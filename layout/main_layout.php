@@ -14,7 +14,7 @@ $csrf = csrf_token();
 try { $recurring_run = recurring_run_due($pdo, (int) $_SESSION['user_id']); }
 catch (Throwable $e) { error_log('recurring_run_due: ' . $e->getMessage()); $recurring_run = ['created' => 0, 'failed' => 0]; }
 $user_id = $_SESSION['user_id'];
-$valid_modules = ['dashboard','accounts','transactions','cards','debts','categories','reminders','goals','profile','budgets','recurring'];
+$valid_modules = ['dashboard','accounts','transactions','cards','debts','categories','reminders','goals','profile','budgets','recurring','adjustments'];
 $current_module = $_GET['module'] ?? 'dashboard';
 if (!is_string($current_module) || !in_array($current_module, $valid_modules, true)) {
     $current_module = 'dashboard';
@@ -39,7 +39,7 @@ if (empty($base_path)) $base_path = '';
     })();
     </script>
     <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
-    <title>CFlow - <?= $current_module === 'dashboard' ? 'Inicio' : ucfirst($current_module) ?></title>
+    <title>CFlow - <?= ['dashboard' => 'Inicio', 'adjustments' => 'Ajustes de saldos'][$current_module] ?? ucfirst($current_module) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js" integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -636,6 +636,7 @@ if (empty($base_path)) $base_path = '';
             <li><a href="?module=reminders"    <?= $current_module == 'reminders' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'reminders'    ? 'active' : '' ?>"><i class="fas fa-bell"></i><span>Recordatorios</span></a></li>
             <li><a href="?module=budgets"      <?= $current_module == 'budgets' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'budgets' ? 'active' : '' ?>"><i class="fas fa-chart-pie"></i><span>Presupuestos</span></a></li>
             <li><a href="?module=recurring"    <?= $current_module == 'recurring' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'recurring' ? 'active' : '' ?>"><i class="fas fa-redo-alt"></i><span>Recurrentes</span></a></li>
+            <li><a href="?module=adjustments"   <?= $current_module == 'adjustments' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'adjustments'   ? 'active' : '' ?>"><i class="fas fa-sliders-h"></i><span>Ajustes de saldos</span></a></li>
             <li><a href="?module=categories"   <?= $current_module == 'categories' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'categories'   ? 'active' : '' ?>"><i class="fas fa-tags"></i><span>Categorías</span></a></li>
             <li><a href="?module=profile"      <?= $current_module == 'profile' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'profile'      ? 'active' : '' ?>"><i class="fas fa-user-circle"></i><span>Mi Perfil</span></a></li>
         </ul>
@@ -689,6 +690,7 @@ if (empty($base_path)) $base_path = '';
             case 'categories':   $module_path = 'modules/categories.php';   break;
             case 'budgets':      $module_path = 'modules/budgets.php';      break;
             case 'recurring':    $module_path = 'modules/recurring.php';    break;
+            case 'adjustments':  $module_path = 'modules/adjustments.php';  break;
             case 'reminders':    $module_path = 'modules/reminders.php';    break;
             case 'goals':        $module_path = 'modules/goals.php';        break;
             case 'profile':      $module_path = 'modules/profile.php';      break;
@@ -762,6 +764,10 @@ if (empty($base_path)) $base_path = '';
             <a href="?module=recurring" class="drawer-item <?= $current_module == 'recurring' ? 'active' : '' ?>">
                 <i class="fas fa-redo-alt"></i>
                 <span>Recurrentes</span>
+            </a>
+            <a href="?module=adjustments" class="drawer-item <?= $current_module == 'adjustments' ? 'active' : '' ?>">
+                <i class="fas fa-sliders-h"></i>
+                <span>Ajustes de<br>saldos</span>
             </a>
             <a href="?module=categories" class="drawer-item <?= $current_module == 'categories' ? 'active' : '' ?>">
                 <i class="fas fa-tags"></i>
@@ -839,7 +845,7 @@ if (empty($base_path)) $base_path = '';
         });
 
         // Si el módulo activo está en el drawer, marcarlo como activo en el botón "Más"
-        const drawerModules = ['goals', 'debts', 'reminders', 'budgets', 'recurring', 'categories', 'profile'];
+        const drawerModules = ['goals', 'debts', 'reminders', 'budgets', 'recurring', 'adjustments', 'categories', 'profile'];
         const currentModule = '<?= $current_module ?>';
         if (drawerModules.includes(currentModule)) {
             moreBtn.classList.add('active');
@@ -864,6 +870,7 @@ if (empty($base_path)) $base_path = '';
             'reminders':    'Recordatorios',
             'categories':   'Categorías',
             'budgets':      'Presupuestos',
+            'adjustments':  'Ajustes de saldos',
             'recurring':    'Recurrentes',
             'profile':      'Mi Perfil',
         };
