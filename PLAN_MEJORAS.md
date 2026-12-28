@@ -285,14 +285,37 @@ Datos medidos hoy: 74 tests / 284 aserciones · 12 módulos · ~20 000 líneas p
 
 Orden: **E0 → E1 → E2 → E3 → E4 → E5 → E6**; E7 es independiente. Esfuerzo: S (≤½ día) · M (1 día) · L (2 días).
 
-### E0 — Red de seguridad (S–M) · *no cambia comportamiento*
-Sin esto, las etapas siguientes se hacen a ciegas.
-1. **`tests/PathsTest.php`** (PHPUnit): comprueba que (a) cada `require`/`include` en `ajax/`, `lib/`, `layout/`, `modules/`, `config/`, `index.php` apunta a un archivo que existe (resolviendo `__DIR__` y rutas relativas al directorio de trabajo correcto); (b) cada `assets/…` citado en PHP/JS/CSS existe; (c) cada `ajax/<x>.php` citado en JS existe; (d) cada módulo tiene su `.php` y su `.js`.
-2. **`tests/e2e/flows.js`**: flujo mínimo con usuario `@x.com` desechable: crear cuenta → transacción → tarjeta con deuda inicial → ajuste de saldo → meta/deuda/presupuesto básico → comprobar saldos. Hoy `smoke.js` solo verifica que las pantallas cargan sin errores; las etapas E3–E5 tocan JS y endpoints, y necesitan este flujo.
-3. **Instantáneas «golden» de endpoints** (`tests/e2e/golden.js` → `tests/e2e/golden/*.json`): para cada acción de cada `ajax/*.php` (menos `export`/`generate_statement`) guarda la respuesta con los campos volátiles (ids, fechas, timestamps) normalizados. Es el contrato que E4/E5 no pueden romper.
-4. **Capturas de referencia** (`tests/e2e/shots.js`): una por módulo a 390 y 1280 px, con datos y fecha fijos y animaciones desactivadas; se comparan después de E2.
-5. Guardar la línea base: «74 tests, 284 aserciones», «smoke Todo OK», «reconcile Todo cuadra».
-**Aceptación:** todo en verde sobre el código actual. **Riesgo:** nulo (solo añade pruebas).
+### E0 — Red de seguridad (S–M) · *no cambia comportamiento* · ✅ **HECHA**
+Sin esto, las etapas siguientes se hacen a ciegas. Solo añade pruebas y herramientas; no toca código de la app.
+
+| Entregable | Archivo | Qué comprueba |
+|---|---|---|
+| Rutas (PHPUnit, corre en CI) | `tests/PathsTest.php` (7 pruebas) | Cada `require`/`include` literal existe (resolviendo `__DIR__` y el directorio de trabajo de `ajax/`); cada `assets/…` y `ajax/….php` citado existe; `$valid_modules` ↔ `switch` ↔ `modules/*.php` ↔ `assets/js/modules/*.js` ↔ enlaces del menú ↔ `MODULES` de `smoke.js`; `.htaccess` bloquea las carpetas internas (y cualquier carpeta nueva con PHP); y, ejecutando `bin/build-deploy.py`, **todo lo que la app necesita llega al servidor** y nada privado se publica |
+| Flujo funcional | `tests/e2e/flows.js` (57 comprobaciones) | Cuentas, transacciones (alta/edición/borrado/transferencia/USD), categorías, presupuestos, recurrentes, tarjetas (deuda inicial, aviso de límite, pago), ajustes de saldo (no afectan reportes), deudas, metas, recordatorios, Inicio, perfil, CSV y PDF — verificando saldos reales |
+| Contrato de endpoints | `tests/e2e/golden.js` + `golden.json` (62 respuestas) | Cada acción de lectura y las escrituras principales de `ajax/*.php`, más errores (sin sesión, sin CSRF, método GET, acción desconocida). Ids/fechas/usuario normalizados; las que dependen de «hoy» comparan solo la estructura |
+| Aspecto | `tests/e2e/shots.js` (48 capturas) | 12 módulos × 390/1280 px × claro/oscuro; `--compare` byte a byte |
+| Apoyo | `tests/e2e/lib.js`, `seed.js`, `cleanup.sql`, `README.md` | Utilidades comunes, datos fijos compartidos, limpieza de usuarios `@x.com`, instrucciones |
+
+**Línea base (sobre el código actual, `e8d3743`):**
+- PHPUnit: **81 pruebas, 1.017 aserciones** en verde (74/284 anteriores + 7 de `PathsTest`).
+- `smoke.js`: «Todo OK» · `flows.js`: **57/57** · `golden.js`: **62/62** idénticas · `bin/reconcile.php`: «Todo cuadra».
+- Capturas: 3 corridas completas con usuarios distintos → **48/48 idénticas byte a byte**.
+
+**Cómo se comprobó que las pruebas sirven (no solo que pasan):** se introdujeron roturas a propósito y se confirmó que cada
+herramienta las detecta, y que el código se restauró después: `require` a un archivo inexistente, asset inexistente en el
+layout, `.htaccess` sin bloquear `lib/`, una regla de publicación que excluye `assets/css/` (→ `PathsTest`); ajuste que cuenta
+como gasto, pago de tarjeta que ignora el monto, error de JS en Ajustes (→ `flows.js`); mensaje de error distinto, clave
+renombrada, orden de listado invertido (→ `golden.js`); `border-radius` de `.db-card` cambiado (→ `shots.js`).
+
+**Lecciones que ya están incorporadas en las herramientas (no repetirlas en E1–E7):**
+- `shots.js` **no usa `fullPage`**: Chrome recompone los elementos `position: fixed` (barra lateral/inferior, FAB) con ruido de
+  subpíxeles y las capturas dejaban de ser reproducibles (3–4 de 48 variaban). Se ajusta el viewport a la altura del documento.
+  También normaliza ids `#123` y los datos del usuario de prueba, y congela `Date`/`Math.random`/animaciones.
+- Comparar capturas **del mismo día** (el servidor calcula «este mes» con su fecha).
+- `golden.js` normaliza también `transfer_to_account` (guarda un id pero no termina en `_id`).
+- **Hallazgo para E2:** `.db-top-bar` en `modules/debts.php` es CSS muerto (ninguna plantilla lo usa). Al extraer el CSS se
+  mueve tal cual; limpiarlo es una tarea aparte, no se mezcla con E2.
+**Aceptación (cumplida):** todo en verde sobre el código actual. **Riesgo:** nulo (solo añade pruebas).
 
 ### E1 — Registro único de módulos (S)
 - **Nuevo `lib/view.php`**: arreglo `CF_MODULES` (id → título, ícono, archivo `modules/<id>.php`, JS, en menú lateral, en «Más», en barra inferior) y helper `asset(string $ruta): string` que devuelve `assets/…?v=<filemtime>` usando `dirname(__DIR__)`.

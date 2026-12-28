@@ -67,6 +67,7 @@ build/
 *.sql
 !database/*.sql
 !database/migrations/*.sql
+!tests/e2e/cleanup.sql
 *.sqlite
 
 # =========================
