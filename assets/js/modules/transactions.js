@@ -19,16 +19,11 @@ const TransactionModule = (() => {
     // ─── Utilidades ───────────────────────────────
 
     function showError(msg, full) {
-        console.error('[TransactionModule]', full ?? msg);
-        Swal.fire({ title: 'Error', text: msg, icon: 'error',
-            toast: true, position: 'top-start',
-            showConfirmButton: false, timer: 5000, timerProgressBar: true });
+        CF.error(msg, full, { tag: 'TransactionModule', title: 'Error' });
     }
 
     function showSuccess(msg) {
-        Swal.fire({ title: '¡Listo!', text: msg, icon: 'success',
-            toast: true, position: 'top-start',
-            showConfirmButton: false, timer: 3500, timerProgressBar: true });
+        CF.success(msg, { title: '¡Listo!' });
     }
 
     async function request(action, data = {}, method = 'POST') {
@@ -54,12 +49,8 @@ const TransactionModule = (() => {
         return json;
     }
 
-    function fmt(n) {
-        return parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function esc(str) {
-        return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
+    function fmt(n) { return CF.fmt(n); }
+    function esc(str) { return CF.esc(str); }
 
     // ─── Restricciones de eliminación ─────────────
 
@@ -782,10 +773,9 @@ const TransactionModule = (() => {
     // ─── Deshacer eliminación: se vuelve a crear la misma transacción ───
     function offerUndo(t, msg) {
         if (!t) { showSuccess(msg); return; }
-        Swal.fire({
-            toast: true, position: 'top-start', icon: 'success', title: msg,
+        CF.toast('success', msg, {
             showConfirmButton: true, confirmButtonText: 'Deshacer', showCloseButton: true,
-            timer: 8000, timerProgressBar: true,
+            timer: 8000,
         }).then(async r => {
             if (!r.isConfirmed) return;
             try {

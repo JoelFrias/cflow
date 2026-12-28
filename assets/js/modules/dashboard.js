@@ -1,8 +1,6 @@
 // assets/js/modules/dashboard.js — extraído de modules/dashboard.php (sin cambios de lógica).
 // Escape HTML para todo dato de usuario que se inserta con innerHTML/plantillas
-function esc(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
+function esc(s) { return CF.esc(s); }
 /* ── Config Chart.js ─────────────────────────────────── */
 (window.cfApplyChartTheme || function(){ Chart.defaults.color = '#71717a'; Chart.defaults.borderColor = '#e8e5df'; })();
 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
@@ -16,9 +14,9 @@ let chartCash = null;
 
 /* ── Helpers ─────────────────────────────────────────── */
 const $   = id => document.getElementById(id);
-const fmt = v  => 'RD$ ' + Number(v).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = v  => CF.money(v);
 const fmtd = d => { const [y,m,day] = d.split('-'); return `${day}/${m}/${y}`; };
-const fmtUSD = v => 'US$ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtUSD = v => CF.money(v, 'USD');
 
 /* ── Fecha local (evita el bug de UTC/toISOString) ──────
    toISOString() convierte a UTC, lo que puede adelantar
@@ -178,7 +176,7 @@ function renderTx() {
             <div class="row-sub">${fmtd(t.date)} · ${esc(t.account_name ?? '')}${t.description ? ' · ' + esc(t.description) : ''}</div>
           </div>
         </div>
-        <div class="row-amt ${inc ? 'income' : 'expense'}">${inc ? '+' : '–'} ${esc(t.symbol)}${Number(t.original_amount).toLocaleString('es-DO', { minimumFractionDigits: 2 })}</div>
+        <div class="row-amt ${inc ? 'income' : 'expense'}">${inc ? '+' : '–'} ${esc(t.symbol)}${CF.fmt(t.original_amount)}</div>
       </div>`;
     }).join('');
   });
@@ -491,20 +489,10 @@ const DashQuickTx = (() => {
   let _modalInst   = null;
   let _saving      = false; // ← bandera anti-doble-envío
 
-  function esc(s) {
-    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-  function fmtBal(n) {
-    return parseFloat(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  }
-  function err(msg) {
-    Swal.fire({title:'Error',text:msg,icon:'error',toast:true,position:'top-start',
-      showConfirmButton:false,timer:4500,timerProgressBar:true});
-  }
-  function ok(msg) {
-    Swal.fire({title:'¡Listo!',text:msg,icon:'success',toast:true,position:'top-start',
-      showConfirmButton:false,timer:3000,timerProgressBar:true});
-  }
+  // esc() es el global de este archivo (CF.esc)
+  function fmtBal(n) { return CF.fmt(n); }
+  function err(msg) { CF.toast('error', msg, { title: 'Error' }); }
+  function ok(msg) { CF.success(msg, { title: '¡Listo!' }); }
 
   // ── Estado del botón Guardar ──────────────────────────────
   function setBtnLoading(loading) {

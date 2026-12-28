@@ -1,13 +1,13 @@
 // assets/js/modules/recurring.js — extraído de modules/recurring.php (sin cambios de lógica).
 (function () {
   const API = 'ajax/recurring.php';
-  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-  const fmt = n => Number(n).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const esc = s => CF.esc(s);
+  const fmt = n => CF.fmt(n);
   const freqLabel = { weekly: 'Cada semana', biweekly: 'Cada 14 días', monthly: 'Cada mes', yearly: 'Cada año' };
   const fdate = d => d ? d.split('-').reverse().join('/') : '';
   let formData = null;
 
-  const toast = (icon, title) => Swal.fire({ toast: true, position: 'top-start', icon, title, showConfirmButton: false, timer: 3200 });
+  const toast = (icon, title) => CF.toast(icon, title);
   const call = async (action, data = {}) => (await fetch(API, { method: 'POST', body: new URLSearchParams({ action, ...data }) })).json();
 
   async function load() {

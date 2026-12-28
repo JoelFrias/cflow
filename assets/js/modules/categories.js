@@ -4,18 +4,9 @@ const CATEGORIES_AJAX_URL = 'ajax/categories.php';
 let _allCategories = [];
 
 /* ── Helpers ─────────────────────────────────────────── */
-function showCatError(message) {
-    Swal.fire({ toast:true, position:'top-start', icon:'error', title:message,
-        showConfirmButton:false, timer:4500, timerProgressBar:true });
-}
-function showCatSuccess(message) {
-    Swal.fire({ toast:true, position:'top-start', icon:'success', title:message,
-        showConfirmButton:false, timer:3000, timerProgressBar:true });
-}
-function escCat(str) {
-    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
-        .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
+function showCatError(message) { CF.toast('error', message); }
+function showCatSuccess(message) { CF.success(message); }
+function escCat(str) { return CF.esc(str); }
 function ajaxPost(body) {
     return fetch(CATEGORIES_AJAX_URL, {
         method:'POST',

@@ -61,6 +61,7 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
     })();
     </script>
     <script src="<?= asset('assets/js/cf-states.js') ?>"></script>
+    <script src="<?= asset('assets/js/core.js') ?>"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/cflow-ui.css') ?>" rel="stylesheet">

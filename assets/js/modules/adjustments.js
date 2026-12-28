@@ -5,10 +5,10 @@
     const SYM = { DOP: 'RD$', USD: 'US$' };
 
     const $ = id => document.getElementById(id);
-    const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    const money = (n, cur) => `${SYM[cur] || ''} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim();
+    const esc = s => CF.esc(s);
+    const money = (n, cur) => `${SYM[cur] || ''} ${CF.fmt(n)}`.trim();
     const dmy = d => String(d).split('-').reverse().join('/');
-    const toast = (icon, msg) => Swal.fire({ toast: true, position: 'top-start', icon, title: msg, showConfirmButton: false, timer: 3500, timerProgressBar: true });
+    const toast = (icon, msg) => CF.toast(icon, msg);
 
     let data = { accounts: [], cards: [], history: [] };
     let target = null;      // { kind: 'account'|'card', id }

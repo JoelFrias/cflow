@@ -219,6 +219,28 @@ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toIS
   const pdf = await raw(`ajax/generate_statement.php?account_id=${(await byName('Banco E2E')).id}&month=${now.getMonth() + 1}&year=${now.getFullYear()}`);
   check(pdf.status === 200 && pdf.head === '%PDF-', 'estado de cuenta en PDF');
 
+  /* ── 10. Avisos (assets/js/core.js → window.CF) ────────── */
+  console.log('\n== Avisos (core.js) ==');
+  const toast = () => page.evaluate(() => { const p = document.querySelector('.swal2-popup.swal2-toast'); return p ? { icon: (p.className.match(/swal2-icon-(\w+)/) || [])[1], text: p.innerText.replace(/\n+/g, ' | ').trim() } : null; });
+  const closeToast = async () => { await page.evaluate(() => Swal.close()); await sleep(250); };
+  check(await page.evaluate(() => Object.keys(window.CF).sort().join(',')) === 'error,esc,fmt,jsArg,money,success,toast', 'window.CF expone solo sus 7 funciones');
+  for (const [m, e, o] of [['cards', "showError('Prueba error', 'detalle')", "showSuccess('Prueba ok')"], ['accounts', "accShowError('Prueba error','det')", "accShowSuccess('Prueba ok')"],
+                           ['goals', "glShowError('Prueba error','det')", "glShowSuccess('Prueba ok')"], ['categories', "showCatError('Prueba error')", "showCatSuccess('Prueba ok')"],
+                           ['reminders', "showToast('error','Prueba error')", "showToast('success','Prueba ok')"]]) {
+    await go(page, m, 500);
+    await page.evaluate(e); await sleep(250); const te = await toast(); await closeToast();
+    await page.evaluate(o); await sleep(250); const to = await toast(); await closeToast();
+    check(te?.icon === 'error' && te.text === 'Prueba error' && to?.icon === 'success' && to.text === 'Prueba ok', `${m}: aviso de error y de éxito`);
+  }
+  await go(page, 'transactions', 600);
+  await page.evaluate(() => CFlowUI.openNewTransaction()); await sleep(800);
+  await page.evaluate(() => document.getElementById('btn-save-tx-new').click()); await sleep(600);
+  let tv = await toast(); check(tv?.icon === 'error' && tv.text === 'Error | Selecciona una cuenta de origen.', 'transacciones: guardar vacío avisa «Error | …»'); await closeToast();
+  await go(page, 'dashboard', 900);
+  await page.evaluate(() => DashQuickTx.open()); await sleep(800);
+  await page.evaluate(() => document.getElementById('dtx-save-btn').click()); await sleep(600);
+  tv = await toast(); check(tv?.icon === 'error' && tv.text === 'Error | Selecciona una cuenta de origen.', 'inicio: transacción rápida vacía avisa «Error | …»'); await closeToast();
+
   /* ── Resumen ───────────────────────────────────────────── */
   const real = errors.filter(e => !/favicon/i.test(e));
   check(real.length === 0, 'sin errores de JS ni respuestas HTTP ≥ 400 durante todo el flujo' + (real.length ? ' → ' + real.join(' | ') : ''));

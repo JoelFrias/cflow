@@ -15,20 +15,11 @@ const ProfileModule = (() => {
     // ─────────────────────────────────────────────
 
     function showError(friendlyMsg, fullMessage) {
-        console.error('[ProfileModule ERROR]', fullMessage ?? friendlyMsg);
-        Swal.fire({
-            title: 'Error', text: friendlyMsg, icon: 'error',
-            toast: true, position: 'top-start',
-            showConfirmButton: false, timer: 5000, timerProgressBar: true,
-        });
+        CF.error(friendlyMsg, fullMessage, { tag: 'ProfileModule ERROR', title: 'Error' });
     }
 
     function showSuccess(msg) {
-        Swal.fire({
-            title: '¡Éxito!', text: msg, icon: 'success',
-            toast: true, position: 'top-start',
-            showConfirmButton: false, timer: 3500, timerProgressBar: true,
-        });
+        CF.success(msg, { title: '¡Éxito!' });
     }
 
     async function request(action, data = {}) {
@@ -208,11 +199,7 @@ const ProfileModule = (() => {
             </p>`;
     }
 
-    function escHtml(str) {
-        return String(str)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    function escHtml(str) { return CF.esc(str); }
 
     // ─────────────────────────────────────────────
     // CARGAR PERFIL

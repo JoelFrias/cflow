@@ -1,27 +1,14 @@
 /* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
-function jsArg(s) {
-    return JSON.stringify(String(s ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#039;');
-}
+function jsArg(s) { return CF.jsArg(s); }
 // assets/js/modules/goals.js — extraído de modules/goals.php (sin cambios de lógica).
 const GOALS_AJAX_URL = 'ajax/goals.php';
 
 // ─── Helpers ──────────────────────────────────
 
-function glShowError(msg, full) {
-    console.error('[Goals]', full ?? msg);
-    Swal.fire({ toast: true, position: 'top-start', icon: 'error', title: msg,
-        showConfirmButton: false, timer: 4500, timerProgressBar: true });
-}
-function glShowSuccess(msg) {
-    Swal.fire({ toast: true, position: 'top-start', icon: 'success', title: msg,
-        showConfirmButton: false, timer: 3000, timerProgressBar: true });
-}
-function glEsc(str) {
-    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
-function glFmt(n) {
-    return parseFloat(n).toLocaleString('es-DO', { minimumFractionDigits: 2 });
-}
+function glShowError(msg, full) { CF.error(msg, full, { tag: 'Goals' }); }
+function glShowSuccess(msg) { CF.success(msg); }
+function glEsc(str) { return CF.esc(str); }
+function glFmt(n) { return CF.fmt(n); }
 function glPost(body) {
     return fetch(GOALS_AJAX_URL, {
         method: 'POST',

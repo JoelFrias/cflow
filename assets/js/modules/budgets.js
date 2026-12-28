@@ -1,12 +1,12 @@
 // assets/js/modules/budgets.js — extraído de modules/budgets.php (sin cambios de lógica).
 (function () {
   const API = 'ajax/budgets.php';
-  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-  const money = n => 'RD$ ' + Number(n).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const esc = s => CF.esc(s);
+  const money = n => CF.money(n);
   const label = { ok: 'En rango', warn: 'Cerca del límite', over: 'Excedido' };
   let state = { budgets: [], categories: [] };
 
-  const toast = (icon, title) => Swal.fire({ toast: true, position: 'top-start', icon, title, showConfirmButton: false, timer: 3000 });
+  const toast = (icon, title) => CF.toast(icon, title);
   async function call(action, data) {
     const r = await fetch(API, { method: 'POST', body: new URLSearchParams({ action, ...data }) });
     return r.json();

@@ -1,7 +1,5 @@
 /* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
-function jsArg(s) {
-    return JSON.stringify(String(s ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#039;');
-}
+function jsArg(s) { return CF.jsArg(s); }
 // assets/js/modules/cards.js — extraído de modules/cards.php (sin cambios de lógica).
 const CARDS_AJAX_URL = 'ajax/cards.php';
 
@@ -21,24 +19,10 @@ const HISTORY_PAGE_SIZE  = 5;
 /* ============================================
    HELPERS
    ============================================ */
-function showError(message, fullMessage = null) {
-    console.error('[Cards]', fullMessage || message);
-    Swal.fire({ toast:true, position:'top-start', icon:'error', title:message,
-        showConfirmButton:false, timer:4500, timerProgressBar:true });
-}
-function showSuccess(message) {
-    Swal.fire({ toast:true, position:'top-start', icon:'success', title:message,
-        showConfirmButton:false, timer:3000, timerProgressBar:true });
-}
-function fmt(n) {
-    return parseFloat(n).toLocaleString('es-DO', { minimumFractionDigits:2 });
-}
-function escapeHtml(str) {
-    if (str == null) return '';
-    return String(str)
-        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-        .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
+function showError(message, fullMessage = null) { CF.error(message, fullMessage || undefined, { tag: 'Cards' }); }
+function showSuccess(message) { CF.success(message); }
+function fmt(n) { return CF.fmt(n); }
+function escapeHtml(str) { return CF.esc(str); }
 function setLoading(btnId, textId, spinnerId, loading) {
     const btn = document.getElementById(btnId);
     const textEl = document.getElementById(textId);
@@ -821,7 +805,7 @@ function renderHistDesktop(transactions) {
         const desc     = escapeHtml(t.description || (isExp ? '—' : (isCre ? 'Crédito/Devolución' : 'Pago de tarjeta')));
         const cat      = t.category_name ? escapeHtml(t.category_name) : '—';
         const sym      = escapeHtml(t.currency_symbol || '');
-        const balAfter = parseFloat(t.balance_after||0).toLocaleString('es-DO',{minimumFractionDigits:2});
+        const balAfter = CF.fmt(t.balance_after||0);
         return `<tr>
             <td style="white-space:nowrap;color:var(--cf-faint);font-size:12px;">${fecha}</td>
             <td class="hist-tbl-desc">${desc}</td>

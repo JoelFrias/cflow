@@ -12,28 +12,12 @@ const DebtModule = (() => {
 
     // ─── Helpers ──────────────────────────────────
 
-    function fmt(n) {
-        return parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function dbEsc(str) {
-        return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
+    function fmt(n) { return CF.fmt(n); }
+    function dbEsc(str) { return CF.esc(str); }
     /* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
-    function jsArg(s) {
-        return JSON.stringify(String(s ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#039;');
-    }
-    function dbEscJs(str) {
-        return String(str ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    }
-    function showError(msg, full) {
-        console.error('[DebtModule]', full ?? msg);
-        Swal.fire({ toast:true, position:'top-start', icon:'error', title:msg,
-            showConfirmButton:false, timer:5000, timerProgressBar:true });
-    }
-    function showSuccess(msg) {
-        Swal.fire({ toast:true, position:'top-start', icon:'success', title:msg,
-            showConfirmButton:false, timer:3500, timerProgressBar:true });
-    }
+    function jsArg(s) { return CF.jsArg(s); }
+    function showError(msg, full) { CF.error(msg, full, { tag: 'DebtModule' }); }
+    function showSuccess(msg) { CF.success(msg); }
     async function request(action, data = {}) {
         const res = await fetch(AJAX_URL, {
             method: 'POST',

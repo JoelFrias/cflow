@@ -5,28 +5,18 @@ const ACC_TYPE_NAMES = { cash: 'Efectivo', bank: 'Banco', wallet: 'Wallet' };
 
 // ─── Helpers ──────────────────────────────────
 
-function accShowError(msg, full) {
-    console.error('[Accounts]', full ?? msg);
-    Swal.fire({ toast: true, position: 'top-start', icon: 'error', title: msg,
-        showConfirmButton: false, timer: 4000, timerProgressBar: true });
-}
-function accShowSuccess(msg) {
-    Swal.fire({ toast: true, position: 'top-start', icon: 'success', title: msg,
-        showConfirmButton: false, timer: 3000, timerProgressBar: true });
-}
-function accEsc(str) {
-    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
+function accShowError(msg, full) { CF.error(msg, full, { tag: 'Accounts' }); }
+function accShowSuccess(msg) { CF.success(msg); }
+function accEsc(str) { return CF.esc(str); }
 function accFmt(n, sym) {
-    return (sym ? accEsc(sym) + ' ' : '') +
-        parseFloat(n).toLocaleString('es-DO', { minimumFractionDigits: 2 });
+    return (sym ? accEsc(sym) + ' ' : '') + CF.fmt(n);
 }
 
 // ─── Renderizar tarjeta ────────────────────────
 
 function renderAccountCard(acc) {
     const typeName = ACC_TYPE_NAMES[acc.type] || acc.type;
-    const balance  = parseFloat(acc.balance).toLocaleString('es-DO', { minimumFractionDigits: 2 });
+    const balance  = CF.fmt(acc.balance);
     const dataAcc  = accEsc(JSON.stringify(acc).replace(/'/g, "&#39;"));
 
     return `
@@ -77,9 +67,9 @@ function loadAccounts() {
             cfShowError('accounts-list', 'No se pudieron cargar las cuentas.', data.message, loadAccounts);
             return;
         }
-        const totalDop = parseFloat(data.total_dop).toLocaleString('es-DO', { minimumFractionDigits: 2 });
+        const totalDop = CF.fmt(data.total_dop);
         const totalUsd = parseFloat(data.total_usd || 0);
-        document.getElementById('balance-total-value').textContent = 'RD$ ' + totalDop + (totalUsd ? '  ·  US$ ' + totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '');
+        document.getElementById('balance-total-value').textContent = 'RD$ ' + totalDop + (totalUsd ? '  ·  US$ ' + CF.fmt(totalUsd) : '');
 
         const list = document.getElementById('accounts-list');
         if (!data.accounts.length) {
@@ -159,7 +149,7 @@ function loadAccountTx(id) {
         if (_accTxAll.length) {
             const net   = inc - exp;
             const s     = _accSymbol;
-            const fmt2  = v => v.toLocaleString('es-DO', { minimumFractionDigits: 2 });
+            const fmt2  = v => CF.fmt(v);
             document.getElementById('acc-summary-income').textContent  = s + ' ' + fmt2(inc);
             document.getElementById('acc-summary-expense').textContent = s + ' ' + fmt2(exp);
             const netEl = document.getElementById('acc-summary-net');
@@ -217,7 +207,7 @@ function renderAccPage() {
         const ico = icons[t.type]  || '⇄';
         const sgn = signs[t.type]  || '';
         const sym = accEsc(t.currency_symbol || _accSymbol);
-        const amt = parseFloat(t.amount).toLocaleString('es-DO', { minimumFractionDigits: 2 });
+        const amt = CF.fmt(t.amount);
         const dt  = t.date ? new Date(t.date + 'T00:00:00').toLocaleDateString('es-DO', { day:'2-digit', month:'2-digit', year:'numeric' }) : '—';
         return `
         <div class="acc-hist-item">
@@ -257,7 +247,7 @@ function renderAccPage() {
         const aCls = amtCls[t.type] || 'hamt-trf';
         const sgn  = signs[t.type] || '';
         const sym  = accEsc(t.currency_symbol || _accSymbol);
-        const amt  = parseFloat(t.amount).toLocaleString('es-DO', { minimumFractionDigits: 2 });
+        const amt  = CF.fmt(t.amount);
         const lbl  = t.type === 'income' ? 'Ingreso' : t.type === 'expense' ? 'Gasto' : 'Transferencia';
         const dt   = t.date ? new Date(t.date + 'T00:00:00').toLocaleDateString('es-DO', { day:'2-digit', month:'short', year:'numeric' }) : '—';
         return `<tr>

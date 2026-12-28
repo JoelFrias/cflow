@@ -33,6 +33,9 @@ jobs:
       - name: Sintaxis JavaScript
         run: for f in assets/js/*.js assets/js/modules/*.js; do node --check "$f" || exit 1; done
 
+      - name: Pruebas JavaScript (assets/js/core.js)
+        run: node --test tests/js/*.test.js
+
       - run: composer install --no-interaction --prefer-dist
 
       - name: Pruebas

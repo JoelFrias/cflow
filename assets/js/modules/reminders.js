@@ -4,13 +4,8 @@ const AJAX_URL = 'ajax/reminders.php';
 /* ============================================
    HELPERS
    ============================================ */
-function rmEsc(str) {
-    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function showToast(icon, msg) {
-    Swal.fire({ toast:true, position:'top-start', icon, title:msg,
-        showConfirmButton:false, timer:3500, timerProgressBar:true });
-}
+function rmEsc(str) { return CF.esc(str); }
+function showToast(icon, msg) { CF.toast(icon, msg); }
 async function rmHandleResponse(res) {
     let data;
     try { data = await res.json(); }
