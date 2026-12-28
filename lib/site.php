@@ -171,7 +171,9 @@ function site_icons(): void
     echo '    <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml" sizes="any">', "\n";
     echo '    <link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">', "\n";
     echo '    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">', "\n";
-    echo '    <link rel="manifest" href="/site.webmanifest">', "\n";
+    // use-credentials: el navegador pide el manifiesto SIN cookies por defecto, y InfinityFree responde a las peticiones sin
+    // cookie con una página de desafío JavaScript (aes.js) en lugar del JSON → «Manifest: Syntax error» en cada página.
+    echo '    <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials">', "\n";
 }
 
 /** Atajos del HTML del <head> que aceleran la carga: conexión anticipada a los CDN de los que depende la interfaz. */
