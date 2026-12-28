@@ -1,4 +1,4 @@
-/* assets/css/modules/dashboard.css — estilos del módulo «dashboard» (antes embebidos en modules/dashboard.php).
+/* assets/css/modules/dashboard.css — estilos del módulo «dashboard» (antes embebidos en views/modules/dashboard.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 /* ══ Inicio: mismo lenguaje visual que Cuentas / Metas (tokens --cf-*) ══ */

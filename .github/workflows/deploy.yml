@@ -69,3 +69,25 @@ jobs:
 
           echo "::error::Quedaron archivos incompletos en el servidor después de 5 intentos."
           exit 1
+
+      # El espejo FTP no borra: al pasar las páginas sueltas a pages/ y las plantillas a views/ quedarían las copias
+      # viejas en el servidor. Se borran solo estas rutas, por su nombre, cuando lo nuevo ya está subido y verificado.
+      - name: Borrar del servidor lo que cambió de sitio
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+        run: |
+          lftp -u "$FTP_USER,$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<LFTP
+          set ftp:ssl-allow no
+          set net:max-retries 5
+          set net:timeout 30
+          set cmd:fail-exit no
+          rm -f /htdocs/403.php /htdocs/404.php /htdocs/500.php /htdocs/privacidad.php /htdocs/terminos.php
+          rm -f /htdocs/logout.php /htdocs/deploy-check.php /htdocs/site.webmanifest
+          rm -f /htdocs/layout/main_layout.php
+          rm -f /htdocs/modules/accounts.php /htdocs/modules/adjustments.php /htdocs/modules/budgets.php /htdocs/modules/cards.php /htdocs/modules/categories.php /htdocs/modules/dashboard.php
+          rm -f /htdocs/modules/debts.php /htdocs/modules/goals.php /htdocs/modules/profile.php /htdocs/modules/recurring.php /htdocs/modules/reminders.php /htdocs/modules/transactions.php
+          rmdir -f /htdocs/layout /htdocs/modules
+          LFTP

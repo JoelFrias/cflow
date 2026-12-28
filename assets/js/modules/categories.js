@@ -1,4 +1,4 @@
-// assets/js/modules/categories.js — extraído de modules/categories.php (sin cambios de lógica).
+// assets/js/modules/categories.js — extraído de views/modules/categories.php (sin cambios de lógica).
 const CATEGORIES_AJAX_URL = 'ajax/categories.php';
 
 let _allCategories = [];

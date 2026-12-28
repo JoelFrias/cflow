@@ -1,4 +1,4 @@
-/* assets/css/modules/budgets.css — estilos del módulo «budgets» (antes embebidos en modules/budgets.php).
+/* assets/css/modules/budgets.css — estilos del módulo «budgets» (antes embebidos en views/modules/budgets.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 .bd-card { background:var(--cf-surface); border:1px solid var(--cf-border); border-radius:var(--cf-radius); box-shadow:var(--cf-shadow); padding:18px 20px; }

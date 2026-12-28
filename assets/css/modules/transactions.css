@@ -1,4 +1,4 @@
-/* assets/css/modules/transactions.css — estilos del módulo «transactions» (antes embebidos en modules/transactions.php).
+/* assets/css/modules/transactions.css — estilos del módulo «transactions» (antes embebidos en views/modules/transactions.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 /* ── Variables locales ── */

@@ -1,5 +1,5 @@
 <?php
-// modules/adjustments.php — Ajustes de saldos (los datos se cargan por AJAX desde ajax/adjustments.php)
+// views/modules/adjustments.php — Ajustes de saldos (los datos se cargan por AJAX desde ajax/adjustments.php)
 ?>
 
 <div class="cf-bar">

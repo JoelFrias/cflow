@@ -1,6 +1,6 @@
 /* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
 function jsArg(s) { return CF.jsArg(s); }
-// assets/js/modules/cards.js — extraído de modules/cards.php (sin cambios de lógica).
+// assets/js/modules/cards.js — extraído de views/modules/cards.php (sin cambios de lógica).
 const CARDS_AJAX_URL = 'ajax/cards.php';
 
 // Estado global

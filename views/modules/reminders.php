@@ -1,5 +1,5 @@
 <?php
-// modules/reminders.php
+// views/modules/reminders.php
 
 $user_id = $_SESSION['user_id'];
 

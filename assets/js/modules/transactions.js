@@ -1,4 +1,4 @@
-// assets/js/modules/transactions.js — extraído de modules/transactions.php (sin cambios de lógica).
+// assets/js/modules/transactions.js — extraído de views/modules/transactions.php (sin cambios de lógica).
 const TransactionModule = (() => {
 
     const AJAX_URL     = 'ajax/transactions.php';

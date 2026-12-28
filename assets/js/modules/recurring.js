@@ -1,4 +1,4 @@
-// assets/js/modules/recurring.js — extraído de modules/recurring.php (sin cambios de lógica).
+// assets/js/modules/recurring.js — extraído de views/modules/recurring.php (sin cambios de lógica).
 (function () {
   const API = 'ajax/recurring.php';
   const esc = s => CF.esc(s);

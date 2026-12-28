@@ -11,7 +11,7 @@ require_once __DIR__ . '/../lib/view.php';
 class LinksTest extends TestCase
 {
     private static string $root;
-    private const BLOCKED = ['config', 'database', 'lib', 'libs', 'third_party', 'docs', 'bin', 'tests', 'vendor', 'logs'];
+    private const BLOCKED = ['config', 'database', 'lib', 'libs', 'third_party', 'views', 'docs', 'bin', 'tests', 'vendor', 'logs'];
 
     public static function setUpBeforeClass(): void
     {
@@ -21,10 +21,16 @@ class LinksTest extends TestCase
     /** @return string[] plantillas HTML (PHP) y JS que generan marcado */
     private function markupFiles(): array
     {
-        $out = ['index.php', 'logout.php', '404.php', '403.php', '500.php', 'privacidad.php', 'terminos.php', 'lib/site.php', 'lib/public_page.php'];
-        foreach (['layout', 'modules'] as $d) foreach (glob(self::$root . "/$d/*.php") as $f) $out[] = "$d/" . basename($f);
+        $out = ['index.php', 'pages/logout.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'pages/privacidad.php', 'pages/terminos.php', 'lib/site.php', 'lib/public_page.php'];
+        foreach (['views', 'views/modules'] as $d) foreach (glob(self::$root . "/$d/*.php") as $f) $out[] = "$d/" . basename($f);
         foreach (['assets/js', 'assets/js/modules'] as $d) foreach (glob(self::$root . "/$d/*.js") as $f) $out[] = "$d/" . basename($f);
         return $out;
+    }
+
+    /** Archivo que sirve una ruta pública (las de CF_PAGE_URLS están en pages/). */
+    private function file(string $path): string
+    {
+        return in_array(basename($path, '.php'), CF_PAGE_URLS, true) && $path === basename($path) ? "pages/$path" : $path;
     }
 
     private function src(string $rel): string
@@ -43,8 +49,8 @@ class LinksTest extends TestCase
         if ($path === '' || str_ends_with($path, '/') && $path === '/') return '';
         if ($path[0] === '/') return ltrim($path, '/');
         $dir = dirname($fromFile);
-        // las páginas se sirven desde la raíz (index.php incluye layout/ y modules/): las rutas relativas parten de la raíz
-        return ($dir === '.' || str_starts_with($fromFile, 'layout/') || str_starts_with($fromFile, 'modules/') || str_starts_with($fromFile, 'assets/js/')) ? $path : $dir . '/' . $path;
+        // las páginas se sirven desde la raíz (index.php incluye views/; pages/ se reescribe): las rutas relativas parten de la raíz
+        return ($dir === '.' || str_starts_with($fromFile, 'views/') || str_starts_with($fromFile, 'pages/') || str_starts_with($fromFile, 'assets/js/')) ? $path : $dir . '/' . $path;
     }
 
     public function testEveryLocalLinkAndResourceExists(): void
@@ -56,7 +62,7 @@ class LinksTest extends TestCase
             foreach ($m[1] as $url) {
                 $path = $this->resolve($url, $rel);
                 if ($path === null || $path === '') continue;
-                if (!file_exists(self::$root . '/' . $path)) $broken[] = "{$rel} → {$url}";
+                if (!file_exists(self::$root . '/' . $this->file($path))) $broken[] = "{$rel} → {$url}";
             }
         }
         $this->assertSame([], array_values(array_unique($broken)), "enlaces a archivos que no existen:\n" . implode("\n", array_unique($broken)));
@@ -107,7 +113,7 @@ class LinksTest extends TestCase
     public function testInPageAnchorsHaveTheirTarget(): void
     {
         $bad = [];
-        foreach (['privacidad.php', 'terminos.php', 'layout/main_layout.php', 'index.php', 'lib/public_page.php'] as $rel) {
+        foreach (['pages/privacidad.php', 'pages/terminos.php', 'views/main_layout.php', 'index.php', 'lib/public_page.php'] as $rel) {
             $src = $this->src($rel);
             preg_match_all('~\bhref\s*=\s*"#([A-Za-z][\w-]*)"~', $src, $m);
             foreach (array_unique($m[1]) as $id) {
@@ -116,7 +122,7 @@ class LinksTest extends TestCase
         }
         $this->assertSame([], $bad, "anclas sin destino:\n" . implode("\n", $bad));
         // los enlaces a otra página con ancla (/privacidad.php#cookies) también deben existir
-        $priv = $this->src('privacidad.php');
+        $priv = $this->src('pages/privacidad.php');
         foreach (['cookies', 'derechos', 'datos'] as $id) $this->assertStringContainsString("id=\"{$id}\"", $priv);
         $this->assertStringContainsString('privacidad.php#cookies', $this->src('lib/site.php'));
     }

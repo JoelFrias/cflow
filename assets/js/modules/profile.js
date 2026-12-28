@@ -1,4 +1,4 @@
-// assets/js/modules/profile.js — extraído de modules/profile.php (sin cambios de lógica).
+// assets/js/modules/profile.js — extraído de views/modules/profile.php (sin cambios de lógica).
 const ProfileModule = (() => {
 
     const AJAX_URL       = 'ajax/profile.php';

@@ -20,7 +20,7 @@ etapa de refactorización** (ver «Fase 7» en `docs/PLAN_MEJORAS.md`). Las prue
 
 ```bash
 npm i --no-save puppeteer-core                 # una vez (o usa un NODE_PATH que ya lo tenga)
-php -S 127.0.0.1:8099                          # app local con su BD (config/database.php)
+php -S 127.0.0.1:8099 bin/router.php           # app local con su BD (config/database.php)
 export BASE=http://127.0.0.1:8099
 export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ```

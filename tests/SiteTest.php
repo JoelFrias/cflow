@@ -56,7 +56,7 @@ class SiteTest extends TestCase
     private function projectPhpFiles(): array
     {
         $out = [];
-        foreach (['', 'ajax/', 'lib/', 'layout/', 'modules/'] as $d) {
+        foreach (['', 'ajax/', 'lib/', 'views/', 'views/modules/', 'pages/', 'pages/errors/'] as $d) {
             foreach (glob(self::$root . '/' . $d . '*.php') as $f) $out[] = $d . basename($f);
         }
         return $out;
@@ -148,7 +148,7 @@ class SiteTest extends TestCase
         $this->assertStringContainsString('<meta name="twitter:card" content="summary_large_image">', $html);
         $this->assertMatchesRegularExpression('/<meta property="og:image:alt" content="[^"]{10,}">/', $html, 'la imagen para compartir lleva texto alternativo');
         $this->assertStringContainsString('<meta name="theme-color" content="#1a1a2e">', $html);
-        $this->assertStringContainsString('rel="manifest" href="/site.webmanifest" crossorigin="use-credentials"', $html, 'sin credenciales, InfinityFree devuelve su página de desafío en vez del JSON');
+        $this->assertStringContainsString('rel="manifest" href="/assets/site.webmanifest" crossorigin="use-credentials"', $html, 'sin credenciales, InfinityFree devuelve su página de desafío en vez del JSON');
         $this->assertStringContainsString('rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"', $html);
         $this->assertStringContainsString('href="/assets/img/icon.svg"', $html);
     }

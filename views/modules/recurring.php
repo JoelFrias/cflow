@@ -1,5 +1,5 @@
 <?php
-// modules/recurring.php — Transacciones recurrentes (suscripciones, salario, alquiler…).
+// views/modules/recurring.php — Transacciones recurrentes (suscripciones, salario, alquiler…).
 ?>
 
 <div class="cf-bar has-tools">

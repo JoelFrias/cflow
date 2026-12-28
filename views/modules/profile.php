@@ -1,5 +1,5 @@
 <?php
-// modules/profile.php
+// views/modules/profile.php
 $ajax_url         = 'ajax/profile.php';
 $ajax_check_url   = 'ajax/auth.php'; // reutilizamos el check de disponibilidad
 ?>

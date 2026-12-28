@@ -1,4 +1,4 @@
-<!-- modules/goals.php -->
+<!-- views/modules/goals.php -->
 
 <!-- ============================================ -->
 <!-- MÓDULO DE METAS — DISEÑO LIMPIO              -->

@@ -1,5 +1,5 @@
 /* assets/css/layout.css — estructura de la página: barra lateral, barras móviles, cajón «Más», loader, contenedor principal.
-   Antes embebido en layout/main_layout.php. Se carga justo después de cflow-ui.css (misma posición de cascada que antes). */
+   Antes embebido en views/main_layout.php. Se carga justo después de cflow-ui.css (misma posición de cascada que antes). */
 
 /* ============================================ */
 /* ESTILOS BASE                                 */

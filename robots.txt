@@ -6,13 +6,10 @@ Allow: /privacidad.php
 Allow: /terminos.php
 Allow: /assets/
 Disallow: /ajax/
-Disallow: /modules/
-Disallow: /layout/
+Disallow: /views/
+Disallow: /pages/
 Disallow: /logout.php
 Disallow: /deploy-check.php
 Disallow: /*?module=
-Disallow: /404.php
-Disallow: /403.php
-Disallow: /500.php
 
 Sitemap: https://cflow.xo.je/sitemap.xml

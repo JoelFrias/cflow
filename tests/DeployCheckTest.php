@@ -14,7 +14,8 @@ class DeployCheckTest extends TestCase
     {
         $this->dir = sys_get_temp_dir() . '/cflow_deploycheck_' . getmypid() . '_' . uniqid();
         mkdir($this->dir . '/assets/img', 0777, true);
-        copy(dirname(__DIR__) . '/deploy-check.php', $this->dir . '/deploy-check.php');
+        mkdir($this->dir . '/pages');
+        copy(dirname(__DIR__) . '/pages/deploy-check.php', $this->dir . '/pages/deploy-check.php');
     }
 
     protected function tearDown(): void
@@ -26,7 +27,7 @@ class DeployCheckTest extends TestCase
     {
         foreach ($files as $rel => $bytes) file_put_contents("{$this->dir}/$rel", str_repeat('x', $bytes));
         file_put_contents($this->dir . '/deploy-manifest.json', json_encode($manifest));
-        $out = (string) shell_exec('cd ' . escapeshellarg($this->dir) . ' && ' . escapeshellarg(PHP_BINARY) . ' deploy-check.php');
+        $out = (string) shell_exec('cd ' . escapeshellarg($this->dir) . ' && ' . escapeshellarg(PHP_BINARY) . ' pages/deploy-check.php');
         $json = json_decode(substr($out, (int) strpos($out, '{')), true);
         $this->assertIsArray($json, 'deploy-check debe responder JSON: ' . $out);
         return $json;

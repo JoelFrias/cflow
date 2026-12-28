@@ -1,6 +1,6 @@
 /* Literal JS seguro para usar dentro de onclick="...": JSON + escape de atributo HTML */
 function jsArg(s) { return CF.jsArg(s); }
-// assets/js/modules/goals.js — extraído de modules/goals.php (sin cambios de lógica).
+// assets/js/modules/goals.js — extraído de views/modules/goals.php (sin cambios de lógica).
 const GOALS_AJAX_URL = 'ajax/goals.php';
 
 // ─── Helpers ──────────────────────────────────

@@ -1,4 +1,4 @@
-// assets/js/modules/debts.js — extraído de modules/debts.php (sin cambios de lógica).
+// assets/js/modules/debts.js — extraído de views/modules/debts.php (sin cambios de lógica).
 let _historyDebtId = null;
 
 const DebtModule = (() => {

@@ -1,4 +1,4 @@
-// assets/js/modules/dashboard.js — extraído de modules/dashboard.php (sin cambios de lógica).
+// assets/js/modules/dashboard.js — extraído de views/modules/dashboard.php (sin cambios de lógica).
 // Escape HTML para todo dato de usuario que se inserta con innerHTML/plantillas
 function esc(s) { return CF.esc(s); }
 /* ── Config Chart.js ─────────────────────────────────── */

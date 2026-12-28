@@ -1,7 +1,7 @@
 <?php
 // lib/view.php — Registro ÚNICO de módulos de la aplicación y helper de assets versionados.
 //
-// Agregar un módulo = 1 entrada aquí + modules/<id>.php + assets/js/modules/<id>.js
+// Agregar un módulo = 1 entrada aquí + views/modules/<id>.php + assets/js/modules/<id>.js
 // (+ assets/css/modules/<id>.css si tiene estilos propios). El menú lateral, la barra inferior
 // móvil, el cajón «Más», la lista de módulos válidos, el título de la pestaña y las etiquetas del
 // loader de navegación salen todos de este arreglo.
@@ -15,6 +15,10 @@
 //   tool   (opcional) true = en el cajón «Más» va bajo «Herramientas» (ajustes y configuración), no bajo «Módulos»
 //   own_heading (opcional) true = el módulo pinta su propio título (cf_page_title); si no, lo pinta el layout
 //   chart  (opcional) true = el módulo dibuja gráficos y necesita Chart.js (200 KB: solo se carga ahí)
+
+// Direcciones públicas cuyo archivo está en pages/. .htaccess las reescribe (y bin/router.php en local):
+// si se añade una aquí hay que añadirla también a la RewriteRule de .htaccess (PathsTest lo comprueba).
+const CF_PAGE_URLS = ['privacidad', 'terminos', 'logout', 'deploy-check'];
 
 const CF_MODULES = [
     'dashboard'    => ['title' => 'Inicio',            'icon' => 'fa-home',             'bottom' => true,  'tab' => 'Inicio', 'chart' => true, 'own_heading' => true],
@@ -47,7 +51,7 @@ function cf_module_current(): string
 /** Ruta (relativa a la raíz del sitio) del archivo del módulo. */
 function cf_module_file(string $id): string
 {
-    return 'modules/' . $id . '.php';
+    return 'views/modules/' . $id . '.php';
 }
 
 /**

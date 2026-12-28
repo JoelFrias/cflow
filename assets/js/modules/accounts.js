@@ -1,4 +1,4 @@
-// assets/js/modules/accounts.js — extraído de modules/accounts.php (sin cambios de lógica).
+// assets/js/modules/accounts.js — extraído de views/modules/accounts.php (sin cambios de lógica).
 const ACCOUNTS_AJAX_URL = 'ajax/accounts.php';
 
 const ACC_TYPE_NAMES = { cash: 'Efectivo', bank: 'Banco', wallet: 'Wallet' };

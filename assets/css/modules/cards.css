@@ -1,4 +1,4 @@
-/* assets/css/modules/cards.css — estilos del módulo «cards» (antes embebidos en modules/cards.php).
+/* assets/css/modules/cards.css — estilos del módulo «cards» (antes embebidos en views/modules/cards.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 /* =============================================

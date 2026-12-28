@@ -1,5 +1,5 @@
 <?php
-// modules/debts.php
+// views/modules/debts.php
 $ajax_url = 'ajax/debts.php';
 ?>
 

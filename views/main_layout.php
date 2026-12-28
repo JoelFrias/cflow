@@ -1,5 +1,5 @@
 <?php
-// layout/main_layout.php - Plantilla principal del sistema
+// views/main_layout.php - Plantilla principal del sistema
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../lib/security.php';

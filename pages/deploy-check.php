@@ -6,7 +6,8 @@ header('Content-Type: application/json');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 
-$manifestFile = __DIR__ . '/deploy-manifest.json';
+$root = dirname(__DIR__);                 // el manifiesto y las rutas que lista son de la raíz
+$manifestFile = $root . '/deploy-manifest.json';
 $manifest = is_readable($manifestFile) ? json_decode((string) file_get_contents($manifestFile), true) : null;
 if (!is_array($manifest)) {
     http_response_code(503);
@@ -16,7 +17,7 @@ if (!is_array($manifest)) {
 
 $bad = [];
 foreach ($manifest as $path => $size) {
-    $full = __DIR__ . '/' . $path;
+    $full = $root . '/' . $path;
     clearstatcache(true, $full);
     $actual = is_file($full) ? filesize($full) : -1;
     // El hosting vuelve a codificar las imágenes raster (JPEG/PNG/WebP/GIF) poco después de subirlas, así que su tamaño

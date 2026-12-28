@@ -62,7 +62,7 @@ class JsModulesTest extends TestCase
     /** core.js necesita SweetAlert2 y debe estar antes que cualquier script que lo use. */
     public function testCoreIsLoadedBeforeAnyModuleScript(): void
     {
-        $layout = file_get_contents(self::$root . '/layout/main_layout.php');
+        $layout = file_get_contents(self::$root . '/views/main_layout.php');
         $pos = fn(string $needle) => strpos($layout, $needle);
         $this->assertNotFalse($pos("assets/js/core.js"));
         $this->assertLessThan($pos('assets/js/core.js'), $pos('sweetalert2'));

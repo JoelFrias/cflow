@@ -1,6 +1,6 @@
 <?php
 // terminos.php — Términos y condiciones de uso (públicos, indexables).
-require_once __DIR__ . '/lib/public_page.php';
+require_once __DIR__ . '/../lib/public_page.php';
 
 const TERMS_UPDATED = '27 de diciembre de 2026';
 

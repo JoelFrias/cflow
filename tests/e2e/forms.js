@@ -201,7 +201,7 @@ const bodyWith = (base, field, val) => {
   resetRL();
   const ctx = await browser.createBrowserContext();            // sin cookies: ninguna sesión con sello de tiempo
   const direct = await ctx.newPage();
-  await direct.goto(L.BASE + '/404.php', { waitUntil: 'domcontentloaded' });
+  await direct.goto(L.BASE + '/pages/errors/404.php', { waitUntil: 'domcontentloaded' });
   const dr = await direct.evaluate(async body => (await (await fetch('/ajax/auth.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })).json()), reg({}));
   if (dr.success !== false) results.bad.push('register por POST directo (sin pintar el formulario) → ACEPTADO');
   else results.ok++;

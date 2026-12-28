@@ -1,4 +1,4 @@
-/* assets/css/modules/debts.css — estilos del módulo «debts» (antes embebidos en modules/debts.php).
+/* assets/css/modules/debts.css — estilos del módulo «debts» (antes embebidos en views/modules/debts.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 #debts-module {

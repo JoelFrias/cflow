@@ -8,7 +8,7 @@ Options -Indexes
 
 # Directorios internos no accesibles por HTTP (ajax/ y assets/ siguen públicos).
 # «libs» ya no existe en el repositorio (ahora third_party), pero el servidor conserva la carpeta vieja: se sigue bloqueando.
-RedirectMatch 403 ^/(config|database|lib|libs|third_party|docs|bin|tests|vendor|logs|\.github)(/|$)
+RedirectMatch 403 ^/(config|database|lib|libs|third_party|views|docs|bin|tests|vendor|logs|\.github)(/|$)
 
 # Cabeceras (si mod_headers está disponible)
 <IfModule mod_headers.c>
@@ -39,12 +39,15 @@ RedirectMatch 403 ^/(config|database|lib|libs|third_party|docs|bin|tests|vendor|
     # Los navegadores y buscadores piden el favicon y el icono de iOS en la raíz
     RewriteRule ^favicon\.ico$ assets/img/favicon.ico [L]
     RewriteRule ^apple-touch-icon(-precomposed)?\.png$ assets/img/apple-touch-icon.png [L]
+
+    # Páginas sueltas: la dirección pública no cambia, el archivo está en pages/ (misma lista que CF_PAGE_URLS)
+    RewriteRule ^(privacidad|terminos|logout|deploy-check)\.php$ /pages/$1.php [L]
 </IfModule>
 
-# ── Páginas de error propias (403.php, 404.php, 500.php) ─────────────────────────────────────────────────
-ErrorDocument 403 /403.php
-ErrorDocument 404 /404.php
-ErrorDocument 500 /500.php
+# ── Páginas de error propias (pages/errors/) ─────────────────────────────────────────────────
+ErrorDocument 403 /pages/errors/403.php
+ErrorDocument 404 /pages/errors/404.php
+ErrorDocument 500 /pages/errors/500.php
 
 # ── Tipos de contenido y codificación ────────────────────────────────────────────────────────────────────
 AddDefaultCharset UTF-8

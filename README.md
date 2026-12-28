@@ -143,6 +143,7 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
    `*.md`, la documentación de FPDF y la config local). Los secretos `FTP_*` se definen en el repositorio.
    El espejo FTP **no borra** archivos: lo que se mueve o renombra deja una copia huérfana en el servidor (p. ej. la
    antigua `libs/`), inofensiva mientras `.htaccess` siga bloqueando esas carpetas; se puede borrar a mano.
+   Lo que se movió a `views/` y `pages/` sí lo borra el último paso de `deploy.yml`, por su nombre.
 5. Probar inicio de sesión, una transacción, el PDF de estado de cuenta y cada módulo.
 6. Rotar las credenciales de BD/FTP si el sitio estuvo publicado sin el `.htaccess` actual.
 
@@ -151,17 +152,20 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
 ## Estructura del proyecto
 
 ```
-cflow/
-├── index.php                 # Acceso (login/registro): solo HTML; su CSS/JS están en assets/
-├── privacidad.php, terminos.php   # Páginas legales públicas (texto base: revísalo con un abogado)
-├── 404.php, 403.php, 500.php # Páginas de error propias (no usan BD ni sesión; las 500 pueden ser por la BD)
-├── robots.txt, sitemap.xml, site.webmanifest   # Buscadores y «instalar app»; el dominio está en robots/sitemap (cámbialo si cambia)
-├── logout.php                # Cierre de sesión (requiere token CSRF)
-├── deploy-check.php          # Verifica en producción que los archivos llegaron completos
-├── .htaccess                 # Bloquea carpetas internas y archivos sensibles
+cflow/                        # La raíz es la carpeta pública del hosting: solo lo que tiene que estar ahí
+├── index.php                 # Única entrada: acceso (login/registro) o la aplicación
+├── robots.txt, sitemap.xml   # Buscadores; el dominio está escrito dentro (cámbialo si cambia)
+├── .htaccess                 # Bloquea carpetas internas, reescribe las páginas de pages/ y sirve las de error
+├── README.md, composer.*, phpunit.xml, .env.example   # Documentación y herramientas (no se publican)
+├── views/
+│   ├── main_layout.php       # Plantilla: sidebar, barra inferior y carga del módulo activo
+│   └── modules/              # Pantallas: solo HTML (un archivo por módulo)
+├── pages/                    # Páginas sueltas; sus direcciones públicas no cambian (/privacidad.php, /logout.php…)
+│   ├── privacidad.php, terminos.php   # Páginas legales (texto base: revísalo con un abogado)
+│   ├── logout.php            # Cierre de sesión (requiere token CSRF)
+│   ├── deploy-check.php      # Verifica en producción que los archivos llegaron completos
+│   └── errors/               # 403, 404 y 500 propias (no usan BD ni sesión; las 500 pueden ser por la BD)
 ├── config/database.php       # Conexión PDO y sesión (no versionado; ver database.example.php)
-├── layout/main_layout.php    # Plantilla: sidebar, barra inferior y carga del módulo activo
-├── modules/                  # Pantallas: solo HTML (un archivo por módulo)
 ├── ajax/                     # Controladores JSON delgados; todos arrancan con ajax_boot() (lib/ajax.php)
 ├── lib/                      # Lógica de negocio, sin HTML ni $_POST salvo lo indicado
 │   ├── view.php              # Registro único de módulos (CF_MODULES), asset() con ?v=mtime, módulo activo
@@ -180,21 +184,26 @@ cflow/
 │   ├── css/                  # cflow-ui.css (tokens y componentes), layout.css, auth.css, public.css, consent.css, style.css y modules/<id>.css
 │   ├── js/                   # core.js (window.CF: esc, toast, money…), layout.js, auth.js, consent.js (cookies + GA4), cf-states.js, cflow-ui.js
 │   │   └── modules/          # Un archivo por módulo
-│   └── img/                  # Iconos (SVG/PNG/ICO), og-image.jpg (1200×630) y login-bg.webp: ya comprimidos
+│   ├── img/                  # Iconos (SVG/PNG/ICO), og-image.jpg (1200×630) y login-bg.webp: ya comprimidos
+│   └── site.webmanifest      # «Instalar app»
 ├── third_party/fpdf/         # FPDF (generación de PDF); solo se publica lo que usa en ejecución
 ├── database/
 │   ├── schema.sql            # Esquema base
 │   └── migrations/           # Cambios incrementales numerados
-├── bin/                      # migrate.php, make-sql.php, reconcile.php, build-deploy.py, start.sh (CLI y herramientas)
+├── bin/                      # migrate.php, make-sql.php, reconcile.php, build-deploy.py, start.sh, router.php (CLI y herramientas)
 ├── docs/PLAN_MEJORAS.md      # Plan de mejoras por fases y su estado
 ├── docs/borrar-usuario.sql   # Borrado manual de una persona que no puede entrar (solo documentación: no se despliega)
 └── tests/                    # PHPUnit (tests/*.php), tests/js (node --test) y tests/e2e (navegador)
 ```
 
-**Agregar un módulo:** una entrada en `CF_MODULES` (`lib/view.php`) + `modules/<id>.php` + `assets/js/modules/<id>.js`
+**Agregar un módulo:** una entrada en `CF_MODULES` (`lib/view.php`) + `views/modules/<id>.php` + `assets/js/modules/<id>.js`
 (y `assets/css/modules/<id>.css` si tiene estilos propios). El menú, la barra inferior y el título salen del registro.
 
-**Rutas públicas que no se mueven:** el navegador usa URLs relativas a `index.php` (`ajax/…`, `assets/…`, `logout.php`).
+**Rutas públicas que no se mueven:** el navegador usa `ajax/…`, `assets/…` y las direcciones de `CF_PAGE_URLS`
+(`privacidad.php`, `terminos.php`, `logout.php`, `deploy-check.php`), que `.htaccess` sirve desde `pages/`. `lib/` y
+`config/` tampoco se mueven: el `config/database.php` del servidor es propio y los carga por su ruta.
+
+**En local** usa `bin/start.sh` (o `php -S localhost:8080 bin/router.php`): `php -S` no lee `.htaccess`.
 
 ---
 

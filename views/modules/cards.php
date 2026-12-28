@@ -1,5 +1,5 @@
 <?php
-// modules/cards.php - Módulo para gestión de tarjetas de crédito y débito
+// views/modules/cards.php - Módulo para gestión de tarjetas de crédito y débito
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (!isset($_SESSION['user_id'])) {

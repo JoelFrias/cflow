@@ -1,5 +1,5 @@
 <?php
-// modules/accounts.php
+// views/modules/accounts.php
 
 $stmt = $pdo->query("SELECT * FROM currencies ORDER BY code");
 $currencies = $stmt->fetchAll();

@@ -1,4 +1,4 @@
-// assets/js/modules/budgets.js — extraído de modules/budgets.php (sin cambios de lógica).
+// assets/js/modules/budgets.js — extraído de views/modules/budgets.php (sin cambios de lógica).
 (function () {
   const API = 'ajax/budgets.php';
   const esc = s => CF.esc(s);

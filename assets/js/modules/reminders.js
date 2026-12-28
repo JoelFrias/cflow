@@ -1,4 +1,4 @@
-// assets/js/modules/reminders.js — extraído de modules/reminders.php (sin cambios de lógica).
+// assets/js/modules/reminders.js — extraído de views/modules/reminders.php (sin cambios de lógica).
 const AJAX_URL = 'ajax/reminders.php';
 
 /* ============================================

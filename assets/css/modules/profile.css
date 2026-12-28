@@ -1,4 +1,4 @@
-/* assets/css/modules/profile.css — estilos del módulo «profile» (antes embebidos en modules/profile.php).
+/* assets/css/modules/profile.css — estilos del módulo «profile» (antes embebidos en views/modules/profile.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 #profile-module .card { background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 10px; }

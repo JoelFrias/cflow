@@ -1,5 +1,5 @@
 // assets/js/layout.js — comportamiento del layout: cajón «Más» (móvil) y loader de navegación.
-// Antes embebido en layout/main_layout.php. Los datos del servidor llegan en window.CFLOW (ver el layout).
+// Antes embebido en views/main_layout.php. Los datos del servidor llegan en window.CFLOW (ver el layout).
 
 // ════════════════════════════════════════════
 //  DRAWER — MENÚ SECUNDARIO MÓVIL

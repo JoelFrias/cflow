@@ -17,7 +17,7 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const MODULES = fs.readdirSync(path.join(__dirname, '../../modules')).filter(f => f.endsWith('.php')).map(f => f.slice(0, -4)).sort()
   .filter(m => !ONLY.length || ONLY.includes(m));
-const PUBLIC = (process.env.PUBLIC || 'index.php,privacidad.php,terminos.php,404.php,403.php,500.php').split(',').filter(Boolean);
+const PUBLIC = (process.env.PUBLIC || 'index.php,privacidad.php,terminos.php,pages/errors/404.php,pages/errors/403.php,pages/errors/500.php').split(',').filter(Boolean);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
 const SIZES = { m: [390, 844, true], d: [1280, 900, false] };
 const SIZE_KEYS = (process.env.SIZES || 'm,d').split(',');

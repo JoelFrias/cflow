@@ -1,4 +1,4 @@
-<!-- modules/categories.php -->
+<!-- views/modules/categories.php -->
 
 
 <div class="cf-bar">

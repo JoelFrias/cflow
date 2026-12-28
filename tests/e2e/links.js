@@ -14,7 +14,7 @@
 const L = require('./lib');
 const { seed } = require('./seed');
 
-const PUBLIC = ['index.php', 'privacidad.php', 'terminos.php', '404.php', '403.php', '500.php'];
+const PUBLIC = ['index.php', 'privacidad.php', 'terminos.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'];
 const MODULES = ['dashboard', 'transactions', 'accounts', 'cards', 'categories', 'budgets', 'goals', 'debts', 'reminders', 'recurring', 'profile', 'adjustments'];
 const broken = [];
 const jsErrors = new Set();
@@ -96,7 +96,7 @@ async function audit(page, label, expectStatus = 200) {
   watch(anon);
   for (const p of PUBLIC) {
     where = p;
-    const want = { '404.php': 404, '403.php': 403, '500.php': 500 }[p] || 200;
+    const want = { 'pages/errors/404.php': 404, 'pages/errors/403.php': 403, 'pages/errors/500.php': 500 }[p] || 200;
     const resp = await anon.goto(`${L.BASE}/${p}`, { waitUntil: 'networkidle2' });
     if (resp.status() !== want) broken.push(`${p}: HTTP ${resp.status()} (esperado ${want})`);
     await audit(anon, p);
@@ -115,7 +115,7 @@ async function audit(page, label, expectStatus = 200) {
     const st = await status(anon, L.BASE + path);
     if (st !== 200) broken.push(`sitemap.xml: ${loc} → ${path} responde HTTP ${st}`);
   }
-  const man = await text('/site.webmanifest');
+  const man = await text('/assets/site.webmanifest');
   if (man.s !== 200 || !/manifest|json/.test(man.ct)) broken.push(`site.webmanifest: HTTP ${man.s} (${man.ct})`);
   else for (const ic of JSON.parse(man.t).icons || []) { const st = await status(anon, L.BASE + ic.src); if (st !== 200) broken.push(`site.webmanifest: icono ${ic.src} → HTTP ${st}`); }
   for (const f of ['/favicon.ico', '/apple-touch-icon.png', '/assets/img/og-image.jpg', '/assets/img/icon.svg']) {
@@ -132,7 +132,7 @@ async function audit(page, label, expectStatus = 200) {
       const c = await code(u); if (c !== 404) broken.push(`${u}: HTTP ${c} (esperado 404)`);
     }
     if (!/No encontramos esa página/.test(await (async () => { await code('/esta/ruta/no/existe'); return html(); })())) broken.push('/esta/ruta/no/existe: no muestra la página 404 de CFlow (¿el hosting la reemplaza?)');
-    for (const priv of ['/lib/session.php', '/config/database.php', '/.env', '/tests/AntispamTest.php', '/docs/PLAN_MEJORAS.md', '/vendor/autoload.php', '/third_party/fpdf/fpdf.php', '/bin/make-sql.php']) {
+    for (const priv of ['/lib/session.php', '/views/main_layout.php', '/config/database.php', '/.env', '/tests/AntispamTest.php', '/docs/PLAN_MEJORAS.md', '/vendor/autoload.php', '/third_party/fpdf/fpdf.php', '/bin/make-sql.php']) {
       const c = await code(priv);
       const t = await html();
       if (c !== 403 && c !== 404) broken.push(`${priv}: HTTP ${c} (debe ser 403/404, nunca el contenido)`);

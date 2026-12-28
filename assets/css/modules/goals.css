@@ -1,4 +1,4 @@
-/* assets/css/modules/goals.css — estilos del módulo «goals» (antes embebidos en modules/goals.php).
+/* assets/css/modules/goals.css — estilos del módulo «goals» (antes embebidos en views/modules/goals.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 #goals-module {

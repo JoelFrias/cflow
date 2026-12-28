@@ -17,9 +17,9 @@ class SecretsTest extends TestCase
     /** @return string[] todo lo que el servidor entrega al navegador tal cual o como plantilla (relativo a la raíz) */
     private function browserFacingFiles(): array
     {
-        $out = ['index.php', 'logout.php', '404.php', '403.php', '500.php', 'privacidad.php', 'terminos.php',
-                'robots.txt', 'sitemap.xml', 'site.webmanifest', 'lib/site.php', 'lib/public_page.php'];
-        foreach (['layout/*.php', 'modules/*.php', 'assets/js/*.js', 'assets/js/modules/*.js', 'assets/css/*.css', 'assets/css/modules/*.css'] as $glob) {
+        $out = ['index.php', 'pages/logout.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'pages/privacidad.php', 'pages/terminos.php',
+                'robots.txt', 'sitemap.xml', 'assets/site.webmanifest', 'lib/site.php', 'lib/public_page.php'];
+        foreach (['views/*.php', 'views/modules/*.php', 'assets/js/*.js', 'assets/js/modules/*.js', 'assets/css/*.css', 'assets/css/modules/*.css'] as $glob) {
             foreach (glob(self::$root . '/' . $glob) as $f) $out[] = substr($f, strlen(self::$root) + 1);
         }
         return $out;
@@ -66,7 +66,7 @@ class SecretsTest extends TestCase
 
     public function testOnlyTheCsrfTokenAndPublicConfigAreExposedToTheBrowser(): void
     {
-        $layout = (string) file_get_contents(self::$root . '/layout/main_layout.php');
+        $layout = (string) file_get_contents(self::$root . '/views/main_layout.php');
         // lo único que se serializa hacia JS es CFLOW (módulo, lista de módulos, etiquetas): sin datos de sesión ni de BD
         $this->assertSame(1, preg_match('/window\.CFLOW\s*=\s*<\?=\s*cf_json\(\[(.*?)\]\)\s*\?>/s', $layout, $m));
         preg_match_all('~\'(\w+)\'\s*=>~', $m[1], $keys);

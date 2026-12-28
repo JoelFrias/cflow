@@ -1,5 +1,5 @@
 <?php
-// modules/dashboard.php
+// views/modules/dashboard.php
 // Solo frontend — datos via AJAX desde ajax/dashboard.php (lógica en assets/js/modules/dashboard.js)
 ?>
 

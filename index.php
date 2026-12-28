@@ -15,7 +15,7 @@ require_once __DIR__ . '/lib/site.php';       // SEO, iconos, aviso de cookies y
 require_once __DIR__ . '/lib/antispam.php';   // marca de tiempo del formulario de registro
 
 if (isLoggedIn()) {
-    include 'layout/main_layout.php';
+    include 'views/main_layout.php';
     exit();
 }
 antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de envío, lib/antispam.php)

@@ -1,5 +1,5 @@
 <?php
-// modules/budgets.php — Presupuestos mensuales por categoría de gasto.
+// views/modules/budgets.php — Presupuestos mensuales por categoría de gasto.
 ?>
 
 <div class="cf-bar has-tools">

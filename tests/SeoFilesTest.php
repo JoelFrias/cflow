@@ -11,7 +11,7 @@ class SeoFilesTest extends TestCase
 {
     private static string $root;
     /** Páginas que se renderizan de verdad (php CLI) para comprobar su HTML. */
-    private const PAGES = ['privacidad.php', 'terminos.php', '404.php', '403.php', '500.php'];
+    private const PAGES = ['pages/privacidad.php', 'pages/terminos.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'];
 
     public static function setUpBeforeClass(): void
     {
@@ -37,7 +37,7 @@ class SeoFilesTest extends TestCase
         $t = file_get_contents($this->path('robots.txt'));
         $this->assertStringContainsString('User-agent: *', $t);
         $this->assertStringContainsString('Sitemap: ' . SITE_DEFAULT_URL . '/sitemap.xml', $t);
-        foreach (['/ajax/', '/modules/', '/layout/', '/logout.php', '/deploy-check.php', '/*?module='] as $private) {
+        foreach (['/ajax/', '/views/', '/pages/', '/logout.php', '/deploy-check.php', '/*?module='] as $private) {
             $this->assertStringContainsString("Disallow: $private", $t, "robots.txt debe bloquear $private");
         }
         foreach (['/privacidad.php', '/terminos.php', '/assets/'] as $open) {
@@ -61,7 +61,7 @@ class SeoFilesTest extends TestCase
         $expected = array_keys(SITE_PUBLIC_PAGES);
         sort($locs); sort($expected);
         $this->assertSame($expected, $locs, 'sitemap.xml y SITE_PUBLIC_PAGES deben coincidir');
-        foreach ($locs as $rel) $this->assertFileExists($this->path($rel === '' ? 'index.php' : $rel), "el sitemap lista «{$rel}» pero no existe");
+        foreach ($locs as $rel) $this->assertFileExists($this->path($rel === '' ? 'index.php' : "pages/$rel"), "el sitemap lista «{$rel}» pero no existe");
     }
 
     public function testPublicPagesAreNotBlockedInRobots(): void
@@ -77,7 +77,7 @@ class SeoFilesTest extends TestCase
 
     public function testManifestIconsExistAndHaveTheDeclaredSize(): void
     {
-        $m = json_decode((string) file_get_contents($this->path('site.webmanifest')), true);
+        $m = json_decode((string) file_get_contents($this->path('assets/site.webmanifest')), true);
         $this->assertIsArray($m, 'site.webmanifest debe ser JSON válido');
         foreach (['name', 'short_name', 'start_url', 'display', 'theme_color', 'background_color', 'icons'] as $k) $this->assertArrayHasKey($k, $m);
         $this->assertSame('/', $m['start_url']);
@@ -169,31 +169,31 @@ class SeoFilesTest extends TestCase
 
     public function testLegalPagesAreIndexableWithCanonicalAndSocialTags(): void
     {
-        foreach (['privacidad.php', 'terminos.php'] as $page) {
+        foreach (['pages/privacidad.php', 'pages/terminos.php'] as $page) {
             $h = $this->render($page);
             $this->assertStringContainsString('<meta name="robots" content="index,follow">', $h, $page);
-            $this->assertStringContainsString('<link rel="canonical" href="' . site_base_url() . '/' . $page . '">', $h, $page);
+            $this->assertStringContainsString('<link rel="canonical" href="' . site_base_url() . '/' . basename($page) . '">', $h, $page);
             foreach (['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'] as $tag) $this->assertStringContainsString($tag, $h, "$page sin $tag");
         }
     }
 
     public function testErrorPagesAreNotIndexableAndHaveNoCanonical(): void
     {
-        foreach (['404.php', '403.php', '500.php'] as $page) {
+        foreach (['pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'] as $page) {
             $h = $this->render($page);
             $this->assertStringContainsString('<meta name="robots" content="noindex,nofollow">', $h, $page);
             $this->assertStringNotContainsString('rel="canonical"', $h, $page);
             $this->assertStringNotContainsString('og:title', $h, $page);
             $this->assertStringContainsString('href="/"', $h, "$page: debe ofrecer volver al inicio");
         }
-        $this->assertStringContainsString('No encontramos esa página', $this->render('404.php'));
-        $this->assertStringContainsString('Acceso denegado', $this->render('403.php'));
-        $this->assertStringContainsString('Algo salió mal', $this->render('500.php'));
+        $this->assertStringContainsString('No encontramos esa página', $this->render('pages/errors/404.php'));
+        $this->assertStringContainsString('Acceso denegado', $this->render('pages/errors/403.php'));
+        $this->assertStringContainsString('Algo salió mal', $this->render('pages/errors/500.php'));
     }
 
     public function testErrorPagesUseRootRelativeAssetsSoTheyWorkUnderAnyUrl(): void
     {
-        foreach (['404.php', '403.php', '500.php'] as $page) {
+        foreach (['pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'] as $page) {
             $h = $this->render($page);
             preg_match_all('~(?:href|src)="([^"\#]+)"~', $h, $m);
             foreach ($m[1] as $url) {
@@ -205,7 +205,7 @@ class SeoFilesTest extends TestCase
 
     public function testErrorPagesDoNotNeedTheDatabase(): void
     {
-        foreach (['404.php', '403.php', '500.php', 'lib/public_page.php', 'lib/site.php'] as $f) {
+        foreach (['pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'lib/public_page.php', 'lib/site.php'] as $f) {
             $src = (string) file_get_contents($this->path($f));
             $this->assertDoesNotMatchRegularExpression('~require(_once)?\s+[^;]*(database|session)\.php|new\s+PDO|session_start\s*\(~', $src, "{$f} no debe depender de la base de datos ni de la sesión (la 500 puede ser justo por la base de datos)");
         }
@@ -213,7 +213,7 @@ class SeoFilesTest extends TestCase
 
     public function testPrivacyPolicyMentionsWhatTheAppReallyDoes(): void
     {
-        $h = $this->render('privacidad.php');
+        $h = $this->render('pages/privacidad.php');
         foreach (['PHPSESSID', 'cf-theme', 'cf-consent', '172-13', 'InfinityFree', 'jsDelivr', 'No vendemos tus datos', 'contraseña se guarda cifrada', 'acceso', 'supresión'] as $needle) {
             $this->assertStringContainsString($needle, $h, "la política de privacidad debe mencionar «{$needle}»");
         }
@@ -222,7 +222,7 @@ class SeoFilesTest extends TestCase
         $this->assertStringContainsString('Eliminar mi cuenta de CFlow', $h, 'la política debe decir dónde está el botón de eliminar la cuenta');
         $this->assertStringContainsString('de forma definitiva', $h);
         $this->assertStringContainsString('copias de seguridad', $h, 'hay que ser honesto: el proveedor de alojamiento puede conservar copias');
-        $terms = $this->render('terminos.php');
+        $terms = $this->render('pages/terminos.php');
         $this->assertStringContainsString('Eliminar mi cuenta de CFlow', $terms, 'los términos deben apuntar al botón de eliminar la cuenta');
         $this->assertStringNotContainsString('pedir la eliminación', $terms, 'el método antiguo (pedirlo por correo) ya no es el principal');
         $this->assertStringNotContainsString('unsplash', strtolower($h));
@@ -231,8 +231,8 @@ class SeoFilesTest extends TestCase
     public function testNoImageWithoutAlt(): void
     {
         $missing = [];
-        $files = array_merge(['index.php', 'logout.php'], array_map(fn($f) => 'layout/' . basename($f), glob($this->path('layout/*.php'))),
-            array_map(fn($f) => 'modules/' . basename($f), glob($this->path('modules/*.php'))),
+        $files = array_merge(['index.php', 'pages/logout.php'], array_map(fn($f) => 'views/' . basename($f), glob($this->path('views/*.php'))),
+            array_map(fn($f) => 'views/modules/' . basename($f), glob($this->path('views/modules/*.php'))),
             array_map(fn($f) => 'assets/js/modules/' . basename($f), glob($this->path('assets/js/modules/*.js'))),
             ['assets/js/auth.js', 'assets/js/layout.js', 'assets/js/core.js', 'assets/js/cflow-ui.js', 'lib/public_page.php', 'lib/site.php'] + self::PAGES);
         foreach (array_merge($files, self::PAGES) as $rel) {
@@ -276,7 +276,7 @@ class SeoFilesTest extends TestCase
     public function testHtaccessStillBlocksInternalFoldersAndSecrets(): void
     {
         $h = (string) file_get_contents($this->path('.htaccess'));
-        foreach (['config', 'lib', 'third_party', 'docs', 'bin', 'tests', 'vendor'] as $dir) {
+        foreach (['config', 'lib', 'third_party', 'views', 'docs', 'bin', 'tests', 'vendor'] as $dir) {
             $this->assertMatchesRegularExpression('#^RedirectMatch 403 \^/\([^)]*\b' . $dir . '\b#m', $h, $dir);
         }
         $this->assertStringContainsString('\.env', $h);

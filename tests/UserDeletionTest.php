@@ -359,14 +359,14 @@ class UserDeletionTest extends DbTestCase
         $this->assertMatchesRegularExpression("/user_delete\\(\\\$pdo, \\\$user_id, .*current_password.*confirm_text/s", $src);
         $this->assertLessThan(strpos($src, "json_ok('Tu cuenta y todos tus datos"), strpos($src, 'session_end();'), 'la sesión se cierra antes de responder');
         $this->assertStringContainsString("function session_end()", (string) file_get_contents(dirname(__DIR__) . '/lib/session.php'));
-        $this->assertStringContainsString('session_end();', (string) file_get_contents(dirname(__DIR__) . '/logout.php'));
+        $this->assertStringContainsString('session_end();', (string) file_get_contents(dirname(__DIR__) . '/pages/logout.php'));
     }
 
     public function testNoOtherCodeDeletesUsersRows(): void
     {
         // un único camino para borrar personas: así las pruebas de arriba cubren todo
         $hits = [];
-        foreach (array_merge(glob(dirname(__DIR__) . '/ajax/*.php'), glob(dirname(__DIR__) . '/lib/*.php'), glob(dirname(__DIR__) . '/modules/*.php'), [dirname(__DIR__) . '/index.php']) as $f) {
+        foreach (array_merge(glob(dirname(__DIR__) . '/ajax/*.php'), glob(dirname(__DIR__) . '/lib/*.php'), glob(dirname(__DIR__) . '/views/modules/*.php'), [dirname(__DIR__) . '/index.php']) as $f) {
             if (preg_match('/DELETE\s+(u\s+)?FROM\s+users\b/i', (string) file_get_contents($f)) && basename($f) !== 'user_deletion.php') $hits[] = basename($f);
         }
         $this->assertSame([], $hits, 'solo lib/user_deletion.php puede borrar usuarios');

@@ -1,4 +1,4 @@
-/* assets/css/modules/categories.css — estilos del módulo «categories» (antes embebidos en modules/categories.php).
+/* assets/css/modules/categories.css — estilos del módulo «categories» (antes embebidos en views/modules/categories.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 /* =============================================

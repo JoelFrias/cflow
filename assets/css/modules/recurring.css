@@ -1,4 +1,4 @@
-/* assets/css/modules/recurring.css — estilos del módulo «recurring» (antes embebidos en modules/recurring.php).
+/* assets/css/modules/recurring.css — estilos del módulo «recurring» (antes embebidos en views/modules/recurring.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 .rc-list { display:grid; gap:12px; }

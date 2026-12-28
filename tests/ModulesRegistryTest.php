@@ -10,7 +10,7 @@ class ModulesRegistryTest extends TestCase
 
     private function moduleFiles(): array
     {
-        $ids = array_map(fn($f) => basename($f, '.php'), glob(self::$root . '/modules/*.php'));
+        $ids = array_map(fn($f) => basename($f, '.php'), glob(self::$root . '/views/modules/*.php'));
         sort($ids);
         return $ids;
     }
@@ -18,7 +18,7 @@ class ModulesRegistryTest extends TestCase
     public function testEveryRegisteredModuleHasItsPhpAndJsFiles(): void
     {
         foreach (array_keys(CF_MODULES) as $id) {
-            $this->assertFileExists(self::$root . '/' . cf_module_file($id), "falta modules/$id.php");
+            $this->assertFileExists(self::$root . '/' . cf_module_file($id), "falta views/modules/$id.php");
             $this->assertFileExists(self::$root . "/assets/js/modules/$id.js", "falta el JS del módulo $id");
             $this->assertStringContainsString("asset('assets/js/modules/$id.js')", file_get_contents(self::$root . '/' . cf_module_file($id)), "modules/$id.php no carga su JS con asset()");
         }
@@ -27,7 +27,7 @@ class ModulesRegistryTest extends TestCase
     public function testRegistryMatchesTheModulesFolderAndTheSmokeTest(): void
     {
         $ids = array_keys(CF_MODULES); sort($ids);
-        $this->assertSame($this->moduleFiles(), $ids, 'cada modules/*.php debe estar en CF_MODULES y al revés');
+        $this->assertSame($this->moduleFiles(), $ids, 'cada views/modules/*.php debe estar en CF_MODULES y al revés');
 
         $this->assertSame(1, preg_match('/const MODULES = \[([^\]]+)\]/', file_get_contents(self::$root . '/tests/e2e/smoke.js'), $m));
         preg_match_all("/'([a-z_]+)'/", $m[1], $smoke);
@@ -94,10 +94,10 @@ class ModulesRegistryTest extends TestCase
     /** E2: ninguna plantilla lleva <style> embebido; todo el CSS vive en assets/css/. */
     public function testNoInlineStylesInTemplates(): void
     {
-        $files = array_merge(glob(self::$root . '/modules/*.php'), [self::$root . '/layout/main_layout.php', self::$root . '/index.php']);
+        $files = array_merge(glob(self::$root . '/views/modules/*.php'), [self::$root . '/views/main_layout.php', self::$root . '/index.php']);
         $this->assertGreaterThan(12, count($files));
         foreach ($files as $f) $this->assertStringNotContainsString('<style', file_get_contents($f), basename($f) . ' tiene <style> embebido');
-        $this->assertLessThan(450, count(file(self::$root . '/layout/main_layout.php')), 'layout/main_layout.php debe seguir siendo corto');
+        $this->assertLessThan(450, count(file(self::$root . '/views/main_layout.php')), 'views/main_layout.php debe seguir siendo corto');
     }
 
     /** El CSS de un módulo solo se carga en ese módulo (clases repetidas entre módulos chocarían). */
@@ -110,7 +110,7 @@ class ModulesRegistryTest extends TestCase
         }
         $this->assertNull(cf_module_css('no_existe'));
 
-        $layout = file_get_contents(self::$root . '/layout/main_layout.php');
+        $layout = file_get_contents(self::$root . '/views/main_layout.php');
         $this->assertStringContainsString('cf_module_css($current_module)', $layout);
         $this->assertDoesNotMatchRegularExpression('#glob\\(|assets/css/modules/\\*#', $layout, 'nunca cargar todos los CSS de módulos a la vez');
     }
@@ -118,7 +118,7 @@ class ModulesRegistryTest extends TestCase
     /** Los datos que el layout pasa a assets/js/layout.js deben ser los que ese archivo lee. */
     public function testLayoutJsOnlyReadsKeysTheLayoutProvides(): void
     {
-        $layout = file_get_contents(self::$root . '/layout/main_layout.php');
+        $layout = file_get_contents(self::$root . '/views/main_layout.php');
         $this->assertSame(1, preg_match("/window\\.CFLOW = <\\?= cf_json\\(\\[(.*?)\\]\\) \\?>/s", $layout, $m), 'window.CFLOW no se encontró en el layout');
         preg_match_all("/'(\\w+)'\\s*=>/", $m[1], $provided);
         preg_match_all('/window\\.CFLOW\\.(\\w+)/', file_get_contents(self::$root . '/assets/js/layout.js'), $read);

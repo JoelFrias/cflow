@@ -1,4 +1,4 @@
-/* assets/css/modules/accounts.css — estilos del módulo «accounts» (antes embebidos en modules/accounts.php).
+/* assets/css/modules/accounts.css — estilos del módulo «accounts» (antes embebidos en views/modules/accounts.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 #accounts-module {

@@ -12,9 +12,10 @@ use PHPUnit\Framework\TestCase;
  */
 class PathsTest extends TestCase
 {
-    private const ROOT_FILES = ['index.php', 'logout.php', 'deploy-check.php', 'privacidad.php', 'terminos.php', '404.php', '403.php', '500.php'];
+    private const ROOT_FILES = ['index.php', 'bin/router.php', 'pages/logout.php', 'pages/deploy-check.php', 'pages/privacidad.php', 'pages/terminos.php',
+                                'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'];
     /** Archivos estáticos de la raíz que el sitio necesita (buscadores, navegadores, iconos de iOS). */
-    private const ROOT_STATIC = ['robots.txt', 'sitemap.xml', 'site.webmanifest'];
+    private const ROOT_STATIC = ['robots.txt', 'sitemap.xml', 'assets/site.webmanifest'];
     /** Se sube a mano al hosting (no versionado); en CI solo existe el ejemplo. */
     private const MANUAL = ['config/database.php'];
 
@@ -29,7 +30,7 @@ class PathsTest extends TestCase
     private function phpFiles(): array
     {
         $out = self::ROOT_FILES;
-        foreach (['ajax', 'lib', 'layout', 'modules', 'config'] as $d) {
+        foreach (['ajax', 'lib', 'views', 'views/modules', 'config'] as $d) {
             foreach (glob(self::$root . "/$d/*.php") as $f) $out[] = "$d/" . basename($f);
         }
         return array_values(array_unique($out));
@@ -84,7 +85,7 @@ class PathsTest extends TestCase
             // require_once '../lib/x.php' → los endpoints se ejecutan con su carpeta como directorio de trabajo
             preg_match_all("/\b(?:require|include)(?:_once)?\s*\(?\s*['\"]([^'\"\$]+\.php)['\"]/", $src, $m);
             foreach ($m[1] as $p) {
-                $base = in_array($dir, ['ajax', ''], true) ? $dir : '';        // layout/ y modules/ se incluyen desde la raíz
+                $base = in_array($dir, ['ajax', ''], true) ? $dir : '';        // views/ se incluye desde la raíz
                 $found[] = ['file' => $file, 'target' => $this->normalize($base . '/' . $p)];
             }
         }
@@ -133,17 +134,31 @@ class PathsTest extends TestCase
         $this->assertSame(1, preg_match('/RedirectMatch\s+403\s+\^\/\(([^)]+)\)/', $ht, $m), 'no se encontró el RedirectMatch de carpetas internas');
         $blocked = explode('|', $m[1]);
         // «libs» ya no existe en el repositorio, pero el servidor conserva la carpeta vieja: sigue bloqueada
-        foreach (['config', 'database', 'lib', 'libs', 'third_party', 'docs', 'bin', 'tests', 'vendor'] as $dir) {
+        foreach (['config', 'database', 'lib', 'libs', 'third_party', 'views', 'docs', 'bin', 'tests', 'vendor'] as $dir) {
             $this->assertContains($dir, $blocked, ".htaccess no bloquea /$dir/");
         }
         // toda carpeta de primer nivel con código PHP que no sea pública por diseño debe estar bloqueada
-        $public = ['ajax', 'assets', 'layout', 'modules'];
+        $public = ['ajax', 'assets', 'pages'];
         foreach (glob(self::$root . '/*', GLOB_ONLYDIR) as $d) {
             $name = basename($d);
             if (in_array($name, $public, true) || in_array($name, $blocked, true)) continue;
             $hasPhp = glob("$d/*.php") || glob("$d/*/*.php");
             $this->assertFalse((bool) $hasPhp, "/$name/ tiene PHP y no está en el RedirectMatch de .htaccess");
         }
+    }
+
+    /** La raíz es la carpeta pública: ahí solo va index.php; lo demás vive en su carpeta. */
+    public function testRootOnlyHoldsTheEntryPoint(): void
+    {
+        $this->assertSame(['index.php'], array_map('basename', glob(self::$root . '/*.php')));
+        foreach (['layout', 'modules'] as $old) $this->assertDirectoryDoesNotExist(self::$root . "/$old", "$old/ está ahora en views/");
+    }
+
+    public function testEveryPublicPageUrlHasItsFileAndRewrite(): void
+    {
+        $this->assertSame(1, preg_match('/^\s*RewriteRule \^\(([a-z|-]+)\)\\\.php\$ \/pages\/\$1\.php \[L\]/m', $this->read('.htaccess'), $m), 'falta la reescritura hacia pages/');
+        $this->assertSame(CF_PAGE_URLS, explode('|', $m[1]), '.htaccess y CF_PAGE_URLS deben listar lo mismo');
+        foreach (CF_PAGE_URLS as $page) $this->assertFileExists(self::$root . "/pages/$page.php");
     }
 
     /** Tras mover libs/ → third_party/, docs/ y bin/start.sh no puede quedar ninguna referencia a las rutas antiguas. */
@@ -188,11 +203,11 @@ class PathsTest extends TestCase
             foreach (glob(self::$root . '/assets/{css,js,js/modules,img}/*', GLOB_BRACE) as $f) {
                 if (is_file($f)) $needed[substr($f, strlen(self::$root) + 1)] = 'asset';
             }
-            foreach (array_merge(['.htaccess', 'deploy-check.php'], self::ROOT_STATIC) as $f) $needed[$f] = 'archivo de raíz';
+            foreach (array_merge(['.htaccess'], self::ROOT_STATIC) as $f) $needed[$f] = 'archivo de raíz';
 
             $unpublished = [];
             foreach ($needed as $path => $why) {
-                if (in_array($path, self::MANUAL, true)) continue;            // se sube a mano
+                if (in_array($path, self::MANUAL, true) || $path === 'bin/router.php') continue;   // router: solo local            // se sube a mano
                 if (!file_exists("$dest/$path")) $unpublished[] = "$path ($why)";
             }
             $this->assertSame([], $unpublished, "se usan pero NO se publican:\n" . implode("\n", $unpublished));

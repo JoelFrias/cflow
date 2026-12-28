@@ -1,7 +1,7 @@
 <?php
 // privacidad.php — Política de privacidad (pública, indexable). Texto escrito sobre lo que CFlow hace de verdad:
 // si cambia el tratamiento de datos (nuevo proveedor, nueva cookie…), actualiza este archivo y la fecha.
-require_once __DIR__ . '/lib/public_page.php';
+require_once __DIR__ . '/../lib/public_page.php';
 
 const PRIVACY_UPDATED = '27 de diciembre de 2026';
 $ga = site_analytics_id() !== '';

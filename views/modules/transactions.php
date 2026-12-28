@@ -1,5 +1,5 @@
 <?php
-// modules/transactions.php
+// views/modules/transactions.php
 
 $ajax_url          = 'ajax/transactions.php';
 $ajax_category_url = 'ajax/create_category.php';

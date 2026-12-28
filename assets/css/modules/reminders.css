@@ -1,4 +1,4 @@
-/* assets/css/modules/reminders.css — estilos del módulo «reminders» (antes embebidos en modules/reminders.php).
+/* assets/css/modules/reminders.css — estilos del módulo «reminders» (antes embebidos en views/modules/reminders.php).
    Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
 
 /* =============================================
