@@ -9,8 +9,6 @@
 // Compara siempre capturas tomadas el MISMO DÍA (el servidor calcula "este mes" con su fecha real).
 const fs = require('fs');
 const path = require('path');
-const L = require('./lib');
-const { seed } = require('./seed');
 
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);        // ONLY=dashboard,cards para repetir solo algunos
 const MODULES = fs.readdirSync(path.join(__dirname, '../../modules')).filter(f => f.endsWith('.php')).map(f => f.slice(0, -4)).sort()
@@ -46,6 +44,8 @@ async function compare(a, b) {
 (async () => {
   const args = process.argv.slice(2);
   if (args[0] === '--compare') return compare(args[1], args[2]);
+  const L = require('./lib');                 // solo el modo de captura necesita puppeteer
+  const { seed } = require('./seed');
   const dir = args[0];
   if (!dir) { console.error('Uso: node tests/e2e/shots.js <carpeta>  |  --compare <A> <B>'); process.exit(2); }
   fs.mkdirSync(dir, { recursive: true });
