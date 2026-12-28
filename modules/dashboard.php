@@ -6,21 +6,11 @@
 
 <div id="db">
 
-  <!-- ── Aviso de recordatorios pendientes ── -->
-  <div id="reminder-notif">
-    <i class="fas fa-bell notif-icon"></i>
-    <span class="notif-text">
-      Tienes <strong id="notif-count">0</strong> recordatorio(s) pendiente(s).
-      <a href="?module=reminders">Ver recordatorios →</a>
-    </span>
-    <button class="notif-close" onclick="dismissReminderNotif()" title="Cerrar"><i class="fas fa-times"></i></button>
-  </div>
-
   <!-- ── Encabezado + período ── -->
   <div class="db-head">
     <div>
       <div class="db-greeting" id="db-greeting">Buenos días</div>
-      <div class="db-title">Resumen financiero</div>
+      <?= cf_page_title('dashboard', 'Resumen financiero') ?>
     </div>
     <div class="period-row">
       <select class="period-sel" id="period-select" aria-label="Período">
@@ -39,6 +29,19 @@
       <span class="range-tag" id="range-label"></span>
     </div>
   </div>
+
+  <!-- ── Avisos (debajo del título) ── -->
+  <div id="reminder-notif">
+    <i class="fas fa-bell notif-icon"></i>
+    <span class="notif-text">
+      Tienes <strong id="notif-count">0</strong> recordatorio(s) pendiente(s).
+      <a href="?module=reminders">Ver recordatorios →</a>
+    </span>
+    <button class="notif-close" onclick="dismissReminderNotif()" title="Cerrar"><i class="fas fa-times"></i></button>
+  </div>
+
+  <div id="db-onboard"></div>
+  <div id="db-budget-alert"></div>
 
   <!-- ── Resumen: balance + indicadores del período ── -->
   <div class="card db-summary">
@@ -184,7 +187,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content" style="border:none;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.12)">
       <div class="modal-header" style="padding:18px 24px 12px;border-bottom:1px solid var(--cf-surface-3)">
-        <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Transacción</h5>
+        <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Nueva Transacción</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body" style="padding:20px 24px">

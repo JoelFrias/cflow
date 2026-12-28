@@ -30,7 +30,7 @@ test('expone un único global: window.CF (congelado)', () => {
   const { win } = load();
   assert.deepEqual(Object.keys(win), ['CF']);
   assert.ok(Object.isFrozen(win.CF));
-  assert.deepEqual(Object.keys(win.CF).sort(), ['error', 'esc', 'fmt', 'jsArg', 'money', 'success', 'toast']);
+  assert.deepEqual(Object.keys(win.CF).sort(), ['error', 'esc', 'fmt', 'isoDate', 'jsArg', 'money', 'success', 'toast', 'today']);
 });
 
 test('esc: idéntico a la versión de 5 caracteres que tenían los módulos (5 000 entradas)', () => {
@@ -104,4 +104,19 @@ test('toast/error/success: opciones, tiempos y registro en consola', () => {
   // opciones libres (botón Deshacer) y tiempo propio; «tag» nunca llega a Swal
   CF.toast('success', 'Borrada', { showConfirmButton: true, confirmButtonText: 'Deshacer', timer: 8000, tag: 'X' });
   assert.equal(calls.at(-1).confirmButtonText, 'Deshacer'); assert.equal(calls.at(-1).timer, 8000); assert.equal('tag' in calls.at(-1), false);
+});
+
+test('isoDate / today: fecha local, no la de UTC', () => {
+  const zona = process.env.TZ;
+  process.env.TZ = 'America/Santo_Domingo';
+  try {
+    const { CF } = load();
+    const noche = new Date(2026, 11, 31, 21, 30);                     // 9:30 p. m. en RD = 1 de enero en UTC
+    assert.equal(noche.toISOString().slice(0, 10), '2027-01-01');
+    assert.equal(CF.isoDate(noche), '2026-12-31');
+    assert.equal(CF.isoDate(new Date(2026, 0, 5)), '2026-01-05');
+    assert.match(CF.today(), /^\d{4}-\d{2}-\d{2}$/);
+  } finally {
+    if (zona === undefined) delete process.env.TZ; else process.env.TZ = zona;
+  }
 });

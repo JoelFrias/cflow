@@ -43,7 +43,7 @@ const DebtModule = (() => {
     function renderDebtCard(debt) {
         const progress  = Math.min(100, (parseFloat(debt.paid_amount) / parseFloat(debt.total_amount)) * 100);
         const isPaid    = debt.status === 'paid' || progress >= 99.9;
-        const today     = new Date().toISOString().split('T')[0];
+        const today     = CF.today();
         const isOverdue = !isPaid && !!debt.due_date && debt.due_date < today;
         const dueFmt    = debt.due_date ? new Date(debt.due_date + 'T00:00:00').toLocaleDateString('es-DO', { day:'2-digit', month:'short', year:'numeric' }) : 'Sin fecha';
 
@@ -187,7 +187,7 @@ const DebtModule = (() => {
                 </div>
                 <div>
                     <label style="font-size:11px;font-weight:600;color:var(--cf-faint);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:5px">Fecha de Pago</label>
-                    <input type="date" id="swal-date" value="${new Date().toISOString().split('T')[0]}"
+                    <input type="date" id="swal-date" value="${CF.today()}"
                            style="width:100%;padding:8px 12px;border:1px solid var(--cf-border);border-radius:8px;font-size:14px;background:var(--cf-surface-2)">
                 </div>
             </div>`,
@@ -536,7 +536,7 @@ const DebtModule = (() => {
             html: `<div style="text-align:left">${hint}<div id="chg-list" style="max-height:160px;overflow:auto;margin-bottom:12px">${rows}</div>
                 <label style="font-size:13px">Nuevo cargo (RD$)</label><input id="chg-amt" type="number" step="0.01" class="swal2-input" style="margin:4px 0 8px;width:100%" value="${monthly > 0 ? monthly.toFixed(2) : ''}">
                 <input id="chg-note" maxlength="255" class="swal2-input" style="margin:0 0 8px;width:100%" placeholder="Nota (Ej: interés de enero)">
-                <input id="chg-date" type="date" class="swal2-input" style="margin:0;width:100%" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}"></div>`,
+                <input id="chg-date" type="date" class="swal2-input" style="margin:0;width:100%" value="${CF.today()}"></div>`,
             showCancelButton: true, confirmButtonText: 'Sumar a la deuda', cancelButtonText: 'Cerrar',
             didOpen: () => document.querySelectorAll('#chg-list [data-cid]').forEach(b => b.addEventListener('click', async () => {
                 try { const x = await request('delete_charge', { charge_id: b.dataset.cid }); Swal.close(); showSuccess(x.message); await loadDebts(); }
@@ -556,7 +556,7 @@ const DebtModule = (() => {
     // ─── Init ─────────────────────────────────────
 
     document.getElementById('debt-due-date').value =
-        new Date(Date.now() + 30 * 864e5).toISOString().split('T')[0];
+        CF.isoDate(new Date(Date.now() + 30 * 864e5));
 
     loadDebts();
 

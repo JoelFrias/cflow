@@ -49,7 +49,7 @@
   async function openModal() {
     if (!formData) formData = await (await fetch('ajax/transactions.php?action=get_form_data')).json();
     document.getElementById('rc-account').innerHTML = formData.accounts.map(a => `<option value="${a.id}">${esc(a.name)} (${esc(a.currency_code)})</option>`).join('');
-    document.getElementById('rc-start').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    document.getElementById('rc-start').value = CF.today();
     fillCats();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('rcModal')).show();
   }

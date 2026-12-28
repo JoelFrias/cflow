@@ -40,6 +40,14 @@ class JsModulesTest extends TestCase
         }
     }
 
+    /** toISOString() da la fecha en UTC: en RD, desde las 8 p. m. es «mañana» y el Inicio no mostraba lo registrado. */
+    public function testDatesAreNeverTakenFromUtc(): void
+    {
+        foreach (array_merge($this->moduleScripts(), glob(self::$root . '/assets/js/*.js')) as $f) {
+            $this->assertDoesNotMatchRegularExpression('/\.toISOString\s*\(/', file_get_contents($f), basename($f) . ': usar CF.today() / CF.isoDate(d)');
+        }
+    }
+
     public function testCoreDefinesOnlyOneGlobalAndNoModuleRedefinesIt(): void
     {
         $core = file_get_contents(self::$root . '/assets/js/core.js');

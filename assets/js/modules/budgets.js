@@ -71,7 +71,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('bd-month').value = new Date().toISOString().slice(0, 7);
+    document.getElementById('bd-month').value = CF.today().slice(0, 7);
     document.getElementById('bd-month').addEventListener('change', load);
     document.getElementById('bd-new').addEventListener('click', () => openModal());
     document.getElementById('bd-list').addEventListener('click', async e => {

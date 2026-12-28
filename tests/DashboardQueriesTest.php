@@ -36,6 +36,48 @@ class DashboardQueriesTest extends DbTestCase
         $this->assertSame(['2021-03-15', '2026-03-15'], dash_resolve_range('custom', '2000-01-01', '2026-03-15', $now), 'máximo 5 años hacia atrás');
     }
 
+    public function testClientDateOnlyCountsWhenItIsOneDayAhead(): void
+    {
+        $now = new DateTime('2026-03-31 21:00:00');
+        $this->assertSame('2026-04-01', dash_client_now('2026-04-01', $now)->format('Y-m-d'), 'teléfono adelantado: su «hoy» manda');
+        foreach (['2026-03-31', '2026-03-30', '2026-04-02', '2030-01-01', 'x', null, ['2026-04-01']] as $other) {
+            $this->assertSame('2026-03-31', dash_client_now($other, $now)->format('Y-m-d'), json_encode($other));
+        }
+        $this->assertSame('2026-03-31', $now->format('Y-m-d'), 'no modifica el $now recibido');
+    }
+
+    // ── Cargas agrupadas ─────────────────────────────────────────────────────────────────────────
+
+    /** El Inicio se pinta con una sola respuesta: cada bloque es exactamente lo que da su consulta suelta. */
+    public function testSummaryGroupsEverythingAndShowsANewMovementAtOnce(): void
+    {
+        $u = $this->makeUser(); $today = $this->day(0); $from = date('Y-m-01');
+        $this->assertSame(['has_account' => false, 'has_transaction' => false], dash_summary($this->pdo, $u, $from, $today)['onboarding']);
+
+        $a = $this->makeAccount($u, 'DOP', 1000);
+        $this->pdo->prepare("INSERT INTO budgets (user_id, category_id, amount_dop) VALUES (?, ?, 100)")->execute([$u, self::EXP]);
+        $this->create($u, ['account_id' => $a, 'category_id' => self::EXP, 'amount' => '90', 'date' => $today]);
+
+        $s = dash_summary($this->pdo, $u, $from, $today);
+        $this->assertSame(['has_account' => true, 'has_transaction' => true], $s['onboarding']);
+        $this->assertCount(1, $s['recent']['transactions'], 'lo recién registrado sale enseguida');
+        $this->assertSame(dash_recent_transactions($this->pdo, $u, $from, $today), $s['recent']);
+        $this->assertSame(dash_kpis($this->pdo, $u, $from, $today), $s['kpis']);
+        $this->assertSame(dash_accounts($this->pdo, $u), $s['accounts']);
+        $this->assertSame(dash_debts($this->pdo, $u), $s['debts']);
+        $this->assertSame(dash_budgets($this->pdo, $u), $s['budgets']);
+        $this->assertSame(['warn'], array_column($s['budget_alerts'], 'status'), '90 % del presupuesto avisa');
+    }
+
+    public function testChartsGroupTheThreeQueries(): void
+    {
+        $u = $this->makeUser();
+        $c = dash_charts($this->pdo, $u, '2026-01-01', '2026-01-31', '2026-01-31');
+        $this->assertSame(dash_expenses_by_category($this->pdo, $u, '2026-01-01', '2026-01-31'), $c['categories']);
+        $this->assertSame(dash_balance_trend($this->pdo, $u, '2026-01-01', '2026-01-31'), $c['trend']);
+        $this->assertSame(dash_cashflow($this->pdo, $u, '2026-01-01', '2026-01-31'), $c['cashflow']);
+    }
+
     // ── KPIs ─────────────────────────────────────────────────────────────────────────────────────
 
     public function testKpisCountOnlyRealIncomeAndExpenseOfTheUserInThePeriod(): void

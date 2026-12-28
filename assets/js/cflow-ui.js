@@ -1,4 +1,4 @@
-// assets/js/cflow-ui.js — Comportamiento común: botón rápido, atajos de teclado, onboarding, chips de período.
+// assets/js/cflow-ui.js — Comportamiento común: botón rápido, atajos de teclado, chips de período.
 (function () {
   'use strict';
   const params = new URLSearchParams(location.search);
@@ -48,39 +48,6 @@
     }
   });
 
-  // ── Onboarding en el dashboard para usuarios sin datos ─────────────────
-  async function onboarding() {
-    if (mod !== 'dashboard') return;
-    const root = document.querySelector('.main-content > *') && document.getElementById('mainContent');
-    if (!root) return;
-    try {
-      const [acc, tx] = await Promise.all([
-        fetch('ajax/accounts.php?action=get_accounts').then(r => r.json()),
-        fetch('ajax/transactions.php?action=get_transactions&limit=10').then(r => r.json()),
-      ]);
-      const hasAcc = (acc.accounts || []).length > 0;
-      const hasTx  = (tx.total_records || 0) > 0;
-      if (hasAcc && hasTx) return;
-
-      const step = (n, done, href, title, sub) =>
-        `<li><a class="cf-step ${done ? 'done' : ''}" href="${href}">
-           <span class="cf-step-n">${done ? '✓' : n}</span>
-           <span><strong>${title}</strong><small>${sub}</small></span></a></li>`;
-      const box = document.createElement('section');
-      box.className = 'cf-onboard';
-      box.setAttribute('aria-label', 'Primeros pasos');
-      box.innerHTML = `<h2>¡Bienvenido a CFlow! Empieza en 3 pasos</h2>
-        <p>Con esto tu panel empezará a mostrar balances, gastos y tendencias.</p>
-        <ol class="cf-steps">
-          ${step(1, hasAcc, '?module=accounts', 'Crea tu primera cuenta', 'Efectivo, banco o billetera, en DOP o USD')}
-          ${step(2, false,  '?module=categories', 'Revisa tus categorías', 'Ya hay categorías base; añade las tuyas si quieres')}
-          ${step(3, hasTx,  hasAcc ? '?module=transactions&new=1' : '?module=accounts', 'Registra tu primera transacción', 'Un ingreso o un gasto (atajo: tecla N)')}
-        </ol>`;
-      root.insertBefore(box, root.firstChild);
-    } catch (_) { /* el onboarding es opcional */ }
-  }
-  document.addEventListener('DOMContentLoaded', onboarding);
-
   // ── Chips de período en Transacciones ──────────────────────────────────
   function periodChips() {
     if (mod !== 'transactions') return;
@@ -89,7 +56,7 @@
     const apply = document.querySelector('.btn-apply');
     if (!from || !to || !apply) return;
 
-    const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const iso = CF.isoDate;
     const now = new Date();
     const ranges = {
       'Hoy':         [now, now],
@@ -135,26 +102,6 @@
   }
   document.addEventListener('DOMContentLoaded', exportButton);
 
-  // ── Aviso de presupuestos cerca del límite (Dashboard) ─────────────────
-  async function budgetAlert() {
-    if (mod !== 'dashboard') return;
-    const root = document.getElementById('mainContent');
-    if (!root) return;
-    try {
-      const j = await (await fetch('ajax/budgets.php?action=list')).json();
-      const hot = (j.budgets || []).filter(b => b.status !== 'ok');
-      if (!hot.length) return;
-      const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-      const box = document.createElement('div');
-      box.className = 'alert alert-warning d-flex align-items-start gap-2';
-      box.setAttribute('role', 'status');
-      box.innerHTML = '<i class="fas fa-chart-pie mt-1" aria-hidden="true"></i><div><strong>Presupuestos:</strong> ' +
-        hot.map(b => `${esc(b.category_name)} al <strong>${b.percent.toFixed(0)}%</strong>${b.status === 'over' ? ' (excedido)' : ''}`).join(' · ') +
-        ' · <a href="?module=budgets">Ver presupuestos</a></div>';
-      root.insertBefore(box, root.firstChild);
-    } catch (_) { /* opcional */ }
-  }
-  document.addEventListener('DOMContentLoaded', budgetAlert);
 })();
 
 /* ── Tema claro/oscuro ─────────────────────────────────────── */

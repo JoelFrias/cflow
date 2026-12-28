@@ -97,6 +97,62 @@ function dash_resolve_range(string $period, mixed $custom_from = null, mixed $cu
     }
 }
 
+/**
+ * «Hoy» para los rangos del Inicio. El navegador manda su fecha local: si va un día por delante del servidor
+ * (zona horaria adelantada respecto a RD), lo registrado «hoy» en el teléfono debe verse ya, no mañana.
+ * Cualquier otro valor se ignora.
+ */
+function dash_client_now(mixed $client_today, ?DateTime $now = null): DateTime
+{
+    $now ??= new DateTime('now');
+    $tomorrow = (clone $now)->modify('+1 day')->format('Y-m-d');
+    return $client_today === $tomorrow ? new DateTime($tomorrow) : $now;
+}
+
+// ── Cargas agrupadas: una petición por pantalla visible ─────────────────────────────────────────────
+// Cada petición arranca PHP, abre la sesión y conecta a la base de datos (y el hosting cuenta cada una contra
+// su cupo diario): con muchos usuarios eso es lo que satura, no las consultas, que filtran por user_id con
+// índice y LIMIT. No se cachea en el servidor: lo recién registrado debe verse al momento.
+
+/** Todo lo que se ve al abrir el Inicio (pestañas Resumen y Pendientes, y los avisos de arriba). */
+function dash_summary(PDO $pdo, int $user_id, string $date_from, string $date_to): array
+{
+    $budgets = budgets_status($pdo, $user_id, date('Y-m'));   // una sola vez: sirve a la tarjeta y al aviso
+    return [
+        'kpis'          => dash_kpis($pdo, $user_id, $date_from, $date_to),
+        'recent'        => dash_recent_transactions($pdo, $user_id, $date_from, $date_to),
+        'accounts'      => dash_accounts($pdo, $user_id),
+        'debts'         => dash_debts($pdo, $user_id),
+        'reminders'     => dash_reminders($pdo, $user_id),
+        'recurring'     => dash_upcoming_recurring($pdo, $user_id),
+        'budgets'       => dash_budgets_card($budgets),
+        'goals'         => dash_savings_goals($pdo, $user_id),
+        'budget_alerts' => array_values(array_filter($budgets, fn($b) => $b['status'] !== 'ok')),
+        'onboarding'    => dash_onboarding($pdo, $user_id),
+    ];
+}
+
+/** Las tres gráficas de «Análisis» (solo se piden al abrir esa pestaña). */
+function dash_charts(PDO $pdo, int $user_id, string $date_from, string $date_to, ?string $today = null): array
+{
+    return [
+        'categories' => dash_expenses_by_category($pdo, $user_id, $date_from, $date_to),
+        'trend'      => dash_balance_trend($pdo, $user_id, $date_from, $date_to),
+        'cashflow'   => dash_cashflow($pdo, $user_id, $date_from, $today),
+    ];
+}
+
+/** Para los «primeros pasos»: ¿ya tiene una cuenta y algún movimiento? (EXISTS: no cuenta filas). */
+function dash_onboarding(PDO $pdo, int $user_id): array
+{
+    $st = $pdo->prepare("
+        SELECT EXISTS(SELECT 1 FROM accounts WHERE user_id = ? AND type IN ('cash', 'bank', 'wallet')) AS has_account,
+               EXISTS(SELECT 1 FROM transactions WHERE user_id = ?) AS has_transaction");
+    $st->execute([$user_id, $user_id]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    return ['has_account' => (bool) $row['has_account'], 'has_transaction' => (bool) $row['has_transaction']];
+}
+
 // ── Tarjetas y gráficas del Inicio (E5: movidas tal cual desde ajax/dashboard.php) ──────────────────
 
 /** KPIs: saldo por moneda, lo adeudado (deudas + tarjetas) e ingresos/gastos del período (sin transferencias ni ajustes). */
@@ -303,13 +359,13 @@ function dash_cashflow(PDO $pdo, int $user_id, string $date_from, ?string $today
                  COALESCE(SUM(CASE WHEN type = 'income'  THEN converted_amount_dop ELSE 0 END), 0) AS income,
                  COALESCE(SUM(CASE WHEN type = 'expense' THEN converted_amount_dop ELSE 0 END), 0) AS expense
         FROM     transactions
-        WHERE    user_id = ? AND YEAR(date) = ?
+        WHERE    user_id = ? AND date BETWEEN ? AND ?
           AND    type IN ('income', 'expense')
           AND    excluded_from_reports = 0
         GROUP BY MONTH(date)
         ORDER BY month_num ASC
     ");
-    $stmt->execute([$user_id, $year]);
+    $stmt->execute([$user_id, "{$year}-01-01", "{$year}-12-31"]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $by_month = [];
@@ -499,7 +555,12 @@ function dash_accounts(PDO $pdo, int $user_id): array
 /** Presupuestos del mes en curso: los 5 más gastados y los totales de todos. */
 function dash_budgets(PDO $pdo, int $user_id): array
 {
-    $rows = budgets_status($pdo, $user_id, date('Y-m'));
+    return dash_budgets_card(budgets_status($pdo, $user_id, date('Y-m')));
+}
+
+/** Tarjeta de presupuestos a partir de filas de budgets_status(). */
+function dash_budgets_card(array $rows): array
+{
     usort($rows, fn($a, $b) => $b['percent'] <=> $a['percent']);
     return [
         'count'        => count($rows),

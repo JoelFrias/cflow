@@ -18,12 +18,7 @@ const fmt = v  => CF.money(v);
 const fmtd = d => { const [y,m,day] = d.split('-'); return `${day}/${m}/${y}`; };
 const fmtUSD = v => CF.money(v, 'USD');
 
-/* ── Fecha local (evita el bug de UTC/toISOString) ──────
-   toISOString() convierte a UTC, lo que puede adelantar
-   un día en zonas horarias negativas como DR (UTC-4).   */
-const _pad = n => String(n).padStart(2, '0');
-const toLocalDate = d =>
-  `${d.getFullYear()}-${_pad(d.getMonth() + 1)}-${_pad(d.getDate())}`;
+const toLocalDate = CF.isoDate;   // fecha local, nunca la de UTC (ver core.js)
 
 /* ── Saludo según hora ────────────────────────────────── */
 const hr = new Date().getHours();
@@ -85,7 +80,7 @@ let dateFrom = '';
 let dateTo   = '';
 
 function payload() {
-  const p = { period };
+  const p = { period, today: CF.today() };
   if (period === 'custom') { p.date_from = dateFrom; p.date_to = dateTo; }
   return p;
 }
@@ -94,18 +89,17 @@ function payload() {
 function emptyBox(icon, text, linkHref, linkText, ok) {
   return `<div class="empty${ok ? ' ok' : ''}"><i class="fas ${icon}"></i>${text}${linkHref ? `<br><a href="${linkHref}">${linkText}</a>` : ''}</div>`;
 }
-const todayLocal = () => toLocalDate(new Date());
-const daysUntil  = iso => Math.round((new Date(iso + 'T00:00:00') - new Date(todayLocal() + 'T00:00:00')) / 86400000);
+const daysUntil  = iso => Math.round((new Date(iso + 'T00:00:00') - new Date(CF.today() + 'T00:00:00')) / 86400000);
 
 /* ── Resumen: balance + indicadores ───────────────────── */
-function renderKPIs() {
+function skeletonKPIs() {
   $('kpi-balance').innerHTML = '<div class="sk sk-val" style="width:180px;height:32px"></div>';
   $('kpi-balance-sub').textContent = '';
   $('kpi-grid').innerHTML = Array(4).fill(0).map(() =>
     `<div class="db-stat"><div class="sk sk-sm" style="margin-bottom:8px"></div><div class="sk sk-val" style="width:80%"></div></div>`).join('');
+}
 
-  post('get_kpis', payload()).then(d => {
-    if (!d.success) return;
+function renderKPIs(d) {
     $('range-label').textContent = `${fmtd(d.date_from)} – ${fmtd(d.date_to)}`;
 
     $('kpi-balance').textContent = fmt(d.total_dop);
@@ -121,7 +115,6 @@ function renderKPIs() {
       <div class="db-stat owed"><small>Total adeudado</small><b>${fmt(d.total_owed)}</b>${owedUsd}</div>`;
 
     renderInsights(d);
-  });
 }
 
 /* ── Perspectiva ──────────────────────────────────────── */
@@ -156,10 +149,8 @@ function renderInsights(d) {
 }
 
 /* ── Transacciones recientes ──────────────────────────── */
-function renderTx() {
+function renderTx(d) {
   const c = $('tx-container');
-  post('get_recent_transactions', payload()).then(d => {
-    if (!d.success) return;
     if (!d.transactions.length) {
       c.innerHTML = emptyBox('fa-receipt', 'Aún no hay transacciones en este período.', null, '');
       c.insertAdjacentHTML('beforeend', '<div style="text-align:center"><a href="#" class="sec-link" onclick="DashQuickTx.open();return false">Registrar la primera</a></div>');
@@ -179,15 +170,12 @@ function renderTx() {
         <div class="row-amt ${inc ? 'income' : 'expense'}">${inc ? '+' : '–'} ${esc(t.symbol)}${CF.fmt(t.original_amount)}</div>
       </div>`;
     }).join('');
-  });
 }
 
 /* ── Cuentas ──────────────────────────────────────────── */
 const ACC_TYPES = { cash: 'Efectivo', bank: 'Banco', wallet: 'Wallet', savings: 'Ahorro' };
-function renderAccounts() {
+function renderAccounts(d) {
   const c = $('accounts-container');
-  post('get_accounts').then(d => {
-    if (!d.success) return;
     if (!d.accounts.length) {
       c.innerHTML = emptyBox('fa-wallet', 'Todavía no tienes cuentas.', '?module=accounts', 'Crear mi primera cuenta');
       return;
@@ -200,7 +188,6 @@ function renderAccounts() {
         <div class="acc-mini-bal" style="${a.balance < 0 ? 'color:var(--red)' : ''}">${money}</div>
       </div>`;
     }).join('') + (d.cards_count ? `<div class="row-sub" style="margin-top:10px">${d.cards_count} tarjeta(s) · <a class="sec-link" href="?module=cards">ver tarjetas</a></div>` : '');
-  });
 }
 
 /* ── Gráficas (se crean al abrir "Análisis"; si no hay datos, mensaje en lugar de gráfica) ── */
@@ -212,9 +199,7 @@ function mountChart(boxId, canvasId, cls) {
   return $(canvasId);
 }
 
-function renderCatChart() {
-  post('get_expenses_by_category', payload()).then(d => {
-    if (!d.success) return;
+function renderCatChart(d) {
     if (chartCat) { chartCat.destroy(); chartCat = null; }
     if (!d.labels.length) {
       $('cat-box').innerHTML = emptyBox('fa-chart-bar', 'Sin gastos en este período.', '#', 'Registrar un gasto');
@@ -230,12 +215,9 @@ function renderCatChart() {
         scales: { x: { grid: { color: Chart.defaults.borderColor }, ticks: { callback: axisMoney } }, y: { grid: { display: false } } }
       }
     });
-  });
 }
 
-function renderBalChart() {
-  post('get_balance_trend', payload()).then(d => {
-    if (!d.success) return;
+function renderBalChart(d) {
     if (chartBal) { chartBal.destroy(); chartBal = null; }
     if (!d.has_movements) {
       $('bal-box').innerHTML = emptyBox('fa-chart-line', 'Sin movimientos en cuentas RD$ durante este período, el balance no cambió.');
@@ -254,12 +236,9 @@ function renderBalChart() {
         scales: { x: { grid: { color: Chart.defaults.borderColor } }, y: { grid: { color: Chart.defaults.borderColor }, ticks: { callback: axisMoney } } }
       }
     });
-  });
 }
 
-function renderCashChart() {
-  post('get_cashflow_chart', payload()).then(d => {
-    if (!d.success) return;
+function renderCashChart(d) {
     $('cashflow-year').textContent = d.year;
     if (chartCash) { chartCash.destroy(); chartCash = null; }
     if (!d.has_movements) {
@@ -281,7 +260,6 @@ function renderCashChart() {
         scales: { x: { grid: { color: Chart.defaults.borderColor } }, y: { grid: { color: Chart.defaults.borderColor }, ticks: { callback: axisMoney } } }
       }
     });
-  });
 }
 
 /* ── Pendientes ───────────────────────────────────────── */
@@ -291,10 +269,8 @@ function updatePendingBadge() {
   b.textContent = n; b.style.display = n > 0 ? '' : 'none';
 }
 
-function renderDebts() {
+function renderDebts(d) {
   const c = $('debts-container');
-  post('get_debts').then(d => {
-    if (!d.success) return;
     pendingParts.debts = (d.upcoming_debts || []).length; updatePendingBadge();
     if (!d.pending_count) { c.innerHTML = emptyBox('fa-check-circle', 'Sin deudas pendientes.', null, '', true); return; }
     const upcoming = d.upcoming_debts.map(dbt => {
@@ -311,16 +287,13 @@ function renderDebts() {
         <div class="row-sub">${d.pending_count} deuda(s) activa(s)</div>
       </div>
       ${upcoming || '<div class="row-sub">Ninguna vence en los próximos 30 días.</div>'}`;
-  });
 }
 
-function renderReminders() {
+function renderReminders(d) {
   const c = $('reminders-container');
-  post('get_reminders').then(d => {
-    if (!d.success) return;
     pendingParts.reminders = d.reminders.length; updatePendingBadge();
     if (!d.reminders.length) { c.innerHTML = emptyBox('fa-check-circle', 'Sin recordatorios pendientes.', '?module=reminders', 'Crear recordatorio', true); return; }
-    const today = todayLocal();
+    const today = CF.today();
     c.innerHTML = d.reminders.map(r => {
       const late = r.reminder_date < today;
       return `<div class="row-item">
@@ -329,14 +302,11 @@ function renderReminders() {
           <div class="row-sub ${late ? 'late' : ''}">${fmtd(r.reminder_date)}${late ? ' · vencido' : ''}${r.is_recurring ? ' · se repite' : ''}</div></div></div>
       </div>`;
     }).join('');
-  });
 }
 
 const FREQ = { weekly: 'Semanal', biweekly: 'Quincenal', monthly: 'Mensual', yearly: 'Anual' };
-function renderRecurring() {
+function renderRecurring(d) {
   const c = $('recurring-container');
-  post('get_upcoming_recurring').then(d => {
-    if (!d.success) return;
     if (!d.recurring.length) { c.innerHTML = emptyBox('fa-redo', 'No tienes movimientos recurrentes activos.', '?module=recurring', 'Crear uno'); return; }
     c.innerHTML = d.recurring.map(r => {
       const inc = r.type === 'income', days = daysUntil(r.next_date);
@@ -346,13 +316,10 @@ function renderRecurring() {
           <div class="row-sub">${FREQ[r.frequency] || esc(r.frequency)} · ${fmtd(r.next_date)}${days >= 0 ? ` · en ${days} d` : ''}</div></div></div>
         <div class="row-amt ${inc ? 'income' : 'expense'}">${inc ? '+' : '–'} ${fmt(r.amount)}</div></div>`;
     }).join('');
-  });
 }
 
-function renderBudgets() {
+function renderBudgets(d) {
   const c = $('budgets-container');
-  post('get_budgets').then(d => {
-    if (!d.success) return;
     if (!d.count) { c.innerHTML = emptyBox('fa-chart-pie', 'Aún no defines presupuestos para este mes.', '?module=budgets', 'Crear presupuesto'); return; }
     const pct = d.total_budget > 0 ? Math.round(d.total_spent / d.total_budget * 100) : 0;
     c.innerHTML = `<div class="row-sub" style="margin-bottom:12px">Gastado ${fmt(d.total_spent)} de ${fmt(d.total_budget)} (${pct}%)</div>` +
@@ -360,13 +327,10 @@ function renderBudgets() {
         <div class="prog-top"><span>${esc(b.category_name)}</span><span style="color:var(--muted)">${Math.round(b.percent)}%</span></div>
         <div class="prog-bg"><div class="prog-fill ${b.status === 'over' ? 'danger' : b.status === 'warn' ? 'warn' : 'green'}" style="width:${Math.min(100, b.percent)}%"></div></div>
         <div class="prog-sub">${fmt(b.spent)} / ${fmt(b.amount_dop)}${b.remaining < 0 ? ' · excedido' : ''}</div></div>`).join('');
-  });
 }
 
-function renderGoals() {
+function renderGoals(d) {
   const c = $('goals-container');
-  post('get_savings_goals').then(d => {
-    if (!d.success) return;
     if (!d.goals.length) { c.innerHTML = emptyBox('fa-piggy-bank', 'Aún no tienes metas de ahorro.', '?module=goals', 'Crear una meta'); return; }
     c.innerHTML = d.goals.map(g => {
       const pct = g.target_amount > 0 ? Math.min(100, (g.current_amount / g.target_amount) * 100) : 0;
@@ -375,12 +339,46 @@ function renderGoals() {
         <div class="prog-bg"><div class="prog-fill ${pct >= 100 ? 'green' : ''}" style="width:${pct}%"></div></div>
         <div class="prog-sub">${fmt(g.current_amount)} / ${fmt(g.target_amount)}${g.deadline ? ' · ' + fmtd(g.deadline) : ''}</div></div>`;
     }).join('');
-  });
+}
+
+/* ── Avisos de arriba: primeros pasos y presupuestos al límite ── */
+function renderOnboarding(o) {
+  const box = $('db-onboard');
+  if (o.has_account && o.has_transaction) { box.innerHTML = ''; return; }
+  const step = (n, done, href, title, sub) =>
+    `<li><a class="cf-step ${done ? 'done' : ''}" href="${href}">
+       <span class="cf-step-n">${done ? '✓' : n}</span>
+       <span><strong>${title}</strong><small>${sub}</small></span></a></li>`;
+  box.innerHTML = `<section class="cf-onboard" aria-label="Primeros pasos">
+    <h2>¡Bienvenido a CFlow! Empieza en 3 pasos</h2>
+    <p>Con esto tu panel empezará a mostrar balances, gastos y tendencias.</p>
+    <ol class="cf-steps">
+      ${step(1, o.has_account, '?module=accounts', 'Crea tu primera cuenta', 'Efectivo, banco o billetera, en DOP o USD')}
+      ${step(2, false, '?module=categories', 'Revisa tus categorías', 'Ya hay categorías base; añade las tuyas si quieres')}
+      ${step(3, o.has_transaction, o.has_account ? '?module=transactions&new=1' : '?module=accounts', 'Registra tu primera transacción', 'Un ingreso o un gasto (atajo: tecla N)')}
+    </ol></section>`;
+}
+
+function renderBudgetAlerts(hot) {
+  $('db-budget-alert').innerHTML = !hot.length ? '' :
+    `<div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+       <i class="fas fa-chart-pie mt-1" aria-hidden="true"></i><div><strong>Presupuestos:</strong> ` +
+    hot.map(b => `${esc(b.category_name)} al <strong>${b.percent.toFixed(0)}%</strong>${b.status === 'over' ? ' (excedido)' : ''}`).join(' · ') +
+    ` · <a href="?module=budgets">Ver presupuestos</a></div></div>`;
 }
 
 /* ── Pestañas ─────────────────────────────────────────── */
 let chartsDirty = true;
-function renderCharts() { renderCatChart(); renderBalChart(); renderCashChart(); chartsDirty = false; }
+let chartSeq = 0;
+function renderCharts() {
+  const seq = ++chartSeq;
+  chartsDirty = false;
+  post('get_charts', payload()).then(d => {
+    if (seq !== chartSeq) return;                 // ya se pidió otro período
+    if (!d.success) { chartsDirty = true; return; }
+    renderCatChart(d.categories); renderBalChart(d.trend); renderCashChart(d.cashflow);
+  }).catch(() => { chartsDirty = true; });
+}
 
 function activateTab(name) {
   if (!$('pane-' + name)) name = 'overview';
@@ -396,7 +394,10 @@ function post(action, extra = {}) {
   const fd = new FormData();
   fd.append('action', action);
   for (const [k, v] of Object.entries(extra)) fd.append(k, v);
-  return fetch(AJAX, { method: 'POST', body: fd }).then(r => r.json());
+  return fetch(AJAX, { method: 'POST', body: fd }).then(r => {
+    if (r.status === 401) location.reload();      // sesión caducada: al recargar sale el inicio de sesión
+    return r.json();
+  });
 }
 
 /* ── Notificación de recordatorios pendientes ───────────
@@ -406,18 +407,17 @@ function post(action, extra = {}) {
 const NOTIF_KEY      = 'reminder_dismissed_at';
 const NOTIF_COOLDOWN = 5 * 60 * 60 * 1000; // 5 horas en ms
 
-function checkReminderNotif() {
+function renderReminderNotif(reminders) {
+  const notif = $('reminder-notif');
+  if (!reminders.length) { notif.style.display = 'none'; return; }
   try {
     const lastDismissed = parseInt(localStorage.getItem(NOTIF_KEY) || '0');
     if (Date.now() - lastDismissed < NOTIF_COOLDOWN) return; // aún en cooldown
   } catch (e) { /* localStorage no disponible */ return; }
 
-  post('get_reminders').then(d => {
-    if (!d.success || !d.reminders || !d.reminders.length) return;
-    $('notif-count').textContent = d.reminders.length;
-    const notif = $('reminder-notif');
-    notif.style.display = 'flex';
-  });
+  $('notif-count').textContent = reminders.length;
+  notif.style.opacity = '';
+  notif.style.display = 'flex';
 }
 
 function dismissReminderNotif() {
@@ -426,20 +426,49 @@ function dismissReminderNotif() {
   if (notif) { notif.style.opacity = '0'; notif.style.transition = 'opacity .3s'; setTimeout(() => notif.style.display = 'none', 300); }
 }
 
-/* ── Carga principal ─────────────────────────────────  */
-function load() {
-  renderKPIs();
-  renderTx();
-  renderAccounts();
-  renderDebts();
-  renderReminders();
-  renderRecurring();
-  renderBudgets();
-  renderGoals();
+/* ── Carga principal: UNA petición para todo lo que se ve al abrir ── */
+let loadSeq = 0;
+let lastLoad = 0;
+
+/** quiet = refresco en segundo plano: actualiza las cifras sin volver a pintar los esqueletos. */
+function load({ quiet = false } = {}) {
+  const seq = ++loadSeq;
+  lastLoad = Date.now();
+  if (!quiet) skeletonKPIs();
   // Las gráficas solo se dibujan con la pestaña "Análisis" visible (Chart.js necesita tamaño real)
   chartsDirty = true;
   if ($('pane-analysis').classList.contains('active')) renderCharts();
+
+  post('get_summary', payload()).then(d => {
+    if (seq !== loadSeq) return;                  // llegó tarde: ya hay otra carga en curso
+    if (!d.success) throw new Error(d.message);
+    renderKPIs(d.kpis);
+    renderTx(d.recent);
+    renderAccounts(d.accounts);
+    renderDebts(d.debts);
+    renderReminders(d.reminders);
+    renderRecurring(d.recurring);
+    renderBudgets(d.budgets);
+    renderGoals(d.goals);
+    renderOnboarding(d.onboarding);
+    renderBudgetAlerts(d.budget_alerts);
+    renderReminderNotif(d.reminders.reminders);
+  }).catch(e => {
+    if (seq !== loadSeq) return;
+    lastLoad = 0;                                 // se reintenta al volver a la app
+    CF.error('No se pudo actualizar el Inicio. Revisa tu conexión.', e, { tag: 'Inicio' });
+  });
 }
+
+/*
+ * El teléfono deja la página en memoria al cambiar de app: al volver se refresca sola. No hay consultas
+ * periódicas (con la pantalla quieta el servidor no recibe nada) y como mucho una vez cada 30 s.
+ */
+const STALE_MS = 30000;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - lastLoad > STALE_MS) load({ quiet: true });
+});
+window.addEventListener('pageshow', e => { if (e.persisted) load({ quiet: true }); });   // botón «atrás»
 
 /* ── Eventos de período ──────────────────────────────  */
 const periodSel   = $('period-select');
@@ -467,7 +496,6 @@ $('btn-apply').addEventListener('click', () => {
 /* ── Init ────────────────────────────────────────────  */
 load();
 try { activateTab(sessionStorage.getItem('db-tab') || 'overview'); } catch (e) { activateTab('overview'); }
-checkReminderNotif();
 
 /* ══════════════════════════════════════════════════════
    DashQuickTx — Modal de transacción rápida en dashboard
@@ -747,7 +775,8 @@ const DashQuickTx = (() => {
 
       ok(data.message);
       _modalInst?.hide();
-      load(); // refrescar dashboard
+      _accounts = [];          // los saldos cambiaron: se releen al volver a abrir
+      load({ quiet: true });   // refrescar dashboard
     } catch(e) {
       err(e.message);
     } finally {

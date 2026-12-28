@@ -147,7 +147,7 @@ function loadGoals() {
 
 (function() {
     const d = new Date(); d.setMonth(d.getMonth() + 6);
-    document.getElementById('goal-deadline').value = d.toISOString().slice(0, 10);
+    document.getElementById('goal-deadline').value = CF.isoDate(d);
 })();
 
 document.getElementById('btn-add-goal').addEventListener('click', function () {
@@ -188,7 +188,7 @@ function openContributionModal(goalId, goalName) {
     document.getElementById('contribution-notes').value        = '';
     document.getElementById('contribution-account').innerHTML  = '<option value="">No descontar (solo registrar el ahorro)</option>' +
         _glAccounts.map(a => `<option value="${a.id}">${glEsc(a.name)} — RD$ ${glFmt(a.balance)}</option>`).join('');
-    document.getElementById('contribution-date').value         = new Date().toISOString().slice(0, 10);
+    document.getElementById('contribution-date').value         = CF.today();
     new bootstrap.Modal(document.getElementById('addContributionModal')).show();
 }
 

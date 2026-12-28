@@ -119,7 +119,7 @@
         if (card) $('adj-currency').value = parseFloat(c.balance_usd) > 0 && !(parseFloat(c.balance_dop) > 0) ? 'USD' : 'DOP';
         $('adj-new').value = '';
         $('adj-note').value = '';
-        $('adj-date').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        $('adj-date').value = CF.today();
         refreshModal();
         bootstrap.Modal.getOrCreateInstance($('adjModal')).show();
         setTimeout(() => $('adj-new').focus(), 350);

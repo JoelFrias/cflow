@@ -4,11 +4,19 @@
 require_once __DIR__ . '/../lib/ajax.php';
 [$pdo, $user_id, $action] = ajax_boot(['recurring', 'dashboard']);
 
+// Este endpoint no escribe en la sesión: se suelta su candado para que no frene otras peticiones del mismo usuario.
+session_write_close();
+
+$now    = dash_client_now($_POST['today'] ?? null);
 $period = $_POST['period'] ?? $_GET['period'] ?? 'current_month';
-[$date_from, $date_to] = dash_resolve_range($period, $_POST['date_from'] ?? null, $_POST['date_to'] ?? null);
+[$date_from, $date_to] = dash_resolve_range($period, $_POST['date_from'] ?? null, $_POST['date_to'] ?? null, $now);
 
 try {
     switch ($action) {
+        // Lo que usa el Inicio (una petición por pantalla visible)
+        case 'get_summary':              json_data(dash_summary($pdo, $user_id, $date_from, $date_to));
+        case 'get_charts':               json_data(dash_charts($pdo, $user_id, $date_from, $date_to, $now->format('Y-m-d')));
+        // Sueltas: las siguen usando las páginas que quedaron abiertas en un teléfono antes de desplegar
         case 'get_kpis':                 json_data(dash_kpis($pdo, $user_id, $date_from, $date_to));
         case 'get_expenses_by_category': json_data(dash_expenses_by_category($pdo, $user_id, $date_from, $date_to));
         case 'get_balance_trend':        json_data(dash_balance_trend($pdo, $user_id, $date_from, $date_to));

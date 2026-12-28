@@ -204,7 +204,7 @@ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toIS
   const sumDop = (await accounts()).filter(a => a.currency_code === 'DOP').reduce((s, a) => s + num(a.balance), 0);
   check(Math.abs(num(kf.total_dop) - sumDop) < 0.01, `balance total del Inicio (${kf.total_dop}) = suma de cuentas en RD$ (${sumDop})`);
   check(await page.evaluate(() => /RD\$/.test(document.getElementById('kpi-balance')?.innerText || '')), 'el balance se pinta en pantalla');
-  for (const a of ['get_balance_trend', 'get_cashflow_chart', 'get_expenses_by_category', 'get_recent_transactions', 'get_debts', 'get_reminders', 'get_savings_goals', 'get_accounts', 'get_budgets', 'get_upcoming_recurring']) {
+  for (const a of ['get_summary', 'get_charts', 'get_balance_trend', 'get_cashflow_chart', 'get_expenses_by_category', 'get_recent_transactions', 'get_debts', 'get_reminders', 'get_savings_goals', 'get_accounts', 'get_budgets', 'get_upcoming_recurring']) {
     const r = await api(page, 'ajax/dashboard.php', { action: a, period: 'month' });
     check(r.success, `dashboard · ${a}`);
   }
@@ -223,7 +223,7 @@ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toIS
   console.log('\n== Avisos (core.js) ==');
   const toast = () => page.evaluate(() => { const p = document.querySelector('.swal2-popup.swal2-toast'); return p ? { icon: (p.className.match(/swal2-icon-(\w+)/) || [])[1], text: p.innerText.replace(/\n+/g, ' | ').trim() } : null; });
   const closeToast = async () => { await page.evaluate(() => Swal.close()); await sleep(250); };
-  check(await page.evaluate(() => Object.keys(window.CF).sort().join(',')) === 'error,esc,fmt,jsArg,money,success,toast', 'window.CF expone solo sus 7 funciones');
+  check(await page.evaluate(() => Object.keys(window.CF).sort().join(',')) === 'error,esc,fmt,isoDate,jsArg,money,success,toast,today', 'window.CF expone solo sus 9 funciones');
   for (const [m, e, o] of [['cards', "showError('Prueba error', 'detalle')", "showSuccess('Prueba ok')"], ['accounts', "accShowError('Prueba error','det')", "accShowSuccess('Prueba ok')"],
                            ['goals', "glShowError('Prueba error','det')", "glShowSuccess('Prueba ok')"], ['categories', "showCatError('Prueba error')", "showCatSuccess('Prueba ok')"],
                            ['reminders', "showToast('error','Prueba error')", "showToast('success','Prueba ok')"]]) {

@@ -47,5 +47,12 @@
 
     const success = (msg, opciones = {}) => toast('success', msg, opciones);
 
-    root.CF = Object.freeze({ esc, jsArg, fmt, money, toast, error, success });
+    /**
+     * Fecha YYYY-MM-DD en la hora LOCAL del dispositivo. No usar toISOString(): da la fecha en UTC y en RD (UTC-4)
+     * desde las 8 p. m. ya es «mañana», así que lo registrado de noche no salía en el Inicio hasta el día siguiente.
+     */
+    const isoDate = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const today = () => isoDate(new Date());
+
+    root.CF = Object.freeze({ esc, jsArg, fmt, money, toast, error, success, isoDate, today });
 })(window);

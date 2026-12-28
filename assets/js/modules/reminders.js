@@ -165,7 +165,7 @@ document.getElementById('btn-save-reminder').addEventListener('click', async fun
         // Limpiar modal
         document.getElementById('rem-title').value = '';
         document.getElementById('rem-description').value = '';
-        document.getElementById('rem-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('rem-date').value = CF.today();
         document.getElementById('recurringCheck').checked = false;
         document.getElementById('recurrenceDiv').style.display = 'none';
 

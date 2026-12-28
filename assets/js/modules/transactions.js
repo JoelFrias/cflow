@@ -68,7 +68,7 @@ const TransactionModule = (() => {
             return (Date.now() - ts.getTime()) <= 86400000;
         }
         // Fallback (sin columna created_at): solo permite el día actual
-        const today = new Date().toISOString().split('T')[0];
+        const today = CF.today();
         return t.date === today;
     }
 
@@ -906,7 +906,7 @@ const TransactionModule = (() => {
         filterModalCategories('expense');
 
         // Fecha de hoy
-        document.getElementById('modal-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modal-date').value = CF.today();
 
         // Refrescar cards de cuentas sin selección
         renderAccountCards('account-cards-origin', 'modal-account-id');
@@ -967,7 +967,7 @@ const TransactionModule = (() => {
 
     // ─── Init ─────────────────────────────────────
 
-    document.getElementById('modal-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modal-date').value = CF.today();
     Promise.all([loadFormData(), loadTransactions()]);
 
     return {
