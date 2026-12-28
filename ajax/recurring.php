@@ -1,18 +1,7 @@
 <?php
 // ajax/recurring.php — Transacciones recurrentes (lógica en lib/recurring.php).
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/money.php';
-require_once '../lib/api.php';
-require_once '../lib/transactions.php';
-require_once '../lib/recurring.php';
-
-header('Content-Type: application/json');
-redirectIfNotLoggedIn();
-
-$user_id = (int) $_SESSION['user_id'];
-$action  = trim($_POST['action'] ?? $_GET['action'] ?? '');
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['transactions', 'recurring']);
 
 try {
     switch ($action) {
@@ -51,7 +40,7 @@ try {
             json_ok($run['created'] ? "Se generaron {$run['created']} transacción(es)." : 'No hay nada pendiente.', $run);
 
         default:
-            throw new ApiException('Acción no reconocida.');
+            ajax_unknown_action();
     }
 } catch (Throwable $e) {
     api_handle_exception($pdo, $e, 'recurring.php');

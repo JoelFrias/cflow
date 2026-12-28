@@ -1,20 +1,8 @@
 <?php
 // ajax/cards.php - Maneja todas las operaciones relacionadas con tarjetas (debit y credit) y sus transacciones asociadas.
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
-require_once '../lib/money.php';
-require_once '../lib/api.php';
-require_once '../lib/transactions.php';
-require_once '../lib/cards.php';
-csrf_enforce();
-
-header('Content-Type: application/json');
-
-redirectIfNotLoggedIn();
-
-$user_id = $_SESSION['user_id'];
-$action  = $_POST['action'] ?? $_GET['action'] ?? '';
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['transactions', 'cards']);
 
 try {
     switch ($action) {
@@ -83,8 +71,7 @@ try {
                 }
             }
 
-            echo json_encode([
-                'success'           => true,
+            json_data([
                 'cards'             => $cards,
                 'pay_accounts'      => $dop_accounts,
                 'categories'        => $categories,
@@ -96,7 +83,6 @@ try {
                 'cards_near_limit'  => $cards_near_limit,
                 'cards_over_limit'  => $cards_over_limit,
             ]);
-            break;
 
         // ============================================
         // CREAR TARJETA
@@ -308,12 +294,10 @@ try {
             }
             unset($t);
 
-            echo json_encode([
-                'success'      => true,
+            json_data([
                 'transactions' => $transactions,
                 'card_name'    => $card['name'],
             ]);
-            break;
 
         // ============================================
         // ELIMINAR TRANSACCIÓN DE TARJETA (≤ 3 días)
@@ -323,7 +307,7 @@ try {
             json_ok('Transacción eliminada y balances restaurados correctamente.');
 
         default:
-            throw new Exception("Acción '{$action}' no reconocida.");
+            ajax_unknown_action();
     }
 
 } catch (Throwable $e) {

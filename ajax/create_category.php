@@ -1,15 +1,7 @@
 <?php
 // ajax/create_category.php — Alta rápida de categoría (usada desde el modal de transacciones). Lógica en lib/categories.php.
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/api.php';
-require_once '../lib/categories.php';
-
-header('Content-Type: application/json');
-redirectIfNotLoggedIn();
-
-$user_id = (int) ($_SESSION['user_id'] ?? 0);
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id] = ajax_boot(['categories']);
 
 try {
     $parent = isset($_POST['parent_id']) && $_POST['parent_id'] !== '' ? (int) $_POST['parent_id'] : null;

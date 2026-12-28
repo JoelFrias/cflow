@@ -1,18 +1,7 @@
 <?php
 // ajax/goals.php — Metas de ahorro (lógica en lib/savings.php).
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/money.php';
-require_once '../lib/api.php';
-require_once '../lib/transactions.php';
-require_once '../lib/savings.php';
-
-header('Content-Type: application/json');
-redirectIfNotLoggedIn();
-
-$user_id = (int) $_SESSION['user_id'];
-$action  = trim($_POST['action'] ?? $_GET['action'] ?? '');
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['transactions', 'savings']);
 
 function goal_row(PDO $pdo, int $id, int $uid): array
 {
@@ -73,7 +62,7 @@ try {
             json_ok("Meta \"{$g['name']}\" eliminada correctamente.", ['goal_id' => $gid]);
 
         default:
-            throw new ApiException('Acción no reconocida.');
+            ajax_unknown_action();
     }
 } catch (Throwable $e) {
     api_handle_exception($pdo, $e, 'goals');

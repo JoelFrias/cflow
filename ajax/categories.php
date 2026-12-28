@@ -1,25 +1,8 @@
 <?php
 // ajax/categories.php
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/api.php';
-require_once '../lib/categories.php';
-
-header('Content-Type: application/json');
-
-redirectIfNotLoggedIn();
-
-$user_id = (int) ($_SESSION['user_id'] ?? 0);
-$action  = $_POST['action'] ?? $_GET['action'] ?? '';
-
-const VALID_TYPES = ['income', 'expense'];
-
-function inTransaction(PDO $pdo): bool
-{
-    try { return $pdo->inTransaction(); } catch (Throwable) { return false; }
-}
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['categories']);
 
 try {
     switch ($action) {
@@ -53,18 +36,12 @@ try {
             }
             unset($cat);
 
-            echo json_encode(['success' => true, 'categories' => $categories]);
-            break;
+            json_data(['categories' => $categories]);
 
         case 'add_category':
             $parent = isset($_POST['parent_id']) && $_POST['parent_id'] !== '' ? (int) $_POST['parent_id'] : null;
             $new_category = category_create($pdo, $user_id, trim($_POST['name'] ?? ''), trim($_POST['type'] ?? ''), $parent);
-            echo json_encode([
-                'success'  => true,
-                'message'  => 'Categoría creada.',
-                'category' => $new_category,
-            ]);
-            break;
+            json_ok('Categoría creada.', ['category' => $new_category]);
 
         // ============================================
         // HABILITAR / DESHABILITAR CATEGORÍA
@@ -114,13 +91,10 @@ try {
 
             $pdo->commit();
 
-            echo json_encode([
-                'success'   => true,
-                'message'   => 'Categoría "' . $cat['name'] . '" ' . $label . '.',
+            json_ok('Categoría "' . $cat['name'] . '" ' . $label . '.', [
                 'cat_id'    => $cat_id,
                 'is_active' => (bool) $new_state,
             ]);
-            break;
 
         // ============================================
         // ACCIÓN NO RECONOCIDA
@@ -129,7 +103,7 @@ try {
         // desde la interfaz; solo deshabilitar.
         // ============================================
         default:
-            throw new Exception('Acción no reconocida.');
+            ajax_unknown_action();
     }
 
 } catch (Throwable $e) {

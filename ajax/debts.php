@@ -3,30 +3,8 @@
 // Versión refactorizada: transacciones atómicas en todos los escritos,
 // validaciones más estrictas y eliminación segura con reversión contable.
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
-require_once '../lib/money.php';
-require_once '../lib/api.php';
-require_once '../lib/transactions.php';
-require_once '../lib/debts.php';
-csrf_enforce();
-
-header('Content-Type: application/json');
-
-redirectIfNotLoggedIn();
-
-$user_id = (int) $_SESSION['user_id'];
-$action  = $_POST['action'] ?? $_GET['action'] ?? '';
-
-// ─── helper: respuesta de error sin repetir código ───────────────────────────
-function fail(string $msg, string $full = ''): never
-{
-    echo json_encode([
-        'success'      => false,
-        'message'      => $msg
-    ]);
-    exit;
-}
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['transactions', 'debts']);
 
 try {
     switch ($action) {
@@ -58,12 +36,7 @@ try {
             $stmt2->execute([$user_id]);
             $accounts = $stmt2->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode([
-                'success'  => true,
-                'debts'    => $debts,
-                'accounts' => $accounts,
-            ]);
-            break;
+            json_data(['debts' => $debts, 'accounts' => $accounts]);
 
         // ====================================================================
         // REGISTRAR DEUDA
@@ -95,12 +68,12 @@ try {
             $date_from = trim($_GET['date_from'] ?? $_POST['date_from'] ?? '');
             $date_to   = trim($_GET['date_to']   ?? $_POST['date_to']   ?? '');
 
-            if (!$debt_id) fail('ID de deuda inválido.');
+            if (!$debt_id) json_fail('ID de deuda inválido.');
 
             // Validar fechas si se enviaron
             foreach (['date_from' => $date_from, 'date_to' => $date_to] as $field => $val) {
                 if ($val !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $val)) {
-                    fail("Formato de $field incorrecto (esperado YYYY-MM-DD).");
+                    json_fail("Formato de $field incorrecto (esperado YYYY-MM-DD).");
                 }
             }
 
@@ -111,7 +84,7 @@ try {
             $stmt->execute([$debt_id, $user_id]);
             $debt_row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$debt_row) fail('Deuda no encontrada.');
+            if (!$debt_row) json_fail('Deuda no encontrada.');
 
             // Construir cláusula WHERE con parámetros posicionales
             $where  = 'dp.debt_id = ?';
@@ -136,13 +109,11 @@ try {
             $stmt->execute($params);
             $payments = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode([
-                'success'  => true,
+            json_data([
                 'creditor' => $debt_row['creditor'],
                 'payments' => $payments,
                 'total'    => (float) array_sum(array_column($payments, 'amount')),
             ]);
-            break;
 
         case 'delete_payment':
             $r = debt_delete_payment($pdo, $user_id, (int) ($_POST['payment_id'] ?? 0));
@@ -175,7 +146,7 @@ try {
             json_ok('', ['charges' => $st->fetchAll(PDO::FETCH_ASSOC)]);
 
         default:
-            fail("Acción '{$action}' no reconocida.");
+            ajax_unknown_action();
     }
 
 } catch (Throwable $e) {

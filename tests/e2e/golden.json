@@ -2686,21 +2686,294 @@
   }
  },
  "error: acción desconocida (cards)": {
-  "status": 200,
+  "status": 400,
   "body": {
-   "message": "Acción 'nope' no reconocida.",
+   "message": "Acción no reconocida.",
    "success": false
   }
  },
  "error: acción desconocida (adjustments)": {
-  "status": 200,
+  "status": 400,
   "body": {
-   "message": "Acción desconocida.",
+   "message": "Acción no reconocida.",
    "success": false
   }
  },
  "error: exportar sin sesión": {
   "status": 401,
   "body": "Sesión expirada."
+ },
+ "error: GET sin sesión · accounts": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · accounts": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · accounts": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · adjustments": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · adjustments": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · adjustments": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · budgets": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · budgets": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · budgets": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · cards": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · cards": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · cards": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · categories": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · categories": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · categories": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · create_category": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · create_category": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · create_category": {
+  "status": 200,
+  "body": {
+   "message": "El nombre es obligatorio y no puede superar 100 caracteres.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · dashboard": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · dashboard": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · dashboard": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · debts": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · debts": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · debts": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · goals": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · goals": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · goals": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · profile": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · profile": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · profile": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · recurring": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · recurring": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · recurring": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · reminders": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · reminders": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · reminders": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
+ },
+ "error: GET sin sesión · transactions": {
+  "status": 401,
+  "body": {
+   "message": "Sesión expirada.",
+   "success": false
+  }
+ },
+ "error: POST sin sesión ni token · transactions": {
+  "status": 403,
+  "body": {
+   "message": "Token de seguridad inválido. Recarga la página e intenta de nuevo.",
+   "success": false
+  }
+ },
+ "error: POST con sesión, acción vacía · transactions": {
+  "status": 400,
+  "body": {
+   "message": "Acción no reconocida.",
+   "success": false
+  }
  }
 }

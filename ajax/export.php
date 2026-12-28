@@ -1,9 +1,9 @@
 <?php
 // ajax/export.php — Exporta transacciones a CSV (UTF-8 con BOM, abre bien en Excel).
 // GET ?date_from=&date_to=&account=&category=&type=
-require_once '../config/database.php';
-require_once '../lib/security.php';
-require_once '../lib/api.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../lib/security.php';
+require_once __DIR__ . '/../lib/api.php';
 
 if (!isLoggedIn()) { http_response_code(401); exit('Sesión expirada.'); }
 $user_id = (int) $_SESSION['user_id'];

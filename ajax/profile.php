@@ -1,17 +1,8 @@
 <?php
 // ajax/profile.php - Maneja operaciones del perfil del usuario: obtener datos, actualizar perfil, cambiar contraseña.
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/api.php';
-
-header('Content-Type: application/json');
-
-redirectIfNotLoggedIn();
-
-$user_id = (int) $_SESSION['user_id'];
-$action  = trim($_POST['action'] ?? $_GET['action'] ?? '');
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot();
 
 try {
 
@@ -154,7 +145,7 @@ try {
         // ACCIÓN NO RECONOCIDA
         // ============================================================
         default:
-            throw new ApiException('Acción no reconocida.');
+            ajax_unknown_action();
     }
 
 } catch (Throwable $e) {

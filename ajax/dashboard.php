@@ -3,19 +3,8 @@
 // Backend exclusivo para peticiones AJAX del dashboard.
 // Todas las respuestas son JSON.
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/api.php';
-require_once '../lib/recurring.php';
-require_once '../lib/dashboard.php';
-
-header('Content-Type: application/json');
-
-redirectIfNotLoggedIn();
-
-$user_id = (int) ($_SESSION['user_id'] ?? 0);
-$action  = $_POST['action'] ?? $_GET['action'] ?? '';
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['recurring', 'dashboard']);
 
 // ── Helpers de fecha ──────────────────────────────────────────────────────────
 
@@ -61,11 +50,9 @@ $period = $_POST['period'] ?? $_GET['period'] ?? 'current_month';
 
 // ── Respuesta de error centralizada ──────────────────────────────────────────
 
-function jsonError(string $message, int $http_code = 400): void
+function jsonError(string $message, int $http_code = 400): never
 {
-    http_response_code($http_code);
-    echo json_encode(['success' => false, 'message' => $message]);
-    exit();
+    json_fail($message, [], $http_code);
 }
 
 // ── Switch principal ──────────────────────────────────────────────────────────
@@ -129,8 +116,7 @@ try {
             $net_cashflow       = $total_income - $total_expense;
             $total_transactions = (int)   $period_data['total_transactions'];
 
-            echo json_encode([
-                'success'            => true,
+            json_data([
                 'total_dop'          => round($total_dop, 2),
                 'total_usd'          => round($total_usd, 2),
                 'total_owed'         => round($total_owed, 2),
@@ -142,7 +128,6 @@ try {
                 'date_from'          => $date_from,
                 'date_to'            => $date_to,
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Gráfica 1: Gastos por categoría (barras)
@@ -164,12 +149,10 @@ try {
             $stmt->execute([$user_id, $date_from, $date_to]);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode([
-                'success' => true,
+            json_data([
                 'labels'  => array_column($rows, 'name'),
                 'values'  => array_map('floatval', array_column($rows, 'total')),
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Gráfica 2: Tendencia de balance (línea)
@@ -232,13 +215,11 @@ try {
                 $cur->modify('+1 day');
             }
 
-            echo json_encode([
-                'success'  => true,
+            json_data([
                 'labels'   => $labels,
                 'balances' => $balances,
                 'has_movements' => count(array_filter(array_keys($net_by_day), fn($d) => $d <= $date_to)) > 0,
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Últimas 5 transacciones (sin transferencias ni ajustes)
@@ -266,11 +247,9 @@ try {
             ");
             $stmt->execute([$user_id, $date_from, $date_to]);
 
-            echo json_encode([
-                'success'      => true,
+            json_data([
                 'transactions' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Flujo de caja mensual
@@ -318,13 +297,11 @@ try {
                 ];
             }
 
-            echo json_encode([
-                'success'  => true,
+            json_data([
                 'year'     => $year,
                 'has_movements' => count($rows) > 0,
                 'cashflow' => $cashflow,
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Deudas pendientes
@@ -351,13 +328,11 @@ try {
             ");
             $stmt->execute([$user_id, (new DateTime('+30 days'))->format('Y-m-d')]);
 
-            echo json_encode([
-                'success'        => true,
+            json_data([
                 'pending_count'  => (int)   $debts_info['total_pending'],
                 'pending_amount' => (float) $debts_info['total_amount_pending'],
                 'upcoming_debts' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Recordatorios pendientes
@@ -376,11 +351,9 @@ try {
             ");
             $stmt->execute([$user_id]);
 
-            echo json_encode([
-                'success'   => true,
+            json_data([
                 'reminders' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Metas de ahorro
@@ -396,11 +369,9 @@ try {
             ");
             $stmt->execute([$user_id]);
 
-            echo json_encode([
-                'success' => true,
+            json_data([
                 'goals'   => $stmt->fetchAll(PDO::FETCH_ASSOC),
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Cuentas (saldo por cuenta, sin tarjetas)
@@ -421,7 +392,7 @@ try {
             $cstmt = $pdo->prepare("SELECT COUNT(*) FROM accounts WHERE user_id = ? AND is_active = 1 AND type IN ('credit_card','debit_card')");
             $cstmt->execute([$user_id]);
 
-            echo json_encode(['success' => true, 'accounts' => $accounts, 'cards_count' => (int) $cstmt->fetchColumn()]);
+            json_data(['accounts' => $accounts, 'cards_count' => (int) $cstmt->fetchColumn()]);
             break;
 
         // ──────────────────────────────────────────
@@ -430,14 +401,12 @@ try {
         case 'get_budgets':
             $rows = budgets_status($pdo, $user_id, date('Y-m'));
             usort($rows, fn($a, $b) => $b['percent'] <=> $a['percent']);
-            echo json_encode([
-                'success'      => true,
+            json_data([
                 'count'        => count($rows),
                 'budgets'      => array_slice($rows, 0, 5),
                 'total_budget' => round(array_sum(array_column($rows, 'amount_dop')), 2),
                 'total_spent'  => round(array_sum(array_column($rows, 'spent')), 2),
             ]);
-            break;
 
         // ──────────────────────────────────────────
         // Próximos movimientos recurrentes
@@ -458,11 +427,11 @@ try {
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($rows as &$r) $r['amount'] = (float) $r['amount'];
             unset($r);
-            echo json_encode(['success' => true, 'recurring' => $rows]);
+            json_data(['recurring' => $rows]);
             break;
 
         default:
-            jsonError('Acción no reconocida.');
+            ajax_unknown_action();
     }
 
 } catch (PDOException $e) {

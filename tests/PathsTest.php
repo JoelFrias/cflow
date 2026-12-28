@@ -76,6 +76,9 @@ class PathsTest extends TestCase
             // require_once __DIR__ . '/x.php'  → relativo al directorio del archivo
             preg_match_all("/\b(?:require|include)(?:_once)?\s*\(?\s*__DIR__\s*\.\s*['\"]([^'\"\$]+)['\"]/", $src, $m);
             foreach ($m[1] as $p) $found[] = ['file' => $file, 'target' => $this->normalize($dir . '/' . $p)];
+            // require_once $root . '/lib/x.php' (lib/ajax.php: $root = raíz del proyecto)
+            preg_match_all("/\b(?:require|include)(?:_once)?\s*\(?\s*\\\$root\s*\.\s*['\"]([^'\"\\\$]+)['\"]/", $src, $m);
+            foreach ($m[1] as $p) $found[] = ['file' => $file, 'target' => $this->normalize($p)];
             // require_once '../lib/x.php' → los endpoints se ejecutan con su carpeta como directorio de trabajo
             preg_match_all("/\b(?:require|include)(?:_once)?\s*\(?\s*['\"]([^'\"\$]+\.php)['\"]/", $src, $m);
             foreach ($m[1] as $p) {

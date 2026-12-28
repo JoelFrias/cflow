@@ -18,6 +18,13 @@ function json_ok(string $message = '', array $extra = []): never
     exit;
 }
 
+/** Éxito que solo entrega datos: {success:true, ...$payload} (sin clave «message», como las lecturas de listados). */
+function json_data(array $payload): never
+{
+    echo json_encode(array_merge(['success' => true], $payload));
+    exit;
+}
+
 function json_fail(string $message, array $extra = [], int $http = 200): never
 {
     if ($http !== 200) http_response_code($http);

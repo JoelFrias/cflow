@@ -3,10 +3,10 @@
 // Generador de estado de cuenta en PDF usando FPDF
 // Llamado vía GET: ?account_id=X&month=4&year=2026
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../lib/security.php';
 csrf_enforce();
-require_once '../libs/fpdf/fpdf.php';
+require_once __DIR__ . '/../libs/fpdf/fpdf.php';
 
 // ─── Seguridad ────────────────────────────────────────────────
 if (!isset($_SESSION['user_id'])) {

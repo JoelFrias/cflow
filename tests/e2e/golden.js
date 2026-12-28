@@ -80,6 +80,17 @@ const shapeOf = v => Array.isArray(v) ? (v.length ? ['<lista>', shapeOf(v[0])] :
   await raw('error: acción desconocida (adjustments)', 'ajax/adjustments.php', { method: 'POST', headers: ck, body: 'action=nope' });
   await raw('error: exportar sin sesión', 'ajax/export.php', {});
 
+  // Orden de las comprobaciones de CADA endpoint: CSRF (403) → sesión (401) → método (405) → acción.
+  // Protege la etapa E4 (arranque común de ajax/): si cambia el orden, cambian estos códigos.
+  const ENDPOINTS = [['accounts', 'get_accounts'], ['adjustments', 'get_data'], ['budgets', 'list'], ['cards', 'get_cards'], ['categories', 'get_categories'],
+    ['create_category', ''], ['dashboard', 'get_kpis'], ['debts', 'get_debts'], ['goals', 'get_goals'], ['profile', 'get_profile'],
+    ['recurring', 'list'], ['reminders', 'add'], ['transactions', 'get_transactions']];
+  for (const [ep, act] of ENDPOINTS) {
+    await raw(`error: GET sin sesión · ${ep}`, `ajax/${ep}.php?action=${act}`, {});
+    await raw(`error: POST sin sesión ni token · ${ep}`, `ajax/${ep}.php`, form1(`action=${act}`));
+    await raw(`error: POST con sesión, acción vacía · ${ep}`, `ajax/${ep}.php`, { method: 'POST', headers: ck, body: 'action=' });
+  }
+
   await browser.close();
 
   const text = JSON.stringify(out, null, 1) + '\n';

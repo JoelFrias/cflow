@@ -1,19 +1,8 @@
 <?php
 // ajax/transactions.php - Maneja operaciones CRUD para transacciones, con filtros y paginación.
 
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/money.php';
-require_once '../lib/api.php';
-require_once '../lib/transactions.php';
-
-header('Content-Type: application/json');
-
-redirectIfNotLoggedIn();
-
-$user_id = (int) $_SESSION['user_id'];
-$action  = trim($_POST['action'] ?? $_GET['action'] ?? '');
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['transactions']);
 
 // Tipos de transacción válidos (única fuente de verdad)
 const VALID_TYPES = ['income', 'expense', 'transfer'];
@@ -137,15 +126,13 @@ try {
             $list_stmt->execute();
             $transactions = $list_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode([
-                'success'       => true,
+            json_data([
                 'transactions'  => $transactions,
                 'total_records' => $total_records,
                 'total_pages'   => $total_pages,
                 'page'          => $page,
                 'limit'         => $limit,
             ]);
-            break;
 
         // ============================================================
         // OBTENER DATOS PARA MODALES (cuentas, categorías, monedas)
@@ -180,14 +167,12 @@ try {
             $all_currencies = $pdo->query("SELECT * FROM currencies ORDER BY code ASC")
                                   ->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode([
-                'success'            => true,
+            json_data([
                 'accounts'           => $accounts,
                 'income_categories'  => $income_categories,
                 'expense_categories' => $expense_categories,
                 'currencies'         => $all_currencies,
             ]);
-            break;
 
         // ============================================================
         // AGREGAR / ELIMINAR / EDITAR (lógica en lib/transactions.php)
@@ -216,8 +201,7 @@ try {
         // ACCIÓN NO RECONOCIDA
         // ============================================================
         default:
-            $safe = htmlspecialchars($action, ENT_QUOTES, 'UTF-8');
-            throw new Exception("Acción '{$safe}' no reconocida.");
+            ajax_unknown_action();
     }
 
 } catch (Throwable $e) {

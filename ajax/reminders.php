@@ -1,19 +1,7 @@
 <?php
 // ajax/reminders.php — Recordatorios (lógica en lib/reminders.php). Solo POST.
-require_once '../config/database.php';
-require_once '../lib/security.php';
-csrf_enforce();
-require_once '../lib/api.php';
-require_once '../lib/recurring.php';
-require_once '../lib/reminders.php';
-
-header('Content-Type: application/json');
-redirectIfNotLoggedIn();
-
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_fail('Método no permitido. Use POST.', [], 405);
-
-$user_id = (int) $_SESSION['user_id'];
-$action  = $_POST['action'] ?? '';
+require_once __DIR__ . '/../lib/ajax.php';
+[$pdo, $user_id, $action] = ajax_boot(['recurring', 'reminders'], ['post_only' => true]);
 
 try {
     switch ($action) {
@@ -35,7 +23,7 @@ try {
             json_ok('Recordatorio eliminado correctamente', ['id' => $id]);
 
         default:
-            throw new ApiException('Acción desconocida.');
+            ajax_unknown_action();
     }
 } catch (Throwable $e) {
     api_handle_exception($pdo, $e, 'reminders');
