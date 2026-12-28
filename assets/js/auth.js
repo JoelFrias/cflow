@@ -287,6 +287,11 @@ async function doRegister() {
         showMsg('reg-error', 'Corrige los errores marcados antes de continuar.');
         return;
     }
+    if (!$('reg-terms').checked) {
+        showMsg('reg-error', 'Debes aceptar los Términos y la Política de privacidad para crear tu cuenta.');
+        $('reg-terms').focus();
+        return;
+    }
 
     setBusy('register-btn', true);
     try {
@@ -296,6 +301,8 @@ async function doRegister() {
         fd.append('username', username);
         fd.append('email',    email);
         fd.append('password', password);
+        fd.append('accept_terms', '1');
+        fd.append('website', $('reg-website').value);   // campo trampa antispam: las personas lo dejan vacío
 
         const res  = await fetch(API, { method: 'POST', body: fd });
         const data = await res.json();
@@ -306,6 +313,7 @@ async function doRegister() {
 
             // Limpiar form y redirigir a tab login tras 1.5 s
             setTimeout(() => {
+                $('reg-terms').checked = false;
                 ['reg-name', 'reg-username', 'reg-email', 'reg-password'].forEach(id => {
                     $(id).value = '';
                     $(id).classList.remove('field-ok', 'field-error');

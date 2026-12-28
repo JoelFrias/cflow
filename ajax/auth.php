@@ -4,8 +4,10 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../lib/security.php';
+require_once __DIR__ . '/../lib/antispam.php';
 
 header('Content-Type: application/json');
+header('X-Robots-Tag: noindex, nofollow');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
@@ -144,6 +146,15 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     rl_guard($pdo, 'register:ip:' . client_ip(), 5, 3600);
     rl_hit($pdo, 'register:ip:' . client_ip());
 
+    // Antispam: campo trampa y tiempo mínimo (lib/antispam.php). A un robot evidente se le finge éxito.
+    $verdict = antispam_verdict($_POST, $_SESSION, time());
+    if ($verdict === 'bot') {
+        json_out(true, 'Cuenta creada. Ya puedes iniciar sesión.');
+    }
+    if ($verdict !== 'ok') {
+        json_out(false, antispam_message($verdict));
+    }
+
     $name     = trim($_POST['name']     ?? '');
     $username = trim($_POST['username'] ?? '');
     $email    = trim($_POST['email']    ?? '');
@@ -164,6 +175,9 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (mb_strlen($name) > 100 || mb_strlen($email) > 150) {
         json_out(false, 'El nombre o el email son demasiado largos.');
+    }
+    if (($_POST['accept_terms'] ?? '') !== '1') {
+        json_out(false, 'Debes aceptar los Términos y la Política de privacidad para crear tu cuenta.');
     }
 
     // — Registro dentro de transacción para garantizar atomicidad —

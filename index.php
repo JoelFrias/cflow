@@ -11,26 +11,26 @@ if (PHP_VERSION_ID < 80100) {
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/lib/view.php';       // asset(): enlaces con ?v=filemtime
+require_once __DIR__ . '/lib/site.php';       // SEO, iconos, aviso de cookies y analítica
+require_once __DIR__ . '/lib/antispam.php';   // marca de tiempo del formulario de registro
 
 if (isLoggedIn()) {
     include 'layout/main_layout.php';
     exit();
 }
+antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de envío, lib/antispam.php)
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>CFlow - Finanzas Personales</title>
+<?php site_head(['title' => SITE_TITLE, 'description' => SITE_DESCRIPTION, 'path' => '']); site_preconnect(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/auth.css') ?>" rel="stylesheet">
-    <link rel="icon" href="assets/img/favicon.ico" type="image/x-icon">
-
 </head>
-<body class="auth-body">
+<body class="auth-body" data-cf-area="public">
 
 <div class="auth-page">
     <div class="auth-card">
@@ -39,7 +39,7 @@ if (isLoggedIn()) {
         <div class="auth-header">
             <div class="auth-logo-row">
                 <div class="auth-logo-icon">
-                    <i class="fas fa-dollar-sign"></i>
+                    <img src="assets/img/icon.svg" width="36" height="36" alt="">
                 </div>
                 <span class="auth-logo-name">CFlow</span>
             </div>
@@ -69,14 +69,14 @@ if (isLoggedIn()) {
 
                 <form onsubmit="return false;">
                     <div class="auth-field">
-                        <label>Usuario o email</label>
-                        <input type="text" id="login-username" placeholder="tu@email.com"
-                               autocomplete="username" required>
+                        <label for="login-username">Usuario o email</label>
+                        <input type="text" id="login-username" name="username" placeholder="tu@email.com"
+                               autocomplete="username" maxlength="150" autocapitalize="none" spellcheck="false" required>
                     </div>
                     <div class="auth-field">
-                        <label>Contraseña</label>
-                        <input type="password" id="login-password" placeholder="••••••••"
-                               autocomplete="current-password" required>
+                        <label for="login-password">Contraseña</label>
+                        <input type="password" id="login-password" name="password" placeholder="••••••••"
+                               autocomplete="current-password" maxlength="1024" required>
                     </div>
                     <button type="submit" class="auth-btn" id="login-btn" onclick="doLogin()">
                         <span class="btn-label">Ingresar</span>
@@ -99,29 +99,31 @@ if (isLoggedIn()) {
 
                 <form onsubmit="return false;">
                     <div class="auth-field">
-                        <label>Nombre completo</label>
-                        <input type="text" id="reg-name" placeholder="Juan Pérez"
-                               autocomplete="name" required>
+                        <label for="reg-name">Nombre completo</label>
+                        <input type="text" id="reg-name" name="name" placeholder="Juan Pérez"
+                               autocomplete="name" maxlength="100" required>
                     </div>
                     <div class="auth-field">
-                        <label>Usuario</label>
-                        <input type="text" id="reg-username" placeholder="juanperez"
+                        <label for="reg-username">Usuario</label>
+                        <input type="text" id="reg-username" name="username" placeholder="juanperez"
                                oninput="checkField('username')"
-                               autocomplete="off" spellcheck="false" required>
+                               autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\-]{3,20}"
+                               autocapitalize="none" spellcheck="false" required
+                               title="Entre 3 y 20 caracteres: letras, números, punto, guion y guion bajo">
                         <p class="field-msg" id="msg-username"></p>
                     </div>
                     <div class="auth-field">
-                        <label>Email</label>
-                        <input type="email" id="reg-email" placeholder="tu@email.com"
+                        <label for="reg-email">Email</label>
+                        <input type="email" id="reg-email" name="email" placeholder="tu@email.com"
                                oninput="checkField('email')"
-                               autocomplete="email" required>
+                               autocomplete="email" maxlength="150" inputmode="email" autocapitalize="none" required>
                         <p class="field-msg" id="msg-email"></p>
                     </div>
                     <div class="auth-field">
-                        <label>Contraseña</label>
-                        <input type="password" id="reg-password" placeholder="Mínimo 6 caracteres"
+                        <label for="reg-password">Contraseña</label>
+                        <input type="password" id="reg-password" name="password" placeholder="Mínimo 8 caracteres"
                                oninput="evalPassword()"
-                               autocomplete="new-password" required>
+                               autocomplete="new-password" minlength="8" maxlength="72" required>
                         <div class="strength-bar">
                             <div class="strength-seg" id="seg1"></div>
                             <div class="strength-seg" id="seg2"></div>
@@ -129,6 +131,16 @@ if (isLoggedIn()) {
                             <div class="strength-seg" id="seg4"></div>
                         </div>
                         <p class="field-msg" id="msg-password"></p>
+                    </div>
+                    <!-- Campo trampa antispam: invisible para personas (CSS) y para lectores de pantalla; los robots lo rellenan -->
+                    <div class="auth-hp" aria-hidden="true">
+                        <label for="reg-website">No llenes este campo</label>
+                        <input type="text" id="reg-website" name="website" tabindex="-1" autocomplete="off" value="">
+                    </div>
+                    <div class="auth-terms">
+                        <input type="checkbox" id="reg-terms" name="accept_terms" value="1" required>
+                        <label for="reg-terms">He leído y acepto los <a href="/terminos.php" target="_blank" rel="noopener">Términos y condiciones</a>
+                            y la <a href="/privacidad.php" target="_blank" rel="noopener">Política de privacidad</a>.</label>
                     </div>
                     <button type="submit" class="auth-btn" id="register-btn" onclick="doRegister()">
                         <span class="btn-label">Crear cuenta</span>
@@ -143,10 +155,11 @@ if (isLoggedIn()) {
             </div>
 
         </div><!-- /auth-body-inner -->
+        <?= site_legal_links('cf-legal auth-legal') ?>
     </div><!-- /auth-card -->
 </div><!-- /auth-page -->
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="<?= asset('assets/js/auth.js') ?>"></script>
+<?php site_consent(); ?>
 </body>
 </html>

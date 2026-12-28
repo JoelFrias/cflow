@@ -17,7 +17,7 @@ const check = (ok, msg) => { console.log((ok ? '  ✓ ' : '  ✗ ') + msg); if (
 
 (async () => {
   if (!USER || !PASS) { console.error('Define E2E_USER y E2E_PASS'); process.exit(2); }
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new' });
+  const browser = await require('./lib').launch();      // ya con la decisión de cookies tomada (el aviso tapa clics)
   for (const [name, w, h] of [['desktop', 1366, 900], ['móvil', 390, 844]]) {
     console.log(`\n== ${name} ==`);
     const page = await browser.newPage();

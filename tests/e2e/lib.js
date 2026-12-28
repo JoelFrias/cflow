@@ -9,8 +9,22 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8099';
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function launch() {
-  return puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
+/**
+ * Por defecto las pestañas entran como una persona que YA decidió sobre las cookies (localStorage «cf-consent»):
+ * si no, el aviso de la primera visita tapa botones y rompe los clics de las pruebas de flujo.
+ * { banner: true } deja el aviso visible (a11y.js y mobile.js lo auditan tal como lo ve una visita nueva).
+ */
+async function launch({ banner = false } = {}) {
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
+  if (!banner) {
+    const newPage = browser.newPage.bind(browser);
+    browser.newPage = async (...a) => {
+      const page = await newPage(...a);
+      await page.evaluateOnNewDocument(() => { try { localStorage.setItem('cf-consent', 'denied'); } catch (e) {} });
+      return page;
+    };
+  }
+  return browser;
 }
 
 /** Registra un usuario nuevo y entra por el formulario. Devuelve { page, user }. */
@@ -20,9 +34,10 @@ async function loginNewUser(browser, { width = 1280, height = 900, mobile = fals
   const id = prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const user = { name: 'E2E ' + id, username: id, email: id + '@x.com', password: 'Demo12345' };
   await page.goto(BASE + '/index.php', { waitUntil: 'networkidle2' });
+  await sleep(2300);   // antispam: el servidor rechaza un registro enviado < 2 s después de pintar el formulario (lib/antispam.php)
   const reg = await page.evaluate(async u => {
     const r = await fetch('ajax/auth.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ action: 'register', name: u.name, username: u.username, email: u.email, password: u.password }) });
+      body: new URLSearchParams({ action: 'register', name: u.name, username: u.username, email: u.email, password: u.password, accept_terms: '1', website: '' }) });
     return r.json();
   }, user);
   if (!reg.success) throw new Error('No se pudo registrar el usuario de prueba: ' + (reg.message || JSON.stringify(reg)) +
