@@ -83,7 +83,7 @@ function buildCardInnerHTML(card) {
     const deleteBtn = canDelete
         ? `<button class="card-action-btn" style="flex:0 0 36px;" title="Eliminar tarjeta"
                onclick="confirmDelete(${card.id},${jsArg(card.name)})">
-               <i class="fas fa-trash" style="font-size:11px;color:#e24b4a;"></i>
+               <i class="fas fa-trash" style="font-size:11px;color:var(--cf-danger);"></i>
            </button>`
         : '';
 
@@ -122,8 +122,8 @@ function buildCardInnerHTML(card) {
             <button class="card-action-btn btn-pay" onclick="openPayModal(${card.id})">
                 <i class="fas fa-money-bill-wave" style="font-size:10px;"></i> Pagar
             </button>
-            <button class="card-action-btn" onclick="openHistoryModal(${card.id},${jsArg(card.name)})">
-                <i class="fas fa-history" style="font-size:10px;"></i>
+            <button class="card-action-btn" onclick="openHistoryModal(${card.id},${jsArg(card.name)})" aria-label="Ver historial de ${escapeHtml(card.name)}" title="Historial">
+                <i class="fas fa-history" style="font-size:10px;" aria-hidden="true"></i>
             </button>
             ${deleteBtn}
         </div>
@@ -289,7 +289,7 @@ function renderMobileDetailPanel(card) {
                 const isCre = t.row_type === 'credit';
                 const signo = isExp ? '+' : '-';
                 const cls   = isExp ? 'text-danger' : (isCre ? 'text-teal' : 'text-success');
-                const style = isExp ? 'color:#e24b4a' : (isCre ? 'color:var(--credit-mid)' : 'color:var(--success-mid)');
+                const style = isExp ? 'color:var(--cf-danger)' : (isCre ? 'color:var(--credit-mid)' : 'color:var(--success-mid)');
                 const badgeCls = isExp ? 'tx-gasto' : (isCre ? 'tx-credito' : 'tx-pago');
                 const badgeLbl = isExp ? 'Gasto' : (isCre ? 'Crédito' : 'Pago');
                 const fecha = new Date(t.date+'T00:00:00').toLocaleDateString('es-DO',{day:'numeric',month:'short'});

@@ -40,20 +40,20 @@ $ajax_category_url = 'ajax/create_category.php';
         <div class="tx-filter-body">
             <div class="filter-grid">
                 <div class="filter-full">
-                    <label class="filter-label">Buscar</label>
+                    <label class="filter-label" for="filter-search">Buscar</label>
                     <div style="position:relative">
-                        <input type="text" id="filter-search" class="filter-input" placeholder="Descripción, cuenta o categoría…">
-                        <button id="clearSearchBtn" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#999;font-size:14px;padding:2px 4px">✕</button>
+                        <input type="text" id="filter-search" maxlength="100" class="filter-input" placeholder="Descripción, cuenta o categoría…">
+                        <button id="clearSearchBtn" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--cf-muted);font-size:14px;padding:2px 4px">✕</button>
                     </div>
                 </div>
                 <div>
-                    <label class="filter-label">Cuenta</label>
+                    <label class="filter-label" for="filter-account">Cuenta</label>
                     <select id="filter-account" class="filter-input">
                         <option value="">Todas las cuentas</option>
                     </select>
                 </div>
                 <div>
-                    <label class="filter-label">Tipo</label>
+                    <label class="filter-label" for="filter-type">Tipo</label>
                     <select id="filter-type" class="filter-input">
                         <option value="">Todos</option>
                         <option value="income">Ingresos</option>
@@ -62,25 +62,25 @@ $ajax_category_url = 'ajax/create_category.php';
                     </select>
                 </div>
                 <div>
-                    <label class="filter-label">Categoría</label>
+                    <label class="filter-label" for="filter-category">Categoría</label>
                     <select id="filter-category" class="filter-input">
                         <option value="">Todas las categorías</option>
                     </select>
                 </div>
                 <div>
-                    <label class="filter-label">Desde</label>
+                    <label class="filter-label" for="filter-date-from">Desde</label>
                     <input type="date" id="filter-date-from" class="filter-input">
                 </div>
                 <div>
-                    <label class="filter-label">Hasta</label>
+                    <label class="filter-label" for="filter-date-to">Hasta</label>
                     <input type="date" id="filter-date-to" class="filter-input">
                 </div>
                 <div>
-                    <label class="filter-label">Monto mín.</label>
+                    <label class="filter-label" for="filter-min-amount">Monto mín.</label>
                     <input type="number" step="0.01" id="filter-min-amount" class="filter-input" placeholder="0.00">
                 </div>
                 <div>
-                    <label class="filter-label">Monto máx.</label>
+                    <label class="filter-label" for="filter-max-amount">Monto máx.</label>
                     <input type="number" step="0.01" id="filter-max-amount" class="filter-input" placeholder="999999">
                 </div>
             </div>
@@ -94,13 +94,13 @@ $ajax_category_url = 'ajax/create_category.php';
     <!-- ── Barra de controles ── -->
     <div class="tx-controls-bar">
         <div style="display:flex;align-items:center;gap:8px">
-            <select id="limitSelect" class="filter-input" style="width:auto;padding:5px 10px;font-size:12px">
+            <select id="limitSelect" class="filter-input" aria-label="Registros por página" style="width:auto;padding:5px 10px;font-size:12px">
                 <option value="10">10</option>
                 <option value="25">25</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
             </select>
-            <span id="records-info" style="font-size:12px;color:#888"></span>
+            <span id="records-info" style="font-size:12px;color:var(--cf-muted)" aria-live="polite"></span>
         </div> <!-- Temporalmente desactivado
         <button class="btn-new-tx" data-bs-toggle="modal" data-bs-target="#transactionModal">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -134,7 +134,7 @@ $ajax_category_url = 'ajax/create_category.php';
         <div class="modal-content tx-modal-content">
             <div class="modal-header tx-modal-header">
                 <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Transacción</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
 
@@ -181,7 +181,7 @@ $ajax_category_url = 'ajax/create_category.php';
                 <!-- ── Cuenta origen (cards) ── -->
                 <div class="mb-3">
                     <label class="form-label tx-form-label" id="labelAccountOrigin">Cuenta</label>
-                    <div class="account-cards-grid" id="account-cards-origin">
+                    <div class="account-cards-grid" id="account-cards-origin" role="group" aria-labelledby="labelAccountOrigin" tabindex="0">
                         <div style="color:var(--cf-faint);font-size:13px;padding:10px 0">Cargando cuentas…</div>
                     </div>
                     <input type="hidden" id="modal-account-id">
@@ -189,14 +189,14 @@ $ajax_category_url = 'ajax/create_category.php';
 
                 <!-- ── Cuenta destino (cards — solo transferencia) ── -->
                 <div class="mb-3 d-none" id="transferToDiv">
-                    <label class="form-label tx-form-label">Cuenta destino</label>
-                    <div class="account-cards-grid" id="account-cards-dest"></div>
+                    <label class="form-label tx-form-label" id="labelAccountDest">Cuenta destino</label>
+                    <div class="account-cards-grid" id="account-cards-dest" role="group" aria-labelledby="labelAccountDest" tabindex="0"></div>
                     <input type="hidden" id="modal-transfer-to">
                 </div>
 
                 <!-- ── Categoría (oculta en transferencias) ── -->
                 <div class="mb-3" id="categoryDiv">
-                    <label class="form-label tx-form-label">Categoría</label>
+                    <label class="form-label tx-form-label" for="modal-category-id">Categoría</label>
                     <div style="display:flex;gap:8px">
                         <select id="modal-category-id" class="form-control tx-form-control">
                             <option value="">Seleccionar categoría</option>
@@ -209,18 +209,18 @@ $ajax_category_url = 'ajax/create_category.php';
 
                 <!-- Monto -->
                 <div class="mb-3">
-                    <label class="form-label tx-form-label">Monto</label>
+                    <label class="form-label tx-form-label" for="modal-amount">Monto</label>
                     <input type="number" step="0.01" id="modal-amount" class="form-control tx-form-control" placeholder="0.00">
                 </div>
                 <div class="mb-3 d-none" id="modal-equiv-div">
-                    <label class="form-label tx-form-label" id="modal-equiv-label">Equivalente en RD$</label>
+                    <label class="form-label tx-form-label" id="modal-equiv-label" for="modal-equiv">Equivalente en RD$</label>
                     <input type="number" step="0.01" id="modal-equiv" class="form-control tx-form-control" placeholder="0.00">
                 </div>
 
                 <!-- Descripción -->
                 <div class="mb-1">
-                    <label class="form-label tx-form-label">Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
-                    <textarea id="modal-description" class="form-control tx-form-control" rows="2"
+                    <label class="form-label tx-form-label" for="modal-description">Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
+                    <textarea id="modal-description" maxlength="255" class="form-control tx-form-control" rows="2"
                               placeholder="Ej: Compra en supermercado…"></textarea>
                 </div>
 
@@ -242,15 +242,15 @@ $ajax_category_url = 'ajax/create_category.php';
         <div class="modal-content tx-modal-content">
             <div class="modal-header tx-modal-header">
                 <h5 class="modal-title" style="font-size:15px;font-weight:500">Nueva Categoría</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <div class="mb-3">
-                    <label class="form-label tx-form-label">Nombre</label>
-                    <input type="text" id="quickCategoryName" class="form-control tx-form-control" placeholder="Ej: Transporte…">
+                    <label class="form-label tx-form-label" for="quickCategoryName">Nombre</label>
+                    <input type="text" id="quickCategoryName" maxlength="100" class="form-control tx-form-control" placeholder="Ej: Transporte…">
                 </div>
                 <div class="mb-1">
-                    <label class="form-label tx-form-label">Tipo</label>
+                    <label class="form-label tx-form-label" for="quickCategoryType">Tipo</label>
                     <select id="quickCategoryType" class="form-control tx-form-control">
                         <option value="income">Ingreso</option>
                         <option value="expense">Gasto</option>
@@ -276,7 +276,7 @@ $ajax_category_url = 'ajax/create_category.php';
                     Editar Transacción
                     <span id="edit-tx-id-badge" style="font-size:12px;color:var(--cf-faint);font-weight:400;margin-left:6px"></span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <input type="hidden" id="edit-transaction-id">
@@ -321,20 +321,20 @@ $ajax_category_url = 'ajax/create_category.php';
                 <!-- Cuenta origen -->
                 <div class="mb-3">
                     <label class="form-label tx-form-label" id="edit-labelAccountOrigin">Cuenta</label>
-                    <div class="account-cards-grid" id="edit-account-cards-origin"></div>
+                    <div class="account-cards-grid" id="edit-account-cards-origin" role="group" aria-labelledby="edit-labelAccountOrigin" tabindex="0"></div>
                     <input type="hidden" id="edit-modal-account-id">
                 </div>
 
                 <!-- Cuenta destino (solo transferencia) -->
                 <div class="mb-3 d-none" id="edit-transferToDiv">
-                    <label class="form-label tx-form-label">Cuenta destino</label>
-                    <div class="account-cards-grid" id="edit-account-cards-dest"></div>
+                    <label class="form-label tx-form-label" id="edit-labelAccountDest">Cuenta destino</label>
+                    <div class="account-cards-grid" id="edit-account-cards-dest" role="group" aria-labelledby="edit-labelAccountDest" tabindex="0"></div>
                     <input type="hidden" id="edit-modal-transfer-to">
                 </div>
 
                 <!-- Categoría -->
                 <div class="mb-3" id="edit-categoryDiv">
-                    <label class="form-label tx-form-label">Categoría</label>
+                    <label class="form-label tx-form-label" for="edit-modal-category-id">Categoría</label>
                     <select id="edit-modal-category-id" class="form-control tx-form-control">
                         <option value="">Seleccionar categoría</option>
                     </select>
@@ -342,26 +342,26 @@ $ajax_category_url = 'ajax/create_category.php';
 
                 <!-- Monto -->
                 <div class="mb-3">
-                    <label class="form-label tx-form-label">Monto</label>
+                    <label class="form-label tx-form-label" for="edit-modal-amount">Monto</label>
                     <input type="number" step="0.01" id="edit-modal-amount" class="form-control tx-form-control" placeholder="0.00">
                 </div>
                 <div class="mb-3 d-none" id="edit-modal-equiv-div">
-                    <label class="form-label tx-form-label" id="edit-modal-equiv-label">Equivalente en RD$</label>
+                    <label class="form-label tx-form-label" id="edit-modal-equiv-label" for="edit-modal-equiv">Equivalente en RD$</label>
                     <input type="number" step="0.01" id="edit-modal-equiv" class="form-control tx-form-control" placeholder="0.00">
                 </div>
 
                 <!-- Fecha -->
                 <div class="mb-3">
-                    <label class="form-label tx-form-label">Fecha</label>
+                    <label class="form-label tx-form-label" for="edit-modal-date">Fecha</label>
                     <input type="date" id="edit-modal-date" class="form-control tx-form-control">
                 </div>
 
                 <!-- Descripción -->
                 <div class="mb-1">
-                    <label class="form-label tx-form-label">
+                    <label class="form-label tx-form-label" for="edit-modal-description">
                         Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span>
                     </label>
-                    <textarea id="edit-modal-description" class="form-control tx-form-control" rows="2"
+                    <textarea id="edit-modal-description" maxlength="255" class="form-control tx-form-control" rows="2"
                               placeholder="Ej: Compra en supermercado…"></textarea>
                 </div>
 

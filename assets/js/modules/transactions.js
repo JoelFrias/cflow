@@ -182,7 +182,7 @@ const TransactionModule = (() => {
 
             return `
             <div class="tx-item">
-                <div class="tx-scroll" id="sc${t.id}">
+                <div class="tx-scroll" id="sc${t.id}" tabindex="0" role="group" aria-label="Acciones de la transacción ${t.id}">
                     <div class="tx-panel">
                         <div class="tx-dot ${dotCls}">${listIcon(t.type)}</div>
                         <div class="tx-main">
@@ -272,7 +272,7 @@ const TransactionModule = (() => {
                                 <th>Monto</th>
                                 <th>DOP</th>
                                 <th>Descripción</th>
-                                <th></th>
+                                <th><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
                         <tbody>${rows}</tbody>
@@ -981,4 +981,3 @@ const TransactionModule = (() => {
 
 })();
 
-console.log('[TransactionModule] Módulo cargado.');

@@ -63,15 +63,15 @@ if (!isset($_SESSION['user_id'])) {
         <div class="modal-content cf-modal">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Nueva Tarjeta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">Nombre de la tarjeta</label>
-                    <input type="text" id="card-name" class="form-control" placeholder="Ej: Visa Platinum" required>
+                    <label class="form-label" for="card-name">Nombre de la tarjeta</label>
+                    <input type="text" id="card-name" maxlength="100" class="form-control" placeholder="Ej: Visa Platinum" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Tipo</label>
+                    <label class="form-label" for="card-type">Tipo</label>
                     <select id="card-type" class="form-control" required>
                         <option value="debit_card">Tarjeta de Débito</option>
                         <option value="credit_card">Tarjeta de Crédito</option>
@@ -79,21 +79,21 @@ if (!isset($_SESSION['user_id'])) {
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Límite (USD)</label>
+                        <label class="form-label" for="card-limit-usd">Límite (USD)</label>
                         <input type="number" step="0.01" id="card-limit-usd" class="form-control" placeholder="Opcional">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Límite (DOP)</label>
+                        <label class="form-label" for="card-limit-dop">Límite (DOP)</label>
                         <input type="number" step="0.01" id="card-limit-dop" class="form-control" placeholder="Opcional">
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Deuda actual (USD)</label>
+                        <label class="form-label" for="card-initial-usd">Deuda actual (USD)</label>
                         <input type="number" step="0.01" min="0" id="card-initial-usd" class="form-control" placeholder="0.00">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Deuda actual (DOP)</label>
+                        <label class="form-label" for="card-initial-dop">Deuda actual (DOP)</label>
                         <input type="number" step="0.01" min="0" id="card-initial-dop" class="form-control" placeholder="0.00">
                     </div>
                 </div>
@@ -121,16 +121,16 @@ if (!isset($_SESSION['user_id'])) {
         <div class="modal-content cf-modal">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-pencil-alt me-2"></i>Editar Tarjeta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="edit-card-id">
                 <div class="mb-3">
-                    <label class="form-label">Nombre de la tarjeta</label>
-                    <input type="text" id="edit-card-name" class="form-control" placeholder="Ej: Visa Platinum" required>
+                    <label class="form-label" for="edit-card-name">Nombre de la tarjeta</label>
+                    <input type="text" id="edit-card-name" maxlength="100" class="form-control" placeholder="Ej: Visa Platinum" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Tipo</label>
+                    <label class="form-label" for="edit-card-type">Tipo</label>
                     <select id="edit-card-type" class="form-control" required>
                         <option value="debit_card">Tarjeta de Débito</option>
                         <option value="credit_card">Tarjeta de Crédito</option>
@@ -138,11 +138,11 @@ if (!isset($_SESSION['user_id'])) {
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Límite (USD)</label>
+                        <label class="form-label" for="edit-card-limit-usd">Límite (USD)</label>
                         <input type="number" step="0.01" id="edit-card-limit-usd" class="form-control" placeholder="Opcional">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Límite (DOP)</label>
+                        <label class="form-label" for="edit-card-limit-dop">Límite (DOP)</label>
                         <input type="number" step="0.01" id="edit-card-limit-dop" class="form-control" placeholder="Opcional">
                     </div>
                 </div>
@@ -170,34 +170,34 @@ if (!isset($_SESSION['user_id'])) {
         <div class="modal-content cf-modal">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-shopping-cart"></i> Registrar Gasto</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="expense-card-id">
                 <div class="mb-3">
-                    <label class="form-label">Moneda del gasto</label>
+                    <label class="form-label" for="expense-currency">Moneda del gasto</label>
                     <select id="expense-currency" class="form-control" required>
                         <option value="DOP">DOP - Peso Dominicano</option>
                         <option value="USD">USD - Dólar Americano</option>
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Monto</label>
+                    <label class="form-label" for="expense-amount">Monto</label>
                     <input type="number" step="0.01" id="expense-amount" class="form-control" placeholder="0.00" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Categoría</label>
+                    <label class="form-label" for="expense-category">Categoría</label>
                     <select id="expense-category" class="form-control">
                         <option value="">Seleccionar categoría</option>
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Fecha</label>
+                    <label class="form-label" for="expense-date">Fecha</label>
                     <input type="date" id="expense-date" class="form-control" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Descripción</label>
-                    <textarea id="expense-description" class="form-control" rows="2" placeholder="Opcional"></textarea>
+                    <label class="form-label" for="expense-description">Descripción</label>
+                    <textarea id="expense-description" maxlength="255" class="form-control" rows="2" placeholder="Opcional"></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -222,7 +222,7 @@ if (!isset($_SESSION['user_id'])) {
                     <i class="fas fa-tag me-2" style="color:var(--credit-mid);"></i>
                     Devolución / Cashback
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="credit-card-id">
@@ -231,35 +231,35 @@ if (!isset($_SESSION['user_id'])) {
                     Registra devoluciones de comercios o cashback del banco. Reduce el saldo de la tarjeta <strong>sin debitar ninguna cuenta</strong>.
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Moneda</label>
+                    <label class="form-label" for="credit-currency">Moneda</label>
                     <select id="credit-currency" class="form-control" required>
                         <option value="DOP">DOP - Peso Dominicano</option>
                         <option value="USD">USD - Dólar Americano</option>
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Monto</label>
+                    <label class="form-label" for="credit-amount">Monto</label>
                     <input type="number" step="0.01" id="credit-amount" class="form-control" placeholder="0.00" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Categoría</label>
+                    <label class="form-label" for="credit-category">Categoría</label>
                     <select id="credit-category" class="form-control">
                         <option value="">Seleccionar categoría</option>
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Fecha</label>
+                    <label class="form-label" for="credit-date">Fecha</label>
                     <input type="date" id="credit-date" class="form-control" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Descripción</label>
-                    <textarea id="credit-description" class="form-control" rows="2" placeholder="Ej: Cashback Visa, Devolución Amazon..."></textarea>
+                    <label class="form-label" for="credit-description">Descripción</label>
+                    <textarea id="credit-description" maxlength="255" class="form-control" rows="2" placeholder="Ej: Cashback Visa, Devolución Amazon..."></textarea>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn" id="btn-add-credit"
-                        style="background:var(--credit-mid);color:#fff;border:none;">
+                        style="background:var(--cf-teal-solid);color:#fff;border:none;">
                     <span id="btn-credit-text">Registrar Crédito</span>
                     <span id="btn-credit-spinner" class="spinner-border spinner-border-sm d-none"></span>
                 </button>
@@ -276,7 +276,7 @@ if (!isset($_SESSION['user_id'])) {
         <div class="modal-content cf-modal">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-money-bill-wave"></i> Pagar Tarjeta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="pay-card-id">
@@ -284,7 +284,7 @@ if (!isset($_SESSION['user_id'])) {
                     <small><i class="fas fa-info-circle"></i> Elige la cuenta de origen (RD$ o US$). Lo que pagues en la misma moneda de la cuenta se descuenta 1 a 1; si pagas en otra moneda, te pediremos cuánto se debita de la cuenta.</small>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Cuenta de origen</label>
+                    <label class="form-label" for="pay-account">Cuenta de origen</label>
                     <select id="pay-account" class="form-control" required>
                         <option value="">Seleccionar cuenta</option>
                     </select>
@@ -300,7 +300,7 @@ if (!isset($_SESSION['user_id'])) {
                         </div>
                     </div>
                     <div class="card-body d-none" id="dop-payment-section">
-                        <label>Monto a pagar en DOP</label>
+                        <label for="pay-dop">Monto a pagar en DOP</label>
                         <div class="input-group">
                             <span class="input-group-text">RD$</span>
                             <input type="number" step="0.01" id="pay-dop" class="form-control" placeholder="0.00" value="0">
@@ -316,7 +316,7 @@ if (!isset($_SESSION['user_id'])) {
                     </div>
                     <div class="card-body d-none" id="usd-payment-section">
                         <div class="mb-2">
-                            <label>Monto a pagar en USD</label>
+                            <label for="pay-usd">Monto a pagar en USD</label>
                             <div class="input-group">
                                 <span class="input-group-text">$</span>
                                 <input type="number" step="0.01" id="pay-usd" class="form-control" placeholder="0.00" value="0">
@@ -325,7 +325,7 @@ if (!isset($_SESSION['user_id'])) {
                     </div>
                 </div>
                 <div class="mb-3 d-none" id="pay-equiv-div">
-                    <label class="form-label" id="pay-equiv-label">Monto a debitar de la cuenta</label>
+                    <label class="form-label" id="pay-equiv-label" for="pay-equiv">Monto a debitar de la cuenta</label>
                     <div class="input-group">
                         <span class="input-group-text" id="pay-equiv-sym">RD$</span>
                         <input type="number" step="0.01" id="pay-equiv" class="form-control" placeholder="0.00" value="0">
@@ -333,7 +333,7 @@ if (!isset($_SESSION['user_id'])) {
                     <small class="text-muted" id="pay-equiv-help">Cuánto sale de tu cuenta para cubrir ese pago, porque está en otra moneda.</small>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Fecha de pago</label>
+                    <label class="form-label" for="pay-date">Fecha de pago</label>
                     <input type="date" id="pay-date" class="form-control" required>
                 </div>
                 <div class="alert alert-secondary" id="total-preview">
@@ -362,7 +362,7 @@ if (!isset($_SESSION['user_id'])) {
                     <i class="fas fa-history me-2" style="opacity:.8"></i>
                     Historial — <span id="history-card-name" style="font-weight:700;"></span>
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body p-0" style="background:var(--cf-surface-2);">
                 <input type="hidden" id="history-card-id">
@@ -381,15 +381,15 @@ if (!isset($_SESSION['user_id'])) {
                 <div class="hist-filter-panel" id="histFiltersPanel" style="display:none;">
                     <div class="hist-filter-grid">
                         <div>
-                            <label class="hist-filter-label">Fecha desde</label>
+                            <label class="hist-filter-label" for="filter-date-from">Fecha desde</label>
                             <input type="date" id="filter-date-from" class="hist-filter-input">
                         </div>
                         <div>
-                            <label class="hist-filter-label">Fecha hasta</label>
+                            <label class="hist-filter-label" for="filter-date-to">Fecha hasta</label>
                             <input type="date" id="filter-date-to" class="hist-filter-input">
                         </div>
                         <div>
-                            <label class="hist-filter-label">Tipo</label>
+                            <label class="hist-filter-label" for="filter-type">Tipo</label>
                             <select id="filter-type" class="hist-filter-input">
                                 <option value="">Todos</option>
                                 <option value="expense">Gastos</option>

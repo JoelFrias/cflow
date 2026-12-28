@@ -3,7 +3,7 @@
 
 /* ══ Inicio: mismo lenguaje visual que Cuentas / Metas (tokens --cf-*) ══ */
 #db {
-  --blue: #2563eb; --green: #059669; --red: #dc2626; --amber: #d97706; --purple: #7c3aed;
+  --blue: var(--cf-link); --green: var(--cf-income); --red: var(--cf-danger); --amber: var(--cf-amber); --purple: var(--cf-purple-ink);
   --text: var(--cf-ink); --sub: var(--cf-muted); --muted: var(--cf-faint);
   --border: var(--cf-border); --surface: var(--cf-surface);
   --r: 10px;
@@ -32,7 +32,7 @@
   display: none; align-items: center; gap: 12px; background: var(--cf-blue-bg); border: 1px solid var(--cf-blue-bd);
   border-radius: var(--r); padding: 11px 14px; margin-bottom: 14px;
 }
-.notif-icon { color: #3b82f6; flex-shrink: 0; }
+.notif-icon { color: var(--cf-transfer); flex-shrink: 0; }
 .notif-text { font-size: 13px; color: var(--cf-blue-ink); flex: 1; line-height: 1.5; }
 .notif-text a { color: var(--blue); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .notif-close { background: none; border: none; cursor: pointer; color: var(--cf-faint); padding: 2px 4px; }
@@ -72,7 +72,7 @@
 .qa-btn:hover { border-color: var(--cf-border-2); background: var(--cf-surface-2); color: var(--cf-ink); }
 .qa-btn i { font-size: 12px; }
 .qa-btn.blue i { color: var(--blue); } .qa-btn.purple i { color: var(--purple); } .qa-btn.amber i { color: var(--amber); }
-.qa-btn.red i { color: var(--red); } .qa-btn.green i { color: var(--green); } .qa-btn.teal i { color: #0d9488; }
+.qa-btn.red i { color: var(--red); } .qa-btn.green i { color: var(--green); } .qa-btn.teal i { color: var(--cf-teal); }
 
 /* ── Pestañas ── */
 .db-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
@@ -103,8 +103,8 @@
 .row-ico.income { background: var(--cf-green-bg); color: var(--green); } .row-ico.expense { background: var(--cf-red-bg); color: var(--red); }
 .row-ico.blue { background: var(--cf-blue-bg); color: var(--blue); } .row-ico.amber { background: var(--cf-amber-bg); color: var(--amber); }
 .row-ico.purple { background: var(--cf-purple-bg); color: var(--purple); }
-.row-lbl { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-sub { font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-lbl { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.35; }
+.row-sub { font-size: 11px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; line-height: 1.4; }
 .row-sub.late { color: var(--red); font-weight: 500; }
 .row-amt { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .row-amt.income { color: var(--green); } .row-amt.expense { color: var(--red); }
@@ -212,9 +212,9 @@
   transition: transform .15s;
 }
 .dtx-type-card:hover .dtx-type-icon { transform: scale(1.05); }
-.dtx-icon-inc  { background: var(--cf-green-bg); color: #1D9E75; }
-.dtx-icon-exp  { background: var(--cf-red-bg); color: #D85A30; }
-.dtx-icon-trf  { background: var(--cf-blue-bg); color: #3b82f6; }
+.dtx-icon-inc  { background: var(--cf-green-bg); color: var(--cf-income); }
+.dtx-icon-exp  { background: var(--cf-red-bg); color: var(--cf-expense); }
+.dtx-icon-trf  { background: var(--cf-blue-bg); color: var(--cf-transfer); }
 
 .dtx-type-text { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.3; }
 

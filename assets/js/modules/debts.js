@@ -368,7 +368,7 @@ const DebtModule = (() => {
                 <td style="color:var(--cf-faint);font-size:11px">${start+i+1}</td>
                 <td style="white-space:nowrap;color:var(--cf-faint);font-size:12px">${dt}</td>
                 <td>${dbEsc(p.account_name || '—')}</td>
-                <td style="font-weight:600;color:#1D9E75">${dbEsc(p.symbol||'RD$')} ${fmt(p.amount)}</td>
+                <td style="font-weight:600;color:var(--cf-income)">${dbEsc(p.symbol||'RD$')} ${fmt(p.amount)}</td>
                 <td><button class="db-tbl-revert" onclick="DebtModule.confirmRevertPayment(${p.id}, ${p.amount})">↩ Revertir</button></td>
             </tr>`;
         }).join('');
@@ -381,7 +381,7 @@ const DebtModule = (() => {
                 <tbody>${desktopRows}</tbody>
                 <tfoot><tr>
                     <td colspan="3">Total (${total} pago${total!==1?'s':''})</td>
-                    <td style="color:#1D9E75">RD$ ${fmt(totalAmt)}</td>
+                    <td style="color:var(--cf-income)">RD$ ${fmt(totalAmt)}</td>
                     <td></td>
                 </tr></tfoot>
             </table>
@@ -500,7 +500,7 @@ const DebtModule = (() => {
         const r = await Swal.fire({
             title: 'Editar deuda',
             html: `<div style="text-align:left;font-size:13px">
-                <label>Acreedor</label><input id="ed-cred" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${dbEsc(d.creditor)}">
+                <label>Acreedor</label><input id="ed-cred" maxlength="150" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${dbEsc(d.creditor)}">
                 <label>Monto total (RD$) — pagado: ${fmt(d.paid_amount)}</label><input id="ed-total" type="number" step="0.01" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${d.total_amount}">
                 <label>Interés anual (%)</label><input id="ed-int" type="number" step="0.01" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${d.interest_rate}">
                 <label>Vencimiento</label><input id="ed-due" type="date" class="swal2-input" style="margin:4px 0;width:100%" value="${d.due_date || ''}"></div>`,
@@ -535,7 +535,7 @@ const DebtModule = (() => {
             title: 'Intereses y cargos',
             html: `<div style="text-align:left">${hint}<div id="chg-list" style="max-height:160px;overflow:auto;margin-bottom:12px">${rows}</div>
                 <label style="font-size:13px">Nuevo cargo (RD$)</label><input id="chg-amt" type="number" step="0.01" class="swal2-input" style="margin:4px 0 8px;width:100%" value="${monthly > 0 ? monthly.toFixed(2) : ''}">
-                <input id="chg-note" class="swal2-input" style="margin:0 0 8px;width:100%" placeholder="Nota (Ej: interés de enero)">
+                <input id="chg-note" maxlength="255" class="swal2-input" style="margin:0 0 8px;width:100%" placeholder="Nota (Ej: interés de enero)">
                 <input id="chg-date" type="date" class="swal2-input" style="margin:0;width:100%" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}"></div>`,
             showCancelButton: true, confirmButtonText: 'Sumar a la deuda', cancelButtonText: 'Cerrar',
             didOpen: () => document.querySelectorAll('#chg-list [data-cid]').forEach(b => b.addEventListener('click', async () => {
@@ -564,4 +564,3 @@ const DebtModule = (() => {
              applyHistoryFilter, clearHistoryFilter, confirmRevertPayment, _changePage };
 })();
 
-console.log('[DebtModule] Módulo cargado.');

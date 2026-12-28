@@ -9,21 +9,21 @@
     --soft-border: 1px solid var(--cf-border);
     --muted: var(--cf-muted);
     --danger-light: var(--cf-red-bg);
-    --danger-mid: #e24b4a;
+    --danger-mid: var(--cf-danger);
     --success-light: var(--cf-green-bg);
-    --success-mid: #1D9E75;
+    --success-mid: var(--cf-income);
     --warn-light: var(--cf-amber-bg);
     --warn-mid: #BA7517;
     --info-light: var(--cf-blue-bg);
     --info-mid: var(--cf-blue-ink);
     --credit-light: var(--cf-green-bg);
-    --credit-mid: #0d9488;
+    --credit-mid: var(--cf-teal);
     --credit-text: var(--cf-green-ink);
 
     /* History modal tokens */
-    --h-inc:      #1D9E75;
-    --h-exp:      #D85A30;
-    --h-cre:      #0d9488;
+    --h-inc:      var(--cf-income);
+    --h-exp:      var(--cf-expense);
+    --h-cre:      var(--cf-teal);
     --h-inc-bg:   var(--cf-green-bg);
     --h-exp-bg:   var(--cf-red-bg);
     --h-cre-bg:   var(--cf-green-bg);
@@ -511,7 +511,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-red-bd);
     background: var(--cf-red-bg);
-    color: #dc2626;
+    color: var(--cf-danger);
     font-size: 12px;
     cursor: pointer;
     transition: background 0.15s;

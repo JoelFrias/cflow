@@ -225,7 +225,7 @@ async function editGoal(id) {
     const r = await Swal.fire({
         title: 'Editar meta',
         html: `<div style="text-align:left;font-size:13px">
-            <label>Nombre</label><input id="eg-name" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${glEsc(g.name)}">
+            <label>Nombre</label><input id="eg-name" maxlength="150" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${glEsc(g.name)}">
             <label>Monto objetivo (RD$) — ahorrado: ${glFmt(g.current_amount)}</label><input id="eg-target" type="number" step="0.01" class="swal2-input" style="margin:4px 0 10px;width:100%" value="${g.target_amount}">
             <label>Fecha límite</label><input id="eg-deadline" type="date" class="swal2-input" style="margin:4px 0;width:100%" value="${g.deadline || ''}"></div>`,
         showCancelButton: true, confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar',
@@ -277,7 +277,7 @@ function openHistoryModal(goalId, goalName) {
             if (!data.success) {
                 glShowError(data.message, data.full_message);
                 document.getElementById('history-content').innerHTML =
-                    '<div class="gl-empty"><p style="color:#D85A30">Error al cargar el historial.</p></div>';
+                    '<div class="gl-empty"><p style="color:var(--cf-expense)">Error al cargar el historial.</p></div>';
                 return;
             }
 
@@ -320,7 +320,7 @@ function openHistoryModal(goalId, goalName) {
         .catch(err => {
             glShowError('Error de red al cargar el historial.', err.message);
             document.getElementById('history-content').innerHTML =
-                '<div class="gl-empty"><p style="color:#D85A30">Error de conexión.</p></div>';
+                '<div class="gl-empty"><p style="color:var(--cf-expense)">Error de conexión.</p></div>';
         });
 }
 
@@ -377,7 +377,7 @@ function renderGlHistPage() {
             : '—';
         return `<tr>
             <td style="white-space:nowrap;color:var(--cf-faint);font-size:12px">${dt}</td>
-            <td style="font-weight:600;color:#1D9E75">RD$ ${glFmt(item.amount)}</td>
+            <td style="font-weight:600;color:var(--cf-income)">RD$ ${glFmt(item.amount)}</td>
             <td style="color:var(--cf-muted)">${glEsc(item.notes || '—')}${item.account_name ? `<div style="font-size:11px;color:var(--cf-faint)">de ${glEsc(item.account_name)}</div>` : ''}</td>
             <td style="color:var(--cf-faint);font-size:11px">${glEsc(item.created_at || '—')}</td>
             <td><button class="gl-action-btn del" onclick="revertContribution(${item.id})" title="Revertir abono">↶</button></td>
@@ -392,7 +392,7 @@ function renderGlHistPage() {
             <tbody>${desktopRows}</tbody>
             <tfoot><tr>
                 <td>Total (${total} abono${total !== 1 ? 's' : ''})</td>
-                <td style="color:#1D9E75">RD$ ${glFmt(totalAmt)}</td>
+                <td style="color:var(--cf-income)">RD$ ${glFmt(totalAmt)}</td>
                 <td colspan="3"></td>
             </tr></tfoot>
         </table>

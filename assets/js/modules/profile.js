@@ -187,7 +187,7 @@ const ProfileModule = (() => {
         const barName = document.getElementById('bar-name'); if (barName) barName.textContent = user.name;
         document.getElementById('profile-info-card').innerHTML = `
             <i class="fas fa-user-circle fa-5x text-secondary mb-3"></i>
-            <h5 id="info-name">${escHtml(user.name)}</h5>
+            <h3 class="h5" id="info-name">${escHtml(user.name)}</h3>
             <p class="text-muted mb-1">
                 <i class="fas fa-at"></i> <span id="info-username">${escHtml(user.username)}</span>
             </p>
@@ -348,4 +348,3 @@ const ProfileModule = (() => {
     return { updateProfile, changePassword, loadProfile, checkProfileField, evalNewPassword, evalConfirmPassword };
 })();
 
-console.log('[ProfileModule] Módulo cargado correctamente.');

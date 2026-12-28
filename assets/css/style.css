@@ -57,8 +57,8 @@ body {
 }
 
 .btn-success {
-    background-color: #28a745;
-    border-color: #28a745;
+    background-color: #0b7a5b;    /* antes #28a745: 3.1:1 con texto blanco; ahora 5.3:1 */
+    border-color: #0b7a5b;
 }
 
 .btn-danger {
@@ -152,11 +152,11 @@ td, th {
 
 /* Net positive/negative */
 .net-positive {
-    color: #28a745;
+    color: var(--cf-income, #0b7a5b);
 }
 
 .net-negative {
-    color: #dc3545;
+    color: var(--cf-danger, #c81e1e);
 }
 
 /* Responsive */

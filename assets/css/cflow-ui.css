@@ -2,12 +2,23 @@
    Define tokens --cf-* reutilizables; los módulos pueden ir migrando sus colores a estos tokens. */
 
 :root {
+  /* Colores semánticos usados como TEXTO: todos cumplen WCAG AA (≥ 4.5:1) sobre las superficies claras
+     (blanco, grises y tintes de tarjeta). Verificado con tests/e2e/a11y.js. El tema oscuro los aclara abajo. */
   --cf-primary:   #2563eb;
-  --cf-income:    #1D9E75;
-  --cf-expense:   #D85A30;
-  --cf-transfer:  #3b82f6;
+  --cf-link:      #1d4ed8;
+  --cf-income:    #0b7a5b;
+  --cf-expense:   #b8431f;
+  --cf-transfer:  #2563eb;
+  --cf-teal:      #0f766e;
+  --cf-amber:     #b45309;
   --cf-warn:      #BA7517;
-  --cf-danger:    #dc2626;
+  --cf-danger:    #c81e1e;
+  /* Bootstrap deriva .text-success / .text-danger / .bg-* de estos canales RGB */
+  --bs-success-rgb: 11, 122, 91;
+  --bs-danger-rgb:  200, 30, 30;
+  /* Fondos SÓLIDOS (botones con texto blanco): no cambian con el tema, siempre ≥ 4.5:1 con blanco */
+  --cf-income-solid: #0b7a5b;
+  --cf-teal-solid:   #0f766e;
   --cf-text:      #18181b;
   --cf-text-sub:  #52525b;      /* contraste AA sobre blanco (antes #71717a/#a1a1aa) */
   --cf-border:    #e4e4e7;
@@ -122,8 +133,8 @@ kbd.cf-kbd {
   --cf-border-2:  #d1d5db;
   --cf-ink:       #1f2937;
   --cf-ink-2:     #374151;
-  --cf-muted:     #6b7280;
-  --cf-faint:     #9ca3af;
+  --cf-muted:     #5b6472;   /* antes #6b7280 (4.46:1 sobre #f4f6f9): ahora ≥ 5.4:1 */
+  --cf-faint:     #5f6775;   /* antes #9ca3af (2.3:1): texto auxiliar legible */
   --cf-blue-bg:   #eff6ff;  --cf-blue-bd:  #bfdbfe;
   --cf-red-bg:    #fef2f2;  --cf-red-bd:   #fecaca;
   --cf-green-bg:  #f0fdf4;  --cf-green-bd: #86efac;
@@ -145,7 +156,16 @@ kbd.cf-kbd {
   --cf-ink:       #e8ebf0;
   --cf-ink-2:     #cdd3dd;
   --cf-muted:     #a3acba;
-  --cf-faint:     #8993a3;
+  --cf-faint:     #a0a9b8;
+  --cf-link:      #8ab4ff;
+  --cf-income:    #34d399;
+  --cf-expense:   #ff8a65;
+  --cf-transfer:  #8ab4ff;
+  --cf-teal:      #2dd4bf;
+  --cf-amber:     #fbbf24;
+  --cf-danger:    #f87171;
+  --bs-success-rgb: 52, 211, 153;
+  --bs-danger-rgb:  248, 113, 113;
   --cf-text:      #e8ebf0;
   --cf-text-sub:  #a3acba;
   --cf-primary:   #5b8def;
@@ -212,8 +232,8 @@ kbd.cf-kbd {
 .cf-stat { display: flex; flex-direction: column; min-width: 0; }
 .cf-stat small { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--cf-faint); }
 .cf-stat b { font-size: 18px; font-weight: 600; color: var(--cf-ink); line-height: 1.25; }
-.cf-stat b.is-danger { color: #e24b4a; }
-.cf-stat b.is-ok { color: #1D9E75; }
+.cf-stat b.is-danger { color: var(--cf-danger); }
+.cf-stat b.is-ok { color: var(--cf-income); }
 .cf-stat b.is-faint { color: var(--cf-faint); }
 .cf-bar-btn {
   display: flex; align-items: center; gap: 6px; flex-shrink: 0;
@@ -282,7 +302,7 @@ kbd.cf-kbd {
   text-align: center; padding: 40px 16px; color: var(--cf-faint);
 }
 .cf-empty > i, .cf-loading > i { font-size: 2rem; display: block; margin-bottom: 10px; opacity: .25; }
-.cf-empty.is-error > i { opacity: .6; color: #e24b4a; }
+.cf-empty.is-error > i { opacity: .6; color: var(--cf-danger); }
 .cf-empty p { font-size: 13px; margin: 0 0 14px; }
 .cf-empty p small { display: block; margin-top: 4px; font-size: 11px; opacity: .8; word-break: break-word; }
 .cf-empty .cf-bar-btn { margin: 0 auto; }
@@ -295,7 +315,13 @@ kbd.cf-kbd {
   background: var(--cf-surface-2); color: var(--cf-ink); border: 1px solid var(--cf-border);
   border-radius: 20px; padding: 7px 14px; font-size: 13px;
 }
-@media (max-width: 575px) { .cf-bar-tools { flex-direction: column; align-items: stretch; } }
+@media (max-width: 575px) {
+  .cf-bar-tools { flex-direction: column; align-items: stretch; }
+  /* Con herramientas (selector de mes, botones) la barra se parte en dos filas en lugar de desbordar a 320 px */
+  .cf-bar.has-tools { flex-wrap: wrap; }
+  .cf-bar.has-tools .cf-bar-tools { flex: 1 1 100%; }
+  .cf-bar-input { min-width: 0; max-width: 100%; }
+}
 
 /* Misma tipografía en todos los módulos (los que no la fijan heredaban la del navegador) */
 .cf-bar, .cf-section-label, .cf-empty, .cf-loading, .cf-bar-input {
@@ -309,4 +335,22 @@ html body .gl-stat-val, html body .db-stat-val,
 html body .gl-ex-val,  html body .db-ex-val,  html body .acc-ex-val,
 html body .acc-card-balance, html body .cf-stat b {
   white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word;
+}
+
+
+/* ══ Utilidades de Bootstrap con contraste AA en ambos temas ══════════════════════ */
+.text-primary { color: var(--cf-link) !important; }
+.btn-outline-success {
+  --bs-btn-color: var(--cf-income); --bs-btn-border-color: var(--cf-income);
+  --bs-btn-hover-bg: var(--cf-income-solid); --bs-btn-hover-border-color: var(--cf-income-solid); --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--cf-income-solid); --bs-btn-active-border-color: var(--cf-income-solid); --bs-btn-active-color: #fff;
+}
+
+
+/* ══ Táctil: objetivos de toque cómodos (≥ 36 px) en los botones de icono de tarjetas y listas ══════════════════ */
+@media (pointer: coarse) {
+  .acc-action-btn, .gl-action-btn, .db-action-btn, .cat-action-btn, .rm-btn-del, .rm-btn-complete,
+  .card-action-btn, .card-edit-btn, .notif-close, .cf-chip, .bd-actions button, .rc-actions button { min-width: 36px; min-height: 36px; }
+  /* Enlaces de texto sueltos («Ver todo →»): se agranda el área táctil sin mover el diseño */
+  .sec-link, .notif-text a { display: inline-block; padding: 9px 6px; margin: -9px -6px; }
 }

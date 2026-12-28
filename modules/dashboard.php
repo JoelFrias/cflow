@@ -185,7 +185,7 @@
     <div class="modal-content" style="border:none;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.12)">
       <div class="modal-header" style="padding:18px 24px 12px;border-bottom:1px solid var(--cf-surface-3)">
         <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Transacción</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body" style="padding:20px 24px">
 
@@ -200,7 +200,7 @@
               <span class="dtx-type-icon dtx-icon-inc">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 14.5l3.5 3.5 3.5-3.5"/></svg>
               </span>
-              <span class="dtx-type-text" style="color:#1D9E75">Ingreso</span>
+              <span class="dtx-type-text" style="color:var(--cf-income)">Ingreso</span>
             </label>
 
             <!-- Gasto -->
@@ -209,7 +209,7 @@
               <span class="dtx-type-icon dtx-icon-exp">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5l3.5-3.5 3.5 3.5"/></svg>
               </span>
-              <span class="dtx-type-text" style="color:#D85A30">Gasto</span>
+              <span class="dtx-type-text" style="color:var(--cf-expense)">Gasto</span>
             </label>
 
             <!-- Transferencia -->
@@ -218,7 +218,7 @@
               <span class="dtx-type-icon dtx-icon-trf">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14M15 4l4 4-4 4"/><path d="M19 16H5M9 12l-4 4 4 4"/></svg>
               </span>
-              <span class="dtx-type-text" style="color:#3b82f6">Transferencia</span>
+              <span class="dtx-type-text" style="color:var(--cf-transfer)">Transferencia</span>
             </label>
 
           </div>
@@ -227,7 +227,7 @@
         <!-- Cuenta origen -->
         <div class="mb-3">
           <label class="dtx-form-label" id="dtx-labelOrigin">Cuenta</label>
-          <div class="dtx-acc-grid" id="dtx-acc-origin">
+          <div class="dtx-acc-grid" id="dtx-acc-origin" role="group" aria-labelledby="dtx-labelOrigin" tabindex="0">
             <div style="color:var(--cf-faint);font-size:13px;padding:10px 0">Cargando cuentas…</div>
           </div>
           <input type="hidden" id="dtx-account-id">
@@ -235,31 +235,31 @@
 
         <!-- Cuenta destino (solo transferencia) -->
         <div class="mb-3 d-none" id="dtx-transferToDiv">
-          <label class="dtx-form-label">Cuenta destino</label>
-          <div class="dtx-acc-grid" id="dtx-acc-dest"></div>
+          <label class="dtx-form-label" id="dtx-labelDest">Cuenta destino</label>
+          <div class="dtx-acc-grid" id="dtx-acc-dest" role="group" aria-labelledby="dtx-labelDest" tabindex="0"></div>
           <input type="hidden" id="dtx-transfer-to">
         </div>
 
         <!-- Categoría -->
         <div class="mb-3" id="dtx-categoryDiv">
-          <label class="dtx-form-label">Categoría</label>
+          <label class="dtx-form-label" for="dtx-category-id">Categoría</label>
           <select id="dtx-category-id" class="dtx-form-control"></select>
         </div>
 
         <!-- Monto -->
         <div class="mb-3">
-          <label class="dtx-form-label">Monto</label>
+          <label class="dtx-form-label" for="dtx-amount">Monto</label>
           <input type="number" step="0.01" id="dtx-amount" class="dtx-form-control" placeholder="0.00">
         </div>
         <div class="mb-3 d-none" id="dtx-equiv-div">
-          <label class="dtx-form-label" id="dtx-equiv-label">Equivalente en RD$</label>
+          <label class="dtx-form-label" id="dtx-equiv-label" for="dtx-equiv">Equivalente en RD$</label>
           <input type="number" step="0.01" id="dtx-equiv" class="dtx-form-control" placeholder="0.00">
         </div>
 
         <!-- Descripción -->
         <div class="mb-1">
-          <label class="dtx-form-label">Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
-          <textarea id="dtx-description" class="dtx-form-control" rows="2" placeholder="Ej: Compra en supermercado…"></textarea>
+          <label class="dtx-form-label" for="dtx-description">Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
+          <textarea id="dtx-description" maxlength="255" class="dtx-form-control" rows="2" placeholder="Ej: Compra en supermercado…"></textarea>
         </div>
 
         <input type="hidden" id="dtx-date">

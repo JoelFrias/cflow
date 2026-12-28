@@ -9,9 +9,9 @@
     --soft-border: 1px solid var(--cf-border);
     --muted: var(--cf-muted);
     --success-light: var(--cf-green-bg);
-    --success-mid: #1D9E75;
+    --success-mid: var(--cf-income);
     --danger-light: var(--cf-red-bg);
-    --danger-mid: #e24b4a;
+    --danger-mid: var(--cf-danger);
     --warn-light: var(--cf-amber-bg);
     --warn-mid: #BA7517;
     --info-light: var(--cf-blue-bg);
@@ -63,7 +63,7 @@
 .rm-item-info { flex: 1; min-width: 0; }
 .rm-item-title {
     font-size: 13px; font-weight: 600; color: var(--cf-ink);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    overflow-wrap: anywhere; line-height: 1.35;
     margin-bottom: 3px;
 }
 .rm-item-meta {
@@ -72,7 +72,7 @@
 }
 .rm-item-desc {
     font-size: 11px; color: var(--cf-faint); margin-top: 2px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    overflow-wrap: anywhere; line-height: 1.4;
 }
 
 .rm-pill {
@@ -87,6 +87,11 @@
    ACCIONES DEL ITEM
    ============================================= */
 .rm-item-actions { display: flex; gap: 5px; flex-shrink: 0; }
+@media (max-width: 575px) {
+    .rm-item { flex-wrap: wrap; }
+    .rm-item-info { flex: 1 1 calc(100% - 56px); }
+    .rm-item-actions { flex: 1 1 100%; justify-content: flex-end; }
+}
 
 .rm-btn-complete {
     height: 28px; padding: 0 10px;

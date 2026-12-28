@@ -32,7 +32,7 @@ function renderCategoryItem(cat) {
 
     const toggleIcon  = isActive ? 'fa-eye-slash' : 'fa-eye';
     const toggleTitle = isActive ? 'Deshabilitar' : 'Habilitar';
-    const toggleColor = isActive ? '' : 'style="color:#10b981"';
+    const toggleColor = isActive ? '' : 'style="color:var(--cf-income)"';
 
     return `
         <div class="cat-item ${disabledCls}" id="cat-item-${cat.id}">

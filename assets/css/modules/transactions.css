@@ -6,9 +6,9 @@
     --tx-radius: 10px;
     --tx-border: var(--cf-border);
     --tx-bg-page: var(--cf-surface-2);
-    --tx-inc: #1D9E75;
-    --tx-exp: #D85A30;
-    --tx-trf: #3b82f6;
+    --tx-inc: var(--cf-income);
+    --tx-exp: var(--cf-expense);
+    --tx-trf: var(--cf-transfer);
     --tx-inc-bg: var(--cf-green-bg);
     --tx-exp-bg: var(--cf-red-bg);
     --tx-trf-bg: var(--cf-blue-bg);
@@ -229,9 +229,8 @@
     font-size: 13px;
     font-weight: 500;
     color: var(--cf-ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
 }
 .tx-date { font-size: 11px; color: var(--cf-faint); margin-top: 2px; }
 .tx-amount { text-align: right; flex-shrink: 0; }
@@ -251,9 +250,8 @@
 .ex-val {
     font-size: 12px;
     color: var(--cf-ink-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
 }
 .ex-val.wrap {
     white-space: normal;
@@ -269,7 +267,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-red-bd);
     background: var(--cf-red-bg);
-    color: #dc2626;
+    color: var(--cf-danger);
     font-size: 13px;
     display: flex;
     align-items: center;
@@ -287,7 +285,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-blue-bd);
     background: var(--cf-blue-bg);
-    color: #3b82f6;
+    color: var(--cf-transfer);
     font-size: 15px;
     font-weight: 700;
     display: flex;
@@ -408,7 +406,7 @@
 .tx-table td:last-child  { padding-right: 20px; text-align: center; }
 
 .tx-table .tx-id {
-    color: #c4c9d4;
+    color: var(--cf-faint);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: .02em;
@@ -498,7 +496,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-red-bd);
     background: var(--cf-red-bg);
-    color: #dc2626;
+    color: var(--cf-danger);
     font-size: 12px;
     cursor: pointer;
     transition: background .15s;
@@ -514,7 +512,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-blue-bd);
     background: var(--cf-blue-bg);
-    color: #3b82f6;
+    color: var(--cf-transfer);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -772,7 +770,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-blue-bd);
     background: var(--cf-blue-bg);
-    color: #3b82f6;
+    color: var(--cf-transfer);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -789,7 +787,7 @@
     border-radius: 50%;
     border: 1px solid var(--cf-blue-bd);
     background: var(--cf-blue-bg);
-    color: #3b82f6;
+    color: var(--cf-transfer);
     cursor: pointer;
     transition: background .15s;
     display: inline-flex;
@@ -812,7 +810,7 @@
     padding: 2px 6px;
     border-radius: 20px;
     background: var(--cf-blue-bg);
-    color: #3b82f6;
+    color: var(--cf-transfer);
     border: 1px solid var(--cf-blue-bd);
     white-space: nowrap;
     align-self: flex-start;

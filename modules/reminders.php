@@ -122,21 +122,21 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
         <div class="modal-content cf-modal">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-bell"></i> Nuevo Recordatorio</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="rm-form-label">Título</label>
-                    <input type="text" id="rem-title" class="form-control"
+                    <label class="rm-form-label" for="rem-title">Título</label>
+                    <input type="text" id="rem-title" maxlength="150" class="form-control"
                            placeholder="Ej: Pago de tarjeta, Renovar seguro…">
                 </div>
                 <div class="mb-3">
-                    <label class="rm-form-label">Descripción <span style="font-weight:400;color:var(--cf-faint);">(opcional)</span></label>
-                    <textarea id="rem-description" class="form-control" rows="2"
+                    <label class="rm-form-label" for="rem-description">Descripción <span style="font-weight:400;color:var(--cf-faint);">(opcional)</span></label>
+                    <textarea id="rem-description" maxlength="1000" class="form-control" rows="2"
                               placeholder="Detalles adicionales…"></textarea>
                 </div>
                 <div class="mb-3">
-                    <label class="rm-form-label">Fecha</label>
+                    <label class="rm-form-label" for="rem-date">Fecha</label>
                     <input type="date" id="rem-date" class="form-control" value="<?= date('Y-m-d') ?>">
                 </div>
                 <div class="mb-3">
@@ -146,13 +146,13 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
                             <div style="font-size:11px;color:var(--cf-faint);">Se repetirá automáticamente</div>
                         </div>
                         <label class="rm-switch">
-                            <input type="checkbox" id="recurringCheck">
+                            <input type="checkbox" id="recurringCheck" aria-label="Recordatorio recurrente">
                             <span class="rm-switch-track"></span>
                         </label>
                     </div>
                 </div>
                 <div id="recurrenceDiv" style="display:none;">
-                    <label class="rm-form-label">Intervalo</label>
+                    <label class="rm-form-label" for="rem-recurrence">Intervalo</label>
                     <select id="rem-recurrence" class="form-control">
                         <option value="weekly">Semanal</option>
                         <option value="monthly">Mensual</option>

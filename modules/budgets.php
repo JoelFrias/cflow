@@ -2,7 +2,7 @@
 // modules/budgets.php — Presupuestos mensuales por categoría de gasto.
 ?>
 
-<div class="cf-bar">
+<div class="cf-bar has-tools">
     <div>
         <div class="cf-bar-label">Presupuestos</div>
         <div class="cf-bar-stats">

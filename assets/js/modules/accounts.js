@@ -171,7 +171,7 @@ function loadAccountTx(id) {
     .catch(err => {
         accShowError('Error de conexión.', err.message);
         document.getElementById('acc-history-container').innerHTML =
-            '<div class="acc-empty"><p style="color:#D85A30">Error al cargar transacciones.</p></div>';
+            '<div class="acc-empty"><p style="color:var(--cf-expense)">Error al cargar transacciones.</p></div>';
     });
 }
 

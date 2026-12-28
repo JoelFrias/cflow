@@ -2,7 +2,7 @@
 // modules/recurring.php — Transacciones recurrentes (suscripciones, salario, alquiler…).
 ?>
 
-<div class="cf-bar">
+<div class="cf-bar has-tools">
     <div>
         <div class="cf-bar-label">Transacciones recurrentes</div>
         <div class="cf-bar-stats">

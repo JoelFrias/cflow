@@ -57,23 +57,23 @@
         <div class="modal-content cf-modal">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-tag"></i> Nueva Categoría</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">Nombre</label>
-                    <input type="text" id="cat-name" class="form-control"
+                    <label class="form-label" for="cat-name">Nombre</label>
+                    <input type="text" id="cat-name" maxlength="100" class="form-control"
                            placeholder="Ej: Alimentación, Salario, Transporte" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Tipo</label>
+                    <label class="form-label" for="cat-type">Tipo</label>
                     <select id="cat-type" class="form-control" required>
                         <option value="income">Ingreso</option>
                         <option value="expense">Gasto</option>
                     </select>
                 </div>
                 <div class="mb-3" style="display:none;">
-                    <label class="form-label">Categoría Padre <span class="text-muted">(opcional)</span></label>
+                    <label class="form-label" for="cat-parent">Categoría Padre <span class="text-muted">(opcional)</span></label>
                     <select id="cat-parent" class="form-control">
                         <option value="">Ninguna</option>
                     </select>

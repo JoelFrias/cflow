@@ -36,24 +36,24 @@ $ajax_url = 'ajax/debts.php';
         <div class="modal-content db-modal-content">
             <div class="modal-header db-modal-header">
                 <h5 class="modal-title" style="font-size:16px;font-weight:500">Registrar Nueva Deuda</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <div class="mb-3">
-                    <label class="db-form-label">Acreedor</label>
-                    <input type="text" id="debt-creditor" class="form-control db-form-control"
+                    <label class="db-form-label" for="debt-creditor">Acreedor</label>
+                    <input type="text" id="debt-creditor" maxlength="150" class="form-control db-form-control"
                            placeholder="Ej: Banco Popular, Préstamo personal">
                 </div>
                 <div class="mb-3">
-                    <label class="db-form-label">Monto Total (RD$)</label>
+                    <label class="db-form-label" for="debt-total">Monto Total (RD$)</label>
                     <input type="number" step="0.01" id="debt-total" class="form-control db-form-control" placeholder="0.00">
                 </div>
                 <div class="mb-3">
-                    <label class="db-form-label">Tasa de interés anual (%) <span style="font-weight:400;color:var(--cf-faint)">opcional</span></label>
+                    <label class="db-form-label" for="debt-interest">Tasa de interés anual (%) <span style="font-weight:400;color:var(--cf-faint)">opcional</span></label>
                     <input type="number" step="0.01" id="debt-interest" class="form-control db-form-control" placeholder="0">
                 </div>
                 <div class="mb-1">
-                    <label class="db-form-label">Fecha de Vencimiento</label>
+                    <label class="db-form-label" for="debt-due-date">Fecha de Vencimiento</label>
                     <input type="date" id="debt-due-date" class="form-control db-form-control">
                 </div>
             </div>
@@ -78,7 +78,7 @@ $ajax_url = 'ajax/debts.php';
                     <h5 class="modal-title" style="font-size:16px;font-weight:500" id="history-creditor-name">Historial</h5>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Pagos registrados</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
 
@@ -86,7 +86,7 @@ $ajax_url = 'ajax/debts.php';
                 <div id="history-summary-bar" style="display:none;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px">
                     <div class="db-sum-card">
                         <div class="db-sum-label">Total pagado</div>
-                        <div class="db-sum-val" style="color:#1D9E75" id="hist-total-paid">—</div>
+                        <div class="db-sum-val" style="color:var(--cf-income)" id="hist-total-paid">—</div>
                     </div>
                     <div class="db-sum-card">
                         <div class="db-sum-label">Pagos</div>
@@ -94,18 +94,18 @@ $ajax_url = 'ajax/debts.php';
                     </div>
                     <div class="db-sum-card">
                         <div class="db-sum-label">Promedio</div>
-                        <div class="db-sum-val" style="color:#3b82f6" id="hist-avg">—</div>
+                        <div class="db-sum-val" style="color:var(--cf-transfer)" id="hist-avg">—</div>
                     </div>
                 </div>
 
                 <!-- Filtros -->
                 <div class="db-hist-filters">
                     <div>
-                        <label class="db-form-label">Desde</label>
+                        <label class="db-form-label" for="history-date-from">Desde</label>
                         <input type="date" id="history-date-from" class="db-form-control">
                     </div>
                     <div>
-                        <label class="db-form-label">Hasta</label>
+                        <label class="db-form-label" for="history-date-to">Hasta</label>
                         <input type="date" id="history-date-to" class="db-form-control">
                     </div>
                     <div style="display:flex;align-items:flex-end;gap:8px">

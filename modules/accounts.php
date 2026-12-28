@@ -38,16 +38,16 @@ $currencies = $stmt->fetchAll();
         <div class="modal-content acc-modal-content">
             <div class="modal-header acc-modal-header">
                 <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Cuenta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <div class="mb-3">
-                    <label class="acc-form-label">Nombre</label>
-                    <input type="text" id="acc-name" class="form-control acc-form-control"
+                    <label class="acc-form-label" for="acc-name">Nombre</label>
+                    <input type="text" id="acc-name" maxlength="100" class="form-control acc-form-control"
                            placeholder="Ej: Banco Popular, Efectivo Casa, PayPal">
                 </div>
                 <div class="mb-3">
-                    <label class="acc-form-label">Tipo</label>
+                    <label class="acc-form-label" for="acc-type">Tipo</label>
                     <select id="acc-type" class="form-control acc-form-control">
                         <option value="cash">Efectivo</option>
                         <option value="bank">Cuenta Bancaria</option>
@@ -56,7 +56,7 @@ $currencies = $stmt->fetchAll();
                     <div style="font-size:11px;color:var(--cf-faint);margin-top:4px">Las tarjetas se gestionan en el módulo "Tarjetas"</div>
                 </div>
                 <div class="mb-3">
-                    <label class="acc-form-label">Moneda</label>
+                    <label class="acc-form-label" for="acc-currency">Moneda</label>
                     <select id="acc-currency" class="form-control acc-form-control">
                         <?php foreach($currencies as $cur): ?>
                         <option value="<?= htmlspecialchars($cur['code']) ?>">
@@ -66,7 +66,7 @@ $currencies = $stmt->fetchAll();
                     </select>
                 </div>
                 <div class="mb-1">
-                    <label class="acc-form-label">Saldo inicial</label>
+                    <label class="acc-form-label" for="acc-balance">Saldo inicial</label>
                     <input type="number" step="0.01" id="acc-balance" class="form-control acc-form-control" value="0">
                 </div>
             </div>
@@ -89,16 +89,16 @@ $currencies = $stmt->fetchAll();
         <div class="modal-content acc-modal-content">
             <div class="modal-header acc-modal-header">
                 <h5 class="modal-title" style="font-size:16px;font-weight:500">Editar Cuenta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <input type="hidden" id="edit-account-id">
                 <div class="mb-3">
-                    <label class="acc-form-label">Nombre</label>
-                    <input type="text" id="edit-acc-name" class="form-control acc-form-control">
+                    <label class="acc-form-label" for="edit-acc-name">Nombre</label>
+                    <input type="text" id="edit-acc-name" maxlength="100" class="form-control acc-form-control">
                 </div>
                 <div class="mb-3">
-                    <label class="acc-form-label">Tipo</label>
+                    <label class="acc-form-label" for="edit-acc-type">Tipo</label>
                     <select id="edit-acc-type" class="form-control acc-form-control">
                         <option value="cash">Efectivo</option>
                         <option value="bank">Cuenta Bancaria</option>
@@ -106,7 +106,7 @@ $currencies = $stmt->fetchAll();
                     </select>
                 </div>
                 <div class="mb-1">
-                    <label class="acc-form-label">Moneda</label>
+                    <label class="acc-form-label" for="edit-acc-currency">Moneda</label>
                     <select id="edit-acc-currency" class="form-control acc-form-control">
                         <?php foreach($currencies as $cur): ?>
                         <option value="<?= htmlspecialchars($cur['code']) ?>">
@@ -138,7 +138,7 @@ $currencies = $stmt->fetchAll();
                     <h5 class="modal-title" style="font-size:16px;font-weight:500" id="acc-history-name">Historial</h5>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Transacciones de la cuenta</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <input type="hidden" id="acc-history-id">
@@ -147,11 +147,11 @@ $currencies = $stmt->fetchAll();
                 <div id="acc-history-summary" style="display:none;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px">
                     <div class="acc-sum-card">
                         <div class="acc-sum-label">Ingresos</div>
-                        <div class="acc-sum-val" style="color:#1D9E75" id="acc-summary-income">—</div>
+                        <div class="acc-sum-val" style="color:var(--cf-income)" id="acc-summary-income">—</div>
                     </div>
                     <div class="acc-sum-card">
                         <div class="acc-sum-label">Egresos</div>
-                        <div class="acc-sum-val" style="color:#D85A30" id="acc-summary-expense">—</div>
+                        <div class="acc-sum-val" style="color:var(--cf-expense)" id="acc-summary-expense">—</div>
                     </div>
                     <div class="acc-sum-card">
                         <div class="acc-sum-label">Neto del período</div>
@@ -162,15 +162,15 @@ $currencies = $stmt->fetchAll();
                 <!-- Filtros -->
                 <div class="acc-history-filters">
                     <div>
-                        <label class="acc-form-label">Desde</label>
+                        <label class="acc-form-label" for="acc-filter-date-from">Desde</label>
                         <input type="date" id="acc-filter-date-from" class="acc-form-control">
                     </div>
                     <div>
-                        <label class="acc-form-label">Hasta</label>
+                        <label class="acc-form-label" for="acc-filter-date-to">Hasta</label>
                         <input type="date" id="acc-filter-date-to" class="acc-form-control">
                     </div>
                     <div>
-                        <label class="acc-form-label">Tipo</label>
+                        <label class="acc-form-label" for="acc-filter-type">Tipo</label>
                         <select id="acc-filter-type" class="acc-form-control">
                             <option value="">Todos</option>
                             <option value="income">Ingreso</option>
@@ -221,7 +221,7 @@ $currencies = $stmt->fetchAll();
                     </h5>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px" id="stmt-account-label">—</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body" style="padding:20px 24px">

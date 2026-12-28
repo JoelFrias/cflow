@@ -9,9 +9,9 @@
     --soft-border: 1px solid var(--cf-border);
     --muted: var(--cf-muted);
     --success-light: var(--cf-green-bg);
-    --success-mid: #1D9E75;
+    --success-mid: var(--cf-income);
     --danger-light: var(--cf-red-bg);
-    --danger-mid: #e24b4a;
+    --danger-mid: var(--cf-danger);
     --info-light: var(--cf-blue-bg);
     --info-mid: var(--cf-blue-ink);
     --disabled-bg: var(--cf-surface-2);
@@ -112,7 +112,7 @@
 }
 
 .cat-item-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.cat-item-name { font-size: 13px; font-weight: 500; color: var(--cf-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-item-name { font-size: 13px; font-weight: 500; color: var(--cf-ink); overflow-wrap: anywhere; line-height: 1.35; }
 .cat-parent-badge {
     font-size: 10px;
     color: var(--muted);
@@ -162,8 +162,8 @@
 }
 /* Toggle habilitar/deshabilitar */
 .cat-action-btn.toggle-btn:hover { color: #f59e0b; background: var(--cf-amber-bg); }
-.cat-item.cat-disabled .cat-action-btn.toggle-btn { color: #10b981; }
-.cat-item.cat-disabled .cat-action-btn.toggle-btn:hover { color: #059669; background: var(--cf-green-bg); }
+.cat-item.cat-disabled .cat-action-btn.toggle-btn { color: var(--cf-income); }
+.cat-item.cat-disabled .cat-action-btn.toggle-btn:hover { color: var(--cf-income); background: var(--cf-green-bg); }
 
 /* =============================================
    EMPTY STATE

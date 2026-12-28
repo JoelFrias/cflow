@@ -4,9 +4,9 @@
 #debts-module {
     --db-radius: 10px;
     --db-border: var(--cf-border);
-    --db-inc: #1D9E75;
-    --db-exp: #D85A30;
-    --db-blue: #3b82f6;
+    --db-inc: var(--cf-income);
+    --db-exp: var(--cf-expense);
+    --db-blue: var(--cf-transfer);
     --db-inc-bg: var(--cf-green-bg);
     --db-inc-text: var(--cf-green-ink);
     --db-exp-bg: var(--cf-red-bg);
@@ -169,7 +169,7 @@
 .db-action-btn:hover { background: var(--cf-surface-3); color: var(--cf-ink-2); border-color: var(--cf-border-2); }
 .db-action-btn.pay    { background: var(--cf-green-bg); color: var(--db-inc-text); border-color: var(--cf-green-bd); }
 .db-action-btn.pay:hover { background: var(--cf-green-bg); }
-.db-action-btn.del:hover { background: var(--cf-red-bg); color: #dc2626; border-color: var(--cf-red-bd); }
+.db-action-btn.del:hover { background: var(--cf-red-bg); color: var(--cf-danger); border-color: var(--cf-red-bd); }
 
 /* ── Barra de progreso ── */
 .db-progress-row {
@@ -396,7 +396,7 @@
     border-radius: 8px;
     border: 1px solid var(--cf-red-bd);
     background: var(--cf-red-bg);
-    color: #dc2626;
+    color: var(--cf-danger);
     font-size: 11px; font-weight: 500;
     display: flex; align-items: center; gap: 4px;
     cursor: pointer; white-space: nowrap;
@@ -431,7 +431,7 @@
     border-radius: 6px;
     border: 1px solid var(--cf-red-bd);
     background: var(--cf-red-bg);
-    color: #dc2626;
+    color: var(--cf-danger);
     font-size: 11px; font-weight: 500;
     cursor: pointer;
     transition: background .12s;

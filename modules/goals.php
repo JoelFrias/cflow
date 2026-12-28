@@ -33,20 +33,20 @@
         <div class="modal-content gl-modal-content">
             <div class="modal-header gl-modal-header">
                 <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Meta de Ahorro</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <div class="mb-3">
-                    <label class="gl-form-label">Nombre</label>
-                    <input type="text" id="goal-name" class="form-control gl-form-control"
+                    <label class="gl-form-label" for="goal-name">Nombre</label>
+                    <input type="text" id="goal-name" maxlength="150" class="form-control gl-form-control"
                            placeholder="Ej: Vacaciones, Laptop nueva, Fondo de emergencia">
                 </div>
                 <div class="mb-3">
-                    <label class="gl-form-label">Monto objetivo (RD$)</label>
+                    <label class="gl-form-label" for="goal-target">Monto objetivo (RD$)</label>
                     <input type="number" step="0.01" id="goal-target" class="form-control gl-form-control" placeholder="0.00">
                 </div>
                 <div class="mb-1">
-                    <label class="gl-form-label">Fecha límite</label>
+                    <label class="gl-form-label" for="goal-deadline">Fecha límite</label>
                     <input type="date" id="goal-deadline" class="form-control gl-form-control">
                 </div>
                 <div class="gl-info-note" style="margin-top:14px">
@@ -75,27 +75,27 @@
                     <h5 class="modal-title" style="font-size:16px;font-weight:500">Abonar a meta</h5>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px" id="contribution-goal-name">—</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
                 <input type="hidden" id="contribution-goal-id">
                 <div class="mb-3">
-                    <label class="gl-form-label">Monto (RD$)</label>
+                    <label class="gl-form-label" for="contribution-amount">Monto (RD$)</label>
                     <input type="number" step="0.01" id="contribution-amount" class="form-control gl-form-control" placeholder="0.00">
                 </div>
                 <div class="mb-3">
-                    <label class="gl-form-label">Descontar de la cuenta <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
+                    <label class="gl-form-label" for="contribution-account">Descontar de la cuenta <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
                     <select id="contribution-account" class="form-control gl-form-control">
                         <option value="">No descontar (solo registrar el ahorro)</option>
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="gl-form-label">Fecha</label>
+                    <label class="gl-form-label" for="contribution-date">Fecha</label>
                     <input type="date" id="contribution-date" class="form-control gl-form-control">
                 </div>
                 <div class="mb-1">
-                    <label class="gl-form-label">Notas <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
-                    <textarea id="contribution-notes" class="form-control gl-form-control" rows="2"
+                    <label class="gl-form-label" for="contribution-notes">Notas <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
+                    <textarea id="contribution-notes" maxlength="255" class="form-control gl-form-control" rows="2"
                               placeholder="Ej: Ahorro del mes, Bono extra…"></textarea>
                 </div>
             </div>
@@ -121,7 +121,7 @@
                     <h5 class="modal-title" style="font-size:16px;font-weight:500" id="history-goal-name">Historial</h5>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Abonos registrados</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
 
@@ -129,7 +129,7 @@
                 <div id="history-summary" style="display:none;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px">
                     <div class="gl-sum-card">
                         <div class="gl-sum-label">Total ahorrado</div>
-                        <div class="gl-sum-val" style="color:#1D9E75" id="hist-total">—</div>
+                        <div class="gl-sum-val" style="color:var(--cf-income)" id="hist-total">—</div>
                     </div>
                     <div class="gl-sum-card">
                         <div class="gl-sum-label">Abonos</div>
@@ -137,7 +137,7 @@
                     </div>
                     <div class="gl-sum-card">
                         <div class="gl-sum-label">Promedio</div>
-                        <div class="gl-sum-val" style="color:#3b82f6" id="hist-avg">—</div>
+                        <div class="gl-sum-val" style="color:var(--cf-transfer)" id="hist-avg">—</div>
                     </div>
                 </div>
 

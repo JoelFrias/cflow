@@ -47,13 +47,13 @@
     sum.hidden = false;
     sum.innerHTML = `<div class="bd-sub">Gastado este mes de lo presupuestado</div>
       <div class="bd-big">${money(state.total_spent)} <span class="bd-sub">/ ${money(state.total_budget)}</span></div>
-      <div class="bd-bar mt-2" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i class="${st}" style="width:${pct}%"></i></div>`;
+      <div class="bd-bar mt-2" role="progressbar" aria-label="Total gastado del presupuesto del mes" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i class="${st}" style="width:${pct}%"></i></div>`;
 
     list.innerHTML = state.budgets.map(b => `
       <article class="bd-card">
         <div class="bd-item-top"><span class="bd-item-name">${esc(b.category_name)}</span>
           <span class="bd-badge ${b.status}">${label[b.status]} · ${b.percent.toFixed(0)}%</span></div>
-        <div class="bd-bar" role="progressbar" aria-valuenow="${Math.min(100,b.percent).toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i class="${b.status}" style="width:${Math.min(100, b.percent)}%"></i></div>
+        <div class="bd-bar" role="progressbar" aria-label="Gastado en ${esc(b.category_name)}" aria-valuenow="${Math.min(100,b.percent).toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i class="${b.status}" style="width:${Math.min(100, b.percent)}%"></i></div>
         <div class="bd-nums"><span>Gastado <strong>${money(b.spent)}</strong></span><span>${b.remaining >= 0 ? 'Quedan' : 'Excedido'} <strong>${money(Math.abs(b.remaining))}</strong></span></div>
         <div class="bd-actions">
           <button type="button" data-edit="${b.category_id}" data-amount="${b.amount_dop}"><i class="fas fa-pen" aria-hidden="true"></i> Editar (${money(b.amount_dop)})</button>
