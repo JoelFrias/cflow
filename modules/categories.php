@@ -278,4 +278,4 @@
     </div>
 </div>
 
-<script src="assets/js/modules/categories.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/categories.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/categories.js') ?>"></script>

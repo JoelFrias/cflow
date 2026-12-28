@@ -148,4 +148,4 @@ $ajax_check_url   = 'ajax/auth.php'; // reutilizamos el check de disponibilidad
 .strength-seg.s-ok     { background: #16a34a; }
 </style>
 
-<script src="assets/js/modules/profile.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/profile.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/profile.js') ?>"></script>

@@ -1,12 +1,13 @@
 <?php
 // layout/main_layout.php - Plantilla principal del sistema
 
-require_once 'config/database.php';
-require_once 'lib/security.php';
-require_once 'lib/money.php';
-require_once 'lib/api.php';
-require_once 'lib/transactions.php';
-require_once 'lib/recurring.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../lib/security.php';
+require_once __DIR__ . '/../lib/money.php';
+require_once __DIR__ . '/../lib/api.php';
+require_once __DIR__ . '/../lib/view.php';
+require_once __DIR__ . '/../lib/transactions.php';
+require_once __DIR__ . '/../lib/recurring.php';
 redirectIfNotLoggedIn();
 $csrf = csrf_token();
 
@@ -14,15 +15,7 @@ $csrf = csrf_token();
 try { $recurring_run = recurring_run_due($pdo, (int) $_SESSION['user_id']); }
 catch (Throwable $e) { error_log('recurring_run_due: ' . $e->getMessage()); $recurring_run = ['created' => 0, 'failed' => 0]; }
 $user_id = $_SESSION['user_id'];
-$valid_modules = ['dashboard','accounts','transactions','cards','debts','categories','reminders','goals','profile','budgets','recurring','adjustments'];
-$current_module = $_GET['module'] ?? 'dashboard';
-if (!is_string($current_module) || !in_array($current_module, $valid_modules, true)) {
-    $current_module = 'dashboard';
-}
-
-// Detectar la ruta base relativa al archivo de layout
-$base_path = str_repeat('../', substr_count($_SERVER['PHP_SELF'], '/') - 1);
-if (empty($base_path)) $base_path = '';
+$current_module = cf_module_current();   // lib/view.php: registro único de módulos
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -39,7 +32,7 @@ if (empty($base_path)) $base_path = '';
     })();
     </script>
     <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
-    <title>CFlow - <?= ['dashboard' => 'Inicio', 'adjustments' => 'Ajustes de saldos'][$current_module] ?? ucfirst($current_module) ?></title>
+    <title>CFlow - <?= cf_module_tab($current_module) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js" integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -67,7 +60,7 @@ if (empty($base_path)) $base_path = '';
         });
     })();
     </script>
-    <script src="assets/js/cf-states.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/cf-states.js') ?>"></script>
+    <script src="<?= asset('assets/js/cf-states.js') ?>"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link href="assets/css/style.css" rel="stylesheet">
     <link href="assets/css/cflow-ui.css" rel="stylesheet">
@@ -627,18 +620,9 @@ if (empty($base_path)) $base_path = '';
         </div>
 
         <ul class="sidebar-nav">
-            <li><a href="?module=dashboard"    <?= $current_module == 'dashboard' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'dashboard'    ? 'active' : '' ?>"><i class="fas fa-home"></i><span>Inicio</span></a></li>
-            <li><a href="?module=transactions" <?= $current_module == 'transactions' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'transactions' ? 'active' : '' ?>"><i class="fas fa-exchange-alt"></i><span>Transacciones</span></a></li>
-            <li><a href="?module=accounts"     <?= $current_module == 'accounts' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'accounts'     ? 'active' : '' ?>"><i class="fas fa-wallet"></i><span>Cuentas</span></a></li>
-            <li><a href="?module=cards"        <?= $current_module == 'cards' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'cards'        ? 'active' : '' ?>"><i class="fas fa-credit-card"></i><span>Tarjetas</span></a></li>
-            <li><a href="?module=goals"        <?= $current_module == 'goals' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'goals'        ? 'active' : '' ?>"><i class="fas fa-piggy-bank"></i><span>Metas de Ahorro</span></a></li>
-            <li><a href="?module=debts"        <?= $current_module == 'debts' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'debts'        ? 'active' : '' ?>"><i class="fas fa-hand-holding-usd"></i><span>Deudas</span></a></li>
-            <li><a href="?module=reminders"    <?= $current_module == 'reminders' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'reminders'    ? 'active' : '' ?>"><i class="fas fa-bell"></i><span>Recordatorios</span></a></li>
-            <li><a href="?module=budgets"      <?= $current_module == 'budgets' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'budgets' ? 'active' : '' ?>"><i class="fas fa-chart-pie"></i><span>Presupuestos</span></a></li>
-            <li><a href="?module=recurring"    <?= $current_module == 'recurring' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'recurring' ? 'active' : '' ?>"><i class="fas fa-redo-alt"></i><span>Recurrentes</span></a></li>
-            <li><a href="?module=adjustments"   <?= $current_module == 'adjustments' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'adjustments'   ? 'active' : '' ?>"><i class="fas fa-sliders-h"></i><span>Ajustes de saldos</span></a></li>
-            <li><a href="?module=categories"   <?= $current_module == 'categories' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'categories'   ? 'active' : '' ?>"><i class="fas fa-tags"></i><span>Categorías</span></a></li>
-            <li><a href="?module=profile"      <?= $current_module == 'profile' ? 'aria-current="page" ' : '' ?>class="<?= $current_module == 'profile'      ? 'active' : '' ?>"><i class="fas fa-user-circle"></i><span>Mi Perfil</span></a></li>
+<?php foreach (CF_MODULES as $id => $m): $on = $current_module === $id; ?>
+            <li><a href="?module=<?= $id ?>" <?= $on ? 'aria-current="page" ' : '' ?>class="<?= $on ? 'active' : '' ?>"><i class="fas <?= $m['icon'] ?>"></i><span><?= $m['title'] ?></span></a></li>
+<?php endforeach; ?>
         </ul>
 
         <div class="sidebar-footer">
@@ -680,22 +664,7 @@ if (empty($base_path)) $base_path = '';
     <main class="main-content" id="mainContent" tabindex="-1">
 
         <?php
-        $module_path = '';
-        switch($current_module) {
-            case 'dashboard':    $module_path = 'modules/dashboard.php';    break;
-            case 'accounts':     $module_path = 'modules/accounts.php';     break;
-            case 'transactions': $module_path = 'modules/transactions.php'; break;
-            case 'cards':        $module_path = 'modules/cards.php';        break;
-            case 'debts':        $module_path = 'modules/debts.php';        break;
-            case 'categories':   $module_path = 'modules/categories.php';   break;
-            case 'budgets':      $module_path = 'modules/budgets.php';      break;
-            case 'recurring':    $module_path = 'modules/recurring.php';    break;
-            case 'adjustments':  $module_path = 'modules/adjustments.php';  break;
-            case 'reminders':    $module_path = 'modules/reminders.php';    break;
-            case 'goals':        $module_path = 'modules/goals.php';        break;
-            case 'profile':      $module_path = 'modules/profile.php';      break;
-            default:             $module_path = 'modules/dashboard.php';
-        }
+        $module_path = cf_module_file($current_module);
 
         if (file_exists($module_path)) {
             include $module_path;
@@ -713,22 +682,12 @@ if (empty($base_path)) $base_path = '';
     <!-- BARRA INFERIOR — Solo móvil               -->
     <!-- ══════════════════════════════════════════ -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav">
-        <a href="?module=dashboard" class="nav-item <?= $current_module == 'dashboard' ? 'active' : '' ?>">
-            <i class="fas fa-home"></i>
-            <span>Inicio</span>
+<?php foreach (cf_modules_zone(true) as $id => $m): ?>
+        <a href="?module=<?= $id ?>" class="nav-item <?= $current_module == $id ? 'active' : '' ?>">
+            <i class="fas <?= $m['icon'] ?>"></i>
+            <span><?= $m['title'] ?></span>
         </a>
-        <a href="?module=transactions" class="nav-item <?= $current_module == 'transactions' ? 'active' : '' ?>">
-            <i class="fas fa-exchange-alt"></i>
-            <span>Transacciones</span>
-        </a>
-        <a href="?module=accounts" class="nav-item <?= $current_module == 'accounts' ? 'active' : '' ?>">
-            <i class="fas fa-wallet"></i>
-            <span>Cuentas</span>
-        </a>
-        <a href="?module=cards" class="nav-item <?= $current_module == 'cards' ? 'active' : '' ?>">
-            <i class="fas fa-credit-card"></i>
-            <span>Tarjetas</span>
-        </a>
+<?php endforeach; ?>
         <!-- Botón "Más" -->
         <button class="nav-item more-btn" id="moreBtn" aria-label="Más opciones">
             <i class="fas fa-bars"></i>
@@ -745,38 +704,12 @@ if (empty($base_path)) $base_path = '';
         <div class="drawer-handle"></div>
 
         <div class="drawer-grid">
-            <a href="?module=goals" class="drawer-item <?= $current_module == 'goals' ? 'active' : '' ?>">
-                <i class="fas fa-piggy-bank"></i>
-                <span>Metas de<br>Ahorro</span>
+<?php foreach (cf_modules_zone(false) as $id => $m): ?>
+            <a href="?module=<?= $id ?>" class="drawer-item <?= $current_module == $id ? 'active' : '' ?>">
+                <i class="fas <?= $m['icon'] ?>"></i>
+                <span><?= $m['drawer'] ?? $m['title'] ?></span>
             </a>
-            <a href="?module=debts" class="drawer-item <?= $current_module == 'debts' ? 'active' : '' ?>">
-                <i class="fas fa-hand-holding-usd"></i>
-                <span>Deudas</span>
-            </a>
-            <a href="?module=reminders" class="drawer-item <?= $current_module == 'reminders' ? 'active' : '' ?>">
-                <i class="fas fa-bell"></i>
-                <span>Recordatorios</span>
-            </a>
-            <a href="?module=budgets" class="drawer-item <?= $current_module == 'budgets' ? 'active' : '' ?>">
-                <i class="fas fa-chart-pie"></i>
-                <span>Presupuestos</span>
-            </a>
-            <a href="?module=recurring" class="drawer-item <?= $current_module == 'recurring' ? 'active' : '' ?>">
-                <i class="fas fa-redo-alt"></i>
-                <span>Recurrentes</span>
-            </a>
-            <a href="?module=adjustments" class="drawer-item <?= $current_module == 'adjustments' ? 'active' : '' ?>">
-                <i class="fas fa-sliders-h"></i>
-                <span>Ajustes de<br>saldos</span>
-            </a>
-            <a href="?module=categories" class="drawer-item <?= $current_module == 'categories' ? 'active' : '' ?>">
-                <i class="fas fa-tags"></i>
-                <span>Categorías</span>
-            </a>
-            <a href="?module=profile" class="drawer-item <?= $current_module == 'profile' ? 'active' : '' ?>">
-                <i class="fas fa-user-circle"></i>
-                <span>Mi Perfil</span>
-            </a>
+<?php endforeach; ?>
         </div>
 
         <hr class="drawer-divider">
@@ -845,8 +778,8 @@ if (empty($base_path)) $base_path = '';
         });
 
         // Si el módulo activo está en el drawer, marcarlo como activo en el botón "Más"
-        const drawerModules = ['goals', 'debts', 'reminders', 'budgets', 'recurring', 'adjustments', 'categories', 'profile'];
-        const currentModule = '<?= $current_module ?>';
+        const drawerModules = <?= cf_json(array_keys(cf_modules_zone(false))) ?>;
+        const currentModule = <?= cf_json($current_module) ?>;
         if (drawerModules.includes(currentModule)) {
             moreBtn.classList.add('active');
         }
@@ -860,20 +793,7 @@ if (empty($base_path)) $base_path = '';
         const loaderText = document.getElementById('cfLoaderText');
         if (!loader) return;
 
-        const moduleLabels = {
-            'dashboard':    'Inicio',
-            'transactions': 'Transacciones',
-            'accounts':     'Cuentas',
-            'cards':        'Tarjetas',
-            'goals':        'Metas de Ahorro',
-            'debts':        'Deudas',
-            'reminders':    'Recordatorios',
-            'categories':   'Categorías',
-            'budgets':      'Presupuestos',
-            'adjustments':  'Ajustes de saldos',
-            'recurring':    'Recurrentes',
-            'profile':      'Mi Perfil',
-        };
+        const moduleLabels = <?= cf_json(cf_module_labels()) ?>;
 
         // ── Mostrar el loader y GARANTIZAR un frame pintado antes de navegar ──
         // En móvil (iOS/Android) el browser no pinta entre el click y la

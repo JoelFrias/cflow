@@ -397,4 +397,4 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
 <!-- ============================================ -->
 <!-- JAVASCRIPT                                   -->
 <!-- ============================================ -->
-<script src="assets/js/modules/reminders.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/reminders.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/reminders.js') ?>"></script>

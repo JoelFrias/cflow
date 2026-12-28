@@ -48,6 +48,7 @@ $GLOBALS['pdo'] = $pdo;   // las libs usan el $pdo global
 $_SESSION = [];
 require __DIR__ . '/../lib/money.php';
 require __DIR__ . '/../lib/api.php';
+require __DIR__ . '/../lib/view.php';
 require __DIR__ . '/../lib/security.php';
 require __DIR__ . '/../lib/adjustments.php';
 require __DIR__ . '/../lib/transactions.php';

@@ -766,4 +766,4 @@ $currencies = $stmt->fetchAll();
 <!-- ============================================ -->
 <!-- JAVASCRIPT                                   -->
 <!-- ============================================ -->
-<script src="assets/js/modules/accounts.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/accounts.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/accounts.js') ?>"></script>

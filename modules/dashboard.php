@@ -539,4 +539,4 @@
 <!-- ════════════════════════════════════════════
      SCRIPTS
 ════════════════════════════════════════════ -->
-<script src="assets/js/modules/dashboard.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/dashboard.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/dashboard.js') ?>"></script>

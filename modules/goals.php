@@ -605,4 +605,4 @@
 <!-- ============================================ -->
 <!-- JAVASCRIPT                                   -->
 <!-- ============================================ -->
-<script src="assets/js/modules/goals.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/goals.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/goals.js') ?>"></script>

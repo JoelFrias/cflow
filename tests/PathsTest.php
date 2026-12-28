@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
  * Comprueba solo literales (no rutas armadas con variables):
  *   · cada require/include apunta a un archivo que existe
  *   · cada assets/… y ajax/…php citado en PHP/JS/CSS existe
- *   · registro de módulos consistente (lista válida ↔ switch ↔ archivos ↔ menús)
+ *   · (el registro de módulos se comprueba en ModulesRegistryTest)
  *   · .htaccess bloquea las carpetas internas
  *   · TODO lo que la app necesita en producción llega al servidor (reglas de bin/build-deploy.py)
  */
@@ -120,47 +120,6 @@ class PathsTest extends TestCase
         $missing = [];
         foreach ($cited as $p => $files) if (!$this->exists($p)) $missing[] = "$p (citado en " . implode(', ', array_unique($files)) . ')';
         $this->assertSame([], $missing, "endpoints citados que no existen:\n" . implode("\n", $missing));
-    }
-
-    /** Lista válida, switch de rutas, archivos de módulo y su JS deben coincidir. */
-    public function testModuleRegistryIsConsistent(): void
-    {
-        $layout = $this->read('layout/main_layout.php');
-        $this->assertSame(1, preg_match('/\$valid_modules\s*=\s*\[([^\]]+)\]/', $layout, $m));
-        preg_match_all("/'([a-z_]+)'/", $m[1], $ids);
-        $valid = $ids[1];
-
-        preg_match_all("/case '([a-z_]+)':\s*\\\$module_path\s*=\s*'(modules\/[a-z_]+\.php)'/", $layout, $cases, PREG_SET_ORDER);
-        $routes = [];
-        foreach ($cases as $c) $routes[$c[1]] = $c[2];
-
-        $files = array_map(fn($f) => basename($f, '.php'), glob(self::$root . '/modules/*.php'));
-        sort($files);
-        $sorted = $valid; sort($sorted);
-        $this->assertSame($files, $sorted, 'modules/*.php ≠ $valid_modules');
-        $routed = array_values(array_diff(array_keys($routes), ['dashboard'])); sort($routed);
-        $this->assertSame(array_values(array_diff($sorted, ['dashboard'])), $routed, 'el switch de rutas no cubre exactamente los módulos válidos (dashboard es el default)');
-
-        foreach ($valid as $id) {
-            $expected = "modules/$id.php";
-            if ($id !== 'dashboard') $this->assertSame($expected, $routes[$id] ?? null, "ruta del módulo $id");
-            $this->assertFileExists(self::$root . "/$expected");
-            $this->assertFileExists(self::$root . "/assets/js/modules/$id.js", "falta el JS del módulo $id");
-            $this->assertStringContainsString("assets/js/modules/$id.js", $this->read($expected), "modules/$id.php no carga su JS");
-        }
-
-        preg_match_all('/\?module=([a-z_]+)/', $layout, $links);
-        $this->assertSame([], array_values(array_diff(array_unique($links[1]), $valid)), 'enlaces del menú a módulos que no existen');
-    }
-
-    public function testModuleListMatchesSmokeTest(): void
-    {
-        $this->assertSame(1, preg_match('/const MODULES = \[([^\]]+)\]/', $this->read('tests/e2e/smoke.js'), $m));
-        preg_match_all("/'([a-z_]+)'/", $m[1], $ids);
-        $smoke = $ids[1]; sort($smoke);
-        $files = array_map(fn($f) => basename($f, '.php'), glob(self::$root . '/modules/*.php'));
-        sort($files);
-        $this->assertSame($files, $smoke, 'tests/e2e/smoke.js no cubre exactamente los módulos de modules/');
     }
 
     public function testHtaccessBlocksInternalFolders(): void

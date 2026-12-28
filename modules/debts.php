@@ -617,4 +617,4 @@ $ajax_url = 'ajax/debts.php';
 <!-- ============================================ -->
 <!-- JAVASCRIPT                                   -->
 <!-- ============================================ -->
-<script src="assets/js/modules/debts.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/modules/debts.js') ?>"></script>
+<script src="<?= asset('assets/js/modules/debts.js') ?>"></script>
