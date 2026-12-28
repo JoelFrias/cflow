@@ -30,9 +30,9 @@ Sistema web de gestión de finanzas personales desarrollado en PHP, con soporte 
 | Frontend | HTML5, CSS3, JavaScript (ES6+) |
 | Framework CSS | Bootstrap 5.3 (tema claro/oscuro con tokens `--cf-*`) |
 | Íconos | Font Awesome 6.0 |
-| Gráficas | Chart.js |
+| Gráficas | Chart.js (solo se carga en Inicio) |
 | Alertas | SweetAlert2 |
-| DOM utilities | jQuery 3.6 |
+| Analítica (opcional) | Google Analytics 4, solo con el consentimiento de la persona |
 
 ---
 
@@ -69,11 +69,22 @@ En hostings sin consola (p. ej. InfinityFree), importa `database/schema.sql` y l
 Copia `.env.example` a `.env` (fuera del `document root` si es posible) y completa `DB_HOST`, `DB_NAME`,
 `DB_USER`, `DB_PASS`. Copia `config/database.example.php` a `config/database.php`.
 
+Datos públicos del sitio (todos opcionales, también en `.env`): `SITE_URL` (dominio con `https://`, para las URL
+canónicas y la imagen al compartir), `CONTACT_EMAIL` y `SITE_OWNER` (aparecen en privacidad y términos; vacíos no se
+muestra nada), `GA_MEASUREMENT_ID` (`G-XXXXXXXXXX`; **sin él no hay analítica y el aviso de cookies solo informa**) y
+`GOOGLE_SITE_VERIFICATION`. Solo estas cinco claves puede leer `lib/site.php`: ninguna contraseña llega al navegador.
+
 4. **Configurar el servidor web**
 
 Apuntar el document root al directorio raíz del proyecto. El punto de entrada es `index.php`.
-El `.htaccess` incluido bloquea `.env`, `config/`, `lib/`, `database/` y otros archivos internos (Apache).
-En Nginx replica esas reglas con `location ... { deny all; }`.
+El `.htaccess` incluido bloquea `.env`, `config/`, `lib/`, `database/` y otros archivos internos (Apache), sirve
+las páginas 403/404/500 propias, comprime y fija la caché de los estáticos. En Nginx replica esas reglas con
+`location ... { deny all; }`.
+
+**HTTPS:** se fuerza en dos capas. `lib/session.php` redirige (301) cualquier petición `http://` antes de abrir la
+sesión (`cf_https_redirect_target()` en `lib/site.php`; entiende `X-Forwarded-Proto` y no actúa en `localhost`) y
+`.htaccess` lo refuerza **solo en positivo** (si el proxy dice «http»). No añadas reglas del tipo «si `%{HTTPS}` no es
+on, redirige»: detrás de un proxy que termina el TLS provocan un bucle infinito (`tests/SeoFilesTest.php` lo vigila).
 
 5. **Verificar**
 
@@ -103,7 +114,14 @@ JavaScript compartido (`assets/js/core.js`): `node --test tests/js/*.test.js`.
 
 Pruebas de navegador (puppeteer; ver `tests/e2e/README.md`): `smoke.js` recorre los módulos en escritorio y móvil y falla
 ante errores de JS o HTTP; `flows.js` ejecuta los flujos completos; `golden.js` compara las respuestas JSON de `ajax/`
-con `golden.json`; `shots.js` compara capturas de pantalla.
+con `golden.json`; `shots.js` compara capturas de pantalla. Auditorías del sitio:
+
+| Script | Qué revisa |
+|---|---|
+| `a11y.js` | Accesibilidad con axe-core (contraste, etiquetas, nombres de botones) en los 12 módulos × claro/oscuro × móvil/escritorio, cada modal y las páginas públicas |
+| `mobile.js` | Móvil a 320/360/390 px: desbordes, títulos recortados por botones, controles táctiles pequeños |
+| `links.js` | Enlaces/recursos rotos, anclas, sitemap, manifiesto, errores de JS en consola (con datos sembrados). `HTACCESS=1` añade 404/403 reales (Apache o producción) |
+| `forms.js` | Valida TODOS los formularios: cada campo de cada endpoint con basura, límites, fechas imposibles y arreglos; atributos del cliente. Necesita `RL_RESET_CMD` para la parte de acceso/registro |
 
 ```bash
 npm i puppeteer-core   # una vez
@@ -134,6 +152,9 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
 ```
 cflow/
 ├── index.php                 # Acceso (login/registro): solo HTML; su CSS/JS están en assets/
+├── privacidad.php, terminos.php   # Páginas legales públicas (texto base: revísalo con un abogado)
+├── 404.php, 403.php, 500.php # Páginas de error propias (no usan BD ni sesión; las 500 pueden ser por la BD)
+├── robots.txt, sitemap.xml, site.webmanifest   # Buscadores y «instalar app»; el dominio está en robots/sitemap (cámbialo si cambia)
 ├── logout.php                # Cierre de sesión (requiere token CSRF)
 ├── deploy-check.php          # Verifica en producción que los archivos llegaron completos
 ├── .htaccess                 # Bloquea carpetas internas y archivos sensibles
@@ -144,7 +165,9 @@ cflow/
 ├── lib/                      # Lógica de negocio, sin HTML ni $_POST salvo lo indicado
 │   ├── view.php              # Registro único de módulos (CF_MODULES), asset() con ?v=mtime, módulo activo
 │   ├── ajax.php, api.php     # Arranque común de los endpoints; json_ok/json_data/json_fail, ApiException, validaciones
-│   ├── session.php, security.php   # Sesión endurecida, cabeceras; CSRF, límite de intentos, contraseñas, propiedad
+│   ├── session.php, security.php   # Sesión endurecida, cabeceras, redirección a HTTPS; CSRF, límite de intentos, contraseñas, propiedad
+│   ├── site.php, public_page.php   # SEO (título, canonical, Open Graph, iconos), aviso de cookies/analítica, plantilla de páginas públicas
+│   ├── antispam.php          # Registro: campo trampa + tiempo mínimo (sin CAPTCHA de terceros)
 │   ├── money.php             # Símbolos de moneda y normalización de montos
 │   ├── transactions.php, adjustments.php, recurring.php   # Transacciones (+ listado), ajustes de saldo, recurrentes y presupuestos
 │   ├── accounts.php, cards.php, debts.php, savings.php    # Cuentas, tarjetas (+ historial), deudas y metas
@@ -152,10 +175,10 @@ cflow/
 │   ├── statements.php, statement_pdf.php                  # Estado de cuenta: datos y dibujo del PDF
 │   └── migrator.php          # Ejecutor de migraciones
 ├── assets/
-│   ├── css/                  # cflow-ui.css (tokens y componentes), layout.css, auth.css, style.css y modules/<id>.css
-│   ├── js/                   # core.js (window.CF: esc, toast, money…), layout.js, auth.js, cf-states.js, cflow-ui.js
+│   ├── css/                  # cflow-ui.css (tokens y componentes), layout.css, auth.css, public.css, consent.css, style.css y modules/<id>.css
+│   ├── js/                   # core.js (window.CF: esc, toast, money…), layout.js, auth.js, consent.js (cookies + GA4), cf-states.js, cflow-ui.js
 │   │   └── modules/          # Un archivo por módulo
-│   └── img/
+│   └── img/                  # Iconos (SVG/PNG/ICO), og-image.jpg (1200×630) y login-bg.webp: ya comprimidos
 ├── third_party/fpdf/         # FPDF (generación de PDF); solo se publica lo que usa en ejecución
 ├── database/
 │   ├── schema.sql            # Esquema base
@@ -181,6 +204,21 @@ cflow/
 - Salida de datos de usuario escapada en el frontend; CDNs con SRI.
 - Errores de BD solo se registran en el servidor, no se envían al cliente; `display_errors` queda apagado.
 - `.htaccess` bloquea `config/`, `lib/`, `bin/`, `tests/`, `vendor/`, `database/` y archivos de configuración.
+- HTTPS obligatorio (ver Instalación) + HSTS; los endpoints JSON y el área privada llevan `X-Robots-Tag: noindex`.
+- Secretos fuera del frontend: `lib/site.php` solo lee una lista blanca de claves públicas de `.env`; `tests/SecretsTest.php`
+  busca credenciales en todo lo que llega al navegador y comprueba que `.env`/`config/database.php` no se versionan ni publican.
+- Montos y tasas se validan de forma estricta (`money_in()`/`rate_in()` rechazan texto en vez de convertirlo en 0); ningún
+  endpoint acepta arreglos (`campo[]=`).
+- Antispam en el registro: campo trampa oculto, tiempo mínimo desde que se pinta el formulario (2 s) y aceptación de términos.
+
+## Privacidad, cookies y analítica
+
+- Cookies: `PHPSESSID` (sesión, esencial) y, en el navegador, `cf-theme` (tema) y `cf-consent` (tu decisión sobre analítica).
+- Con `GA_MEASUREMENT_ID` vacío no se carga nada de terceros por analítica. Con él, **Google Analytics 4 solo se descarga si la
+  persona pulsa «Aceptar analítica»**, con IP anonimizada, sin señales de publicidad y sin enviar montos ni datos personales
+  (solo la página visitada, como `/app/cards`). Se puede cambiar la decisión desde «Cookies» en el pie.
+- `privacidad.php` y `terminos.php` son una **plantilla base** (Ley 172-13 de la República Dominicana): revísalas con un
+  profesional antes de usarlas con público real.
 
 ---
 

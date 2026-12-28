@@ -463,3 +463,72 @@ Si solo se hace una parte: **E0 + E1 + E2**. Cubre P1 y P2 (el mayor desorden vi
 **Cómo se comprobó que las pruebas sirven:** en cada etapa se rompió a propósito la regla que la prueba dice proteger (un color, un límite, un signo, una ruta, un `>` por `>=`) y se comprobó que la prueba falla; donde no falló, se mejoró la prueba.
 
 **Nota operativa para el próximo cambio de esquema:** ya no hace falta evitarlo: `php bin/make-sql.php upgrade N` genera el SQL a importar en phpMyAdmin.
+
+---
+
+# Fase 8 — Sitio público, legal, SEO, accesibilidad y formularios
+
+Petición: páginas de privacidad y términos, secretos fuera del frontend, HTTPS forzado, aviso de cookies, títulos y
+descripciones para Google, imagen al compartir, favicon, sitemap y robots.txt, textos alternativos, imágenes comprimidas,
+velocidad, contraste, móvil (títulos tapados por los botones de acción), páginas 403/404/500, enlaces rotos, validar todos
+los formularios, antispam y analítica.
+
+## 8.1 Qué se hizo
+
+| Tema | Resultado |
+|---|---|
+| Privacidad y términos | `privacidad.php`, `terminos.php` (Ley 172-13 RD), enlazadas desde acceso, pie de la app y banner. **Texto base: revisar con un abogado.** Contacto y titular salen de `.env` (`CONTACT_EMAIL`, `SITE_OWNER`); vacíos, no se muestra ningún dato personal |
+| Secretos | `lib/site.php` solo lee 5 claves públicas de `.env`; `SecretsTest` escanea todo lo que llega al navegador (claves, tokens, cadenas de conexión, `getenv`, `DB_*`) y que `.env`/`config/database.php` no se versionan ni publican |
+| HTTPS | Redirección 301 en PHP antes de abrir la sesión + refuerzo en `.htaccess` **solo en positivo** (ver 8.2). HSTS ya lo emitía `lib/session.php` |
+| Cookies / analítica | Banner de primera visita (`cf-consent`). GA4 (`GA_MEASUREMENT_ID`) se descarga **solo tras aceptar**; sin ID no hay ninguna referencia a Google. «Cookies» en el pie reabre la decisión |
+| SEO | Título y descripción por página (≤ 60 / ≤ 160), canonical, Open Graph + Twitter, `og-image.jpg` 1200×630 (54 KB), `robots.txt`, `sitemap.xml`, área privada y JSON con `noindex` |
+| Iconos | Moneda dorada «$» en SVG/ICO/PNG (favicon, Apple touch, 192/512, maskable) y `site.webmanifest` |
+| Imágenes / velocidad | Fondo del acceso propio en WebP (37 KB; antes 225 KB de Unsplash), jQuery eliminado (era código muerto), Chart.js solo en Inicio, Bootstrap JS y FontAwesome fuera del acceso, preload de la fuente de iconos, deflate y caché larga en estáticos |
+| Contraste | 173 problemas distintos (160 de contraste) → 0 en 12 módulos × claro/oscuro × móvil/escritorio, cada modal incluido; tokens `--cf-*` y variantes `*-solid` para botones rellenos |
+| Textos alternativos | 85 `<label for>`, `aria-label` en botones de solo icono y barras de progreso, `alt` en imágenes (vigilado por `SeoFilesTest`) |
+| Móvil | Títulos de cuentas, metas, recordatorios, categorías, Inicio y transacciones ya no los tapan los botones (envuelven; acciones en su propia fila < 576 px); presupuestos y recurrentes no desbordan a 320 px; objetivos táctiles ≥ 36 px. `mobile.js`: 33 problemas de diseño → 0, 48 controles pequeños → 0 |
+| Páginas de error | `404.php`, `403.php`, `500.php` (sin BD ni sesión) y `ErrorDocument` en `.htaccess` |
+| Enlaces rotos | `LinksTest` (estático) + `links.js` (18 páginas, ≈ 850 enlaces, sitemap, manifiesto, errores de JS en consola) |
+| Formularios | `forms.js`: 519 variantes inválidas/válidas sobre todos los endpoints; ver 8.2 |
+| Antispam | Campo trampa + tiempo mínimo + aceptación de términos, sobre los límites por IP que ya existían. Sin CAPTCHA de terceros |
+
+## 8.2 Hallazgos durante la fase (corregidos)
+
+1. **`.htaccess` devolvía 500 en todo el sitio.** Mi primer borrador tenía un `RewriteCond` con comillas mal cerradas
+   («bad flag delimiters»). Lo detectó una instancia real de Apache, no PHP ni `php -S` (que ignora `.htaccess`).
+   `SeoFilesTest` ahora vigila esa forma, y también la regla «si no es https → redirige», que haría un **bucle infinito**
+   detrás del proxy de InfinityFree (termina el TLS: PHP y `.htaccess` ven «http» o `%{HTTPS}=off` aunque el visitante use https).
+2. **`money_in()` convertía cualquier texto en 0.** Un «Nuevo saldo» vacío en Ajustes dejaba la cuenta en 0 (−950 en la
+   prueba), y saldos iniciales/límites/intereses aceptaban «abc», «NaN», `1'; DROP…`. Ahora se rechazan con mensaje (vacío
+   sigue siendo 0 en los opcionales; Ajustes exige el valor). 73 entradas inválidas aceptadas → 0. Los arreglos
+   (`campo[]=x`) se rechazan de entrada en `ajax_boot()`.
+3. **Regresión propia: Tarjetas no pintaba el carrusel** (`esc is not defined`; el helper del archivo es `escapeHtml`). El
+   audit de accesibilidad **no lo detectó** (una pantalla vacía no tiene problemas de contraste) y los de diseño tampoco; lo
+   vi en una captura. Por eso `links.js` siembra datos y falla ante cualquier `pageerror`/`console.error`.
+4. El registro limitaba intentos **antes** de validar: en mis pruebas, a partir del 6.º intento todo parecía «rechazado
+   correctamente» sin serlo. `forms.js` reinicia el contador entre casos (`RL_RESET_CMD`).
+5. El banner de cookies tapaba clics de las pruebas de flujo: `lib.js` entra ya con la decisión tomada (`banner: true` en
+   `a11y.js` y `mobile.js` para auditar la primera visita).
+
+## 8.3 Decisiones y cosas que NO se hicieron
+
+- **Zoom bloqueado:** se mantiene (lo pidió el usuario en iOS). axe lo marca (`meta-viewport`); la regla está desactivada a propósito en `a11y.js`.
+- **Sin CAPTCHA** (Turnstile/reCAPTCHA): se prefirió no enviar datos de la visita a un tercero. Si hubiera spam real, es el siguiente paso.
+- **No existe «borrar mi cuenta»** desde la app: la política pide hacerlo por correo. Conviene añadirlo (derecho de supresión).
+- Las descripciones de más de 255 caracteres se **recortan** a propósito (los formularios ya llevan `maxlength`).
+- `robots.txt` y `sitemap.xml` llevan el dominio `https://cflow.xo.je` escrito; si cambia, hay que editarlos (y `SITE_URL`).
+- El servidor de desarrollo `php -S` no lee `.htaccess`: 404/403 propios, compresión y redirección solo se comprueban con Apache o en producción.
+
+## 8.4 Después de publicar (lista de verificación)
+
+1. En el `.env` de producción (se sube a mano): `SITE_URL`, `CONTACT_EMAIL`, `SITE_OWNER` (opcional), `GA_MEASUREMENT_ID` (cuando exista la propiedad de GA4) y `GOOGLE_SITE_VERIFICATION` (opcional).
+2. `deploy-check.php` en verde; `https://cflow.xo.je/robots.txt`, `/sitemap.xml`, `/site.webmanifest`, `/favicon.ico` en 200.
+3. Probar una URL inexistente (¿404 de CFlow o la de InfinityFree?) y `/lib/session.php` (403 de CFlow). **Si InfinityFree reemplaza las páginas de error, el `ErrorDocument` no se aplica allí** y hay que dejarlas como están.
+4. `http://cflow.xo.je` redirige a `https://` sin bucle.
+5. Search Console: enviar el sitemap; compartir el enlace en WhatsApp/Facebook para ver la imagen.
+
+## 8.5 Cifras
+
+PHPUnit **236 pruebas, 3.025 aserciones** (antes 165 y 2.315; con BD temporal, 0 omitidas) · `node --test` 8 · `golden.js` 122 idénticas ·
+`flows.js` y `smoke.js` en verde · conciliación «todo cuadra» · PDF de estado de cuenta 14/14 equivalentes (solo cambia la fecha de «hoy») ·
+`a11y.js` 0 problemas · `mobile.js` 0 · `links.js` 0 · `forms.js` 0 de 519. Las 48 capturas de `shots.js` difieren **a propósito** (colores nuevos, pie legal, banner).

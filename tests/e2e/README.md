@@ -10,6 +10,10 @@ etapa de refactorización** (ver «Fase 7» en `docs/PLAN_MEJORAS.md`). Las prue
 | `flows.js` | Flujo funcional completo (cuentas, transacciones, tarjetas, ajustes, deudas, metas, recordatorios, PDF/CSV) verificando saldos | Un cambio rompe un formulario o un cálculo |
 | `golden.js` | Contrato de **todas** las respuestas de `ajax/` (62 casos, incluidos errores sin sesión / sin CSRF / método GET) | Cambia una clave, un monto, un texto o el orden de una respuesta |
 | `shots.js` | Aspecto de cada módulo (12 × 390/1280 px × claro/oscuro = 48 capturas) | Cambia el CSS aplicado a una pantalla |
+| `a11y.js` | Accesibilidad (axe-core) de los 12 módulos × claro/oscuro × móvil/escritorio, **cada modal** y las páginas públicas (`PUBLIC=…`, `ONLY=…`, `THEMES=…`, `OUT=archivo.json`). Se audita con el aviso de cookies visible | Contraste bajo, campo sin etiqueta, botón sin nombre, región con scroll sin teclado (la regla `meta-viewport` está desactivada a propósito: el bloqueo de zoom fue una decisión de diseño) |
+| `mobile.js` | Móvil a 320/360/390 px con nombres larguísimos: desbordes horizontales, textos recortados con «…», elementos fuera de pantalla y controles táctiles < 32 px (`SHOTS=carpeta` guarda capturas) | Un título queda tapado por los botones de acción, algo desborda a 320 px |
+| `links.js` | Enlaces y recursos rotos de 18 páginas (≈ 850 enlaces), anclas, sitemap, manifiesto e iconos, **y errores de JavaScript en consola** de los 12 módulos con datos sembrados. `HTACCESS=1` suma las páginas 404/403 reales (Apache o producción) | Un enlace/recurso apunta a algo que no existe; una función no definida deja un módulo vacío |
+| `forms.js` | Validación de **todos** los formularios: cada campo de cada endpoint con vacío, espacios, texto largo, no numérico, 0, negativo, notación científica, fechas imposibles, ids ajenos y arreglos; más registro/acceso/antispam y atributos del cliente. Requiere `RL_RESET_CMD` (comando que vacía `rate_limits`) | Un campo acepta basura, un error 5xx/aviso de PHP, falta `maxlength` o etiqueta |
 
 ## Preparación
 
@@ -41,6 +45,12 @@ regenera la referencia con `GOLDEN=update node tests/e2e/golden.js` y revisa el 
 Si no son intencionales, es una regresión: no se avanza a la siguiente etapa.
 
 ## Detalles que conviene saber
+
+- **Aviso de cookies:** `lib.js::launch()` abre las pestañas con `cf-consent=denied` ya guardado (como una persona que ya
+  decidió); sin eso el banner de la primera visita tapa botones y los clics fallan. `launch({ banner: true })` lo deja
+  visible (lo usan `a11y.js` y `mobile.js`).
+- **Servidor local:** `php -S` no lee `.htaccess` (sin 404/403 propios ni redirección HTTPS ni compresión). Eso solo se
+  comprueba con Apache o en producción (`HTACCESS=1 node tests/e2e/links.js` y `tests/SeoFilesTest.php`).
 
 - **`golden.json`** se genera sembrando un conjunto de datos fijo (`seed.js`, fechas fijas de 2026 y vencimientos en 2030) y
   normalizando lo que cambia entre corridas (ids, marcas de tiempo, usuario). Las entradas que dependen de «hoy» (días
