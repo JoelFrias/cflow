@@ -37,7 +37,7 @@ $currencies = $stmt->fetchAll();
     <div class="modal-dialog">
         <div class="modal-content acc-modal-content">
             <div class="modal-header acc-modal-header">
-                <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Cuenta</h5>
+                <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Nueva Cuenta</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
@@ -88,7 +88,7 @@ $currencies = $stmt->fetchAll();
     <div class="modal-dialog">
         <div class="modal-content acc-modal-content">
             <div class="modal-header acc-modal-header">
-                <h5 class="modal-title" style="font-size:16px;font-weight:500">Editar Cuenta</h5>
+                <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Editar Cuenta</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
@@ -135,7 +135,7 @@ $currencies = $stmt->fetchAll();
         <div class="modal-content acc-modal-content">
             <div class="modal-header acc-modal-header">
                 <div>
-                    <h5 class="modal-title" style="font-size:16px;font-weight:500" id="acc-history-name">Historial</h5>
+                    <h2 class="modal-title h5" style="font-size:16px;font-weight:500" id="acc-history-name">Historial</h2>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Transacciones de la cuenta</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -216,9 +216,9 @@ $currencies = $stmt->fetchAll();
 
             <div class="modal-header acc-modal-header">
                 <div>
-                    <h5 class="modal-title" style="font-size:16px;font-weight:600;color:var(--cf-ink)">
+                    <h2 class="modal-title h5" style="font-size:16px;font-weight:600;color:var(--cf-ink)">
                         Estado de Cuenta
-                    </h5>
+                    </h2>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px" id="stmt-account-label">—</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

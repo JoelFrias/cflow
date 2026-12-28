@@ -10,7 +10,6 @@ if (!isset($_SESSION['user_id'])) {
 
 <div class="cf-bar">
     <div>
-        <div class="cf-bar-label">Mis tarjetas</div>
         <div class="cf-bar-stats">
             <div class="cf-stat"><small>Tarjetas</small><b id="sum-count">—</b></div>
             <div class="cf-stat"><small>Deuda DOP</small><b class="is-danger" id="sum-dop">—</b></div>
@@ -62,7 +61,7 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Nueva Tarjeta</h5>
+                <h2 class="modal-title h5"><i class="fas fa-plus-circle"></i> Nueva Tarjeta</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -120,7 +119,7 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-pencil-alt me-2"></i>Editar Tarjeta</h5>
+                <h2 class="modal-title h5"><i class="fas fa-pencil-alt me-2"></i>Editar Tarjeta</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -169,7 +168,7 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-shopping-cart"></i> Registrar Gasto</h5>
+                <h2 class="modal-title h5"><i class="fas fa-shopping-cart"></i> Registrar Gasto</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -218,10 +217,10 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header" style="border-bottom:1px solid var(--cf-border);">
-                <h5 class="modal-title">
+                <h2 class="modal-title h5">
                     <i class="fas fa-tag me-2" style="color:var(--credit-mid);"></i>
                     Devolución / Cashback
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -275,7 +274,7 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-money-bill-wave"></i> Pagar Tarjeta</h5>
+                <h2 class="modal-title h5"><i class="fas fa-money-bill-wave"></i> Pagar Tarjeta</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -358,10 +357,10 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog modal-xl">
         <div class="modal-content cf-modal" style="overflow:hidden;">
             <div class="modal-header" style="background:var(--cf-btn-dark);border:none;border-radius:0;padding:14px 20px;">
-                <h5 class="modal-title" style="font-size:15px;font-weight:500;color:#fff;">
+                <h2 class="modal-title h5" style="font-size:15px;font-weight:500;color:#fff;">
                     <i class="fas fa-history me-2" style="opacity:.8"></i>
                     Historial — <span id="history-card-name" style="font-weight:700;"></span>
-                </h5>
+                </h2>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body p-0" style="background:var(--cf-surface-2);">

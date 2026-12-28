@@ -145,6 +145,8 @@ site_preconnect(); ?>
     <main class="main-content" id="mainContent" tabindex="-1">
 
         <?php
+        if (empty(CF_MODULES[$current_module]['own_heading'])) echo cf_page_title($current_module);
+
         $module_path = cf_module_file($current_module);
 
         if (file_exists($module_path)) {
@@ -185,20 +187,23 @@ site_preconnect(); ?>
     <div class="more-drawer" id="moreDrawer">
         <div class="drawer-handle"></div>
 
+<?php foreach (['Módulos' => false, 'Herramientas' => true] as $heading => $tools): ?>
+        <h2 class="drawer-heading"><?= $heading ?></h2>
         <div class="drawer-grid">
-<?php foreach (cf_modules_zone(false) as $id => $m): ?>
+<?php foreach (cf_modules_drawer($tools) as $id => $m): ?>
             <a href="?module=<?= $id ?>" class="drawer-item <?= $current_module == $id ? 'active' : '' ?>">
                 <i class="fas <?= $m['icon'] ?>"></i>
                 <span><?= $m['drawer'] ?? $m['title'] ?></span>
             </a>
 <?php endforeach; ?>
         </div>
+<?php endforeach; ?>
 
         <hr class="drawer-divider">
 
         <form method="post" action="logout.php" class="m-0 cf-logout-form">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-            <button type="submit" class="drawer-logout" style="width:100%;border:0;background:none;text-align:left">
+            <button type="submit" class="drawer-logout">
                 <i class="fas fa-sign-out-alt"></i>
                 <span>Cerrar sesión</span>
             </button>

@@ -184,7 +184,6 @@ const ProfileModule = (() => {
         const since = new Date(user.created_at).toLocaleDateString('es-DO', {
             day: '2-digit', month: '2-digit', year: 'numeric'
         });
-        const barName = document.getElementById('bar-name'); if (barName) barName.textContent = user.name;
         document.getElementById('profile-info-card').innerHTML = `
             <i class="fas fa-user-circle fa-5x text-secondary mb-3"></i>
             <h3 class="h5" id="info-name">${escHtml(user.name)}</h3>

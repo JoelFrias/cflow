@@ -12,10 +12,12 @@
 //   bottom true = va en la barra inferior móvil (el resto va en el cajón «Más»)
 //   drawer (opcional) título del cajón cuando lleva salto de línea
 //   tab    (opcional) título de la pestaña del navegador; por defecto, el mismo «title» (en español)
+//   tool   (opcional) true = en el cajón «Más» va bajo «Herramientas» (ajustes y configuración), no bajo «Módulos»
+//   own_heading (opcional) true = el módulo pinta su propio título (cf_page_title); si no, lo pinta el layout
 //   chart  (opcional) true = el módulo dibuja gráficos y necesita Chart.js (200 KB: solo se carga ahí)
 
 const CF_MODULES = [
-    'dashboard'    => ['title' => 'Inicio',            'icon' => 'fa-home',             'bottom' => true,  'tab' => 'Inicio', 'chart' => true],
+    'dashboard'    => ['title' => 'Inicio',            'icon' => 'fa-home',             'bottom' => true,  'tab' => 'Inicio', 'chart' => true, 'own_heading' => true],
     'transactions' => ['title' => 'Transacciones',     'icon' => 'fa-exchange-alt',     'bottom' => true],
     'accounts'     => ['title' => 'Cuentas',           'icon' => 'fa-wallet',           'bottom' => true],
     'cards'        => ['title' => 'Tarjetas',          'icon' => 'fa-credit-card',      'bottom' => true],
@@ -24,9 +26,9 @@ const CF_MODULES = [
     'reminders'    => ['title' => 'Recordatorios',     'icon' => 'fa-bell',             'bottom' => false],
     'budgets'      => ['title' => 'Presupuestos',      'icon' => 'fa-chart-pie',        'bottom' => false],
     'recurring'    => ['title' => 'Recurrentes',       'icon' => 'fa-redo-alt',         'bottom' => false],
-    'adjustments'  => ['title' => 'Ajustes de saldos', 'icon' => 'fa-sliders-h',        'bottom' => false, 'drawer' => 'Ajustes de<br>saldos', 'tab' => 'Ajustes de saldos'],
-    'categories'   => ['title' => 'Categorías',        'icon' => 'fa-tags',             'bottom' => false],
-    'profile'      => ['title' => 'Mi Perfil',         'icon' => 'fa-user-circle',      'bottom' => false],
+    'adjustments'  => ['title' => 'Ajustes de saldos', 'icon' => 'fa-sliders-h',        'bottom' => false, 'drawer' => 'Ajustes de<br>saldos', 'tab' => 'Ajustes de saldos', 'tool' => true],
+    'categories'   => ['title' => 'Categorías',        'icon' => 'fa-tags',             'bottom' => false, 'tool' => true],
+    'profile'      => ['title' => 'Mi Perfil',         'icon' => 'fa-user-circle',      'bottom' => false, 'tool' => true],
 ];
 
 /** ¿Es un id de módulo registrado? (acepta cualquier tipo: ?module[]=x no debe romper nada) */
@@ -76,6 +78,20 @@ function cf_module_tab(string $id): string
 function cf_modules_zone(bool $bottom): array
 {
     return array_filter(CF_MODULES, fn(array $m) => $m['bottom'] === $bottom);
+}
+
+/** Cajón «Más» separado en módulos (tool = false) y herramientas (tool = true), en orden. */
+function cf_modules_drawer(bool $tools): array
+{
+    return array_filter(cf_modules_zone(false), fn(array $m) => !empty($m['tool']) === $tools);
+}
+
+/** Título de la pantalla (el único h1), arriba y fuera de las tarjetas. $text permite uno distinto al del menú. */
+function cf_page_title(string $id, ?string $text = null): string
+{
+    $m = CF_MODULES[$id];
+    return '<h1 class="cf-page-title"><i class="fas ' . $m['icon'] . '" aria-hidden="true"></i><span>'
+         . htmlspecialchars($text ?? $m['title'], ENT_QUOTES) . '</span></h1>';
 }
 
 /** id → título, para las etiquetas del loader de navegación. */

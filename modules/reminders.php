@@ -24,7 +24,6 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
 <!-- ============================================ -->
 <div class="cf-bar">
     <div>
-        <div class="cf-bar-label">Recordatorios</div>
         <div class="cf-bar-stats">
             <div class="cf-stat"><small>Activos</small><b id="sum-active"><?= $total ?></b></div>
             <div class="cf-stat"><small>Vencidos</small><b class="<?= $overdue > 0 ? "is-danger" : "is-ok" ?>" id="sum-overdue"><?= $overdue ?></b></div>
@@ -121,7 +120,7 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-bell"></i> Nuevo Recordatorio</h5>
+                <h2 class="modal-title h5"><i class="fas fa-bell"></i> Nuevo Recordatorio</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">

@@ -11,7 +11,6 @@ $ajax_url = 'ajax/debts.php';
     <!-- ── Barra superior ── -->
     <div class="cf-bar">
         <div>
-            <div class="cf-bar-label">Mis Deudas</div>
             <div class="db-top-sub" id="db-summary-text">—</div>
         </div>
         <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#debtModal">
@@ -35,7 +34,7 @@ $ajax_url = 'ajax/debts.php';
     <div class="modal-dialog">
         <div class="modal-content db-modal-content">
             <div class="modal-header db-modal-header">
-                <h5 class="modal-title" style="font-size:16px;font-weight:500">Registrar Nueva Deuda</h5>
+                <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Registrar Nueva Deuda</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
@@ -75,7 +74,7 @@ $ajax_url = 'ajax/debts.php';
         <div class="modal-content db-modal-content">
             <div class="modal-header db-modal-header">
                 <div>
-                    <h5 class="modal-title" style="font-size:16px;font-weight:500" id="history-creditor-name">Historial</h5>
+                    <h2 class="modal-title h5" style="font-size:16px;font-weight:500" id="history-creditor-name">Historial</h2>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Pagos registrados</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

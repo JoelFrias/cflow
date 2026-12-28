@@ -54,6 +54,18 @@ class ModulesRegistryTest extends TestCase
         $this->assertSame([], array_intersect($drawer, array_keys(cf_modules_zone(true))));
     }
 
+    public function testDrawerSeparatesModulesFromTools(): void
+    {
+        $this->assertSame(['goals', 'debts', 'reminders', 'budgets', 'recurring'], array_keys(cf_modules_drawer(false)));
+        $this->assertSame(['adjustments', 'categories', 'profile'], array_keys(cf_modules_drawer(true)));
+    }
+
+    public function testPageTitleUsesTheRegistryAndEscapesACustomText(): void
+    {
+        $this->assertStringContainsString('<span>Deudas</span></h1>', cf_page_title('debts'));
+        $this->assertStringContainsString('&lt;b&gt;', cf_page_title('dashboard', '<b>'));
+    }
+
     public function testCurrentModuleFallsBackToDashboardOnAnythingInvalid(): void
     {
         foreach (['nope', '', '../etc/passwd', 'DASHBOARD', ['accounts'], 123, null] as $bad) {

@@ -4,7 +4,6 @@
 
 <div class="cf-bar">
     <div>
-        <div class="cf-bar-label">Ajustes de saldos</div>
         <div class="cf-bar-stats">
             <div class="cf-stat"><small>Cuentas</small><b id="ad-st-acc">–</b></div>
             <div class="cf-stat"><small>Tarjetas</small><b id="ad-st-card">–</b></div>
@@ -35,7 +34,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title" id="adj-title">Ajustar saldo</h5>
+                <h2 class="modal-title h5" id="adj-title">Ajustar saldo</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">

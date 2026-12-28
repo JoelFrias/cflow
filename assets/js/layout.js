@@ -33,13 +33,15 @@
 
     // Soporte swipe hacia abajo para cerrar
     let touchStartY = 0;
+    let startScroll = 0;   // en pantallas bajas el cajón tiene scroll: ahí «hacia abajo» es volver arriba, no cerrar
     drawer.addEventListener('touchstart', function (e) {
         touchStartY = e.touches[0].clientY;
+        startScroll = drawer.scrollTop;
     }, { passive: true });
 
     drawer.addEventListener('touchend', function (e) {
         const diff = e.changedTouches[0].clientY - touchStartY;
-        if (diff > 60) closeDrawer();
+        if (diff > 60 && startScroll <= 0) closeDrawer();
     }, { passive: true });
 
     // Cerrar con ESC

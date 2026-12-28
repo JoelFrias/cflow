@@ -8,7 +8,6 @@
     <!-- ── Barra superior ── -->
     <div class="cf-bar">
         <div>
-            <div class="cf-bar-label">Metas de Ahorro</div>
             <div class="gl-top-sub" id="gl-summary-text">—</div>
         </div>
         <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createGoalModal">
@@ -32,7 +31,7 @@
     <div class="modal-dialog">
         <div class="modal-content gl-modal-content">
             <div class="modal-header gl-modal-header">
-                <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Meta de Ahorro</h5>
+                <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Nueva Meta de Ahorro</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
@@ -72,7 +71,7 @@
         <div class="modal-content gl-modal-content">
             <div class="modal-header gl-modal-header">
                 <div>
-                    <h5 class="modal-title" style="font-size:16px;font-weight:500">Abonar a meta</h5>
+                    <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Abonar a meta</h2>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px" id="contribution-goal-name">—</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -118,7 +117,7 @@
         <div class="modal-content gl-modal-content">
             <div class="modal-header gl-modal-header">
                 <div>
-                    <h5 class="modal-title" style="font-size:16px;font-weight:500" id="history-goal-name">Historial</h5>
+                    <h2 class="modal-title h5" style="font-size:16px;font-weight:500" id="history-goal-name">Historial</h2>
                     <div style="font-size:12px;color:var(--cf-faint);margin-top:2px">Abonos registrados</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

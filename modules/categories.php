@@ -3,7 +3,6 @@
 
 <div class="cf-bar">
     <div>
-        <div class="cf-bar-label">Categorías</div>
         <div class="cf-bar-stats">
             <div class="cf-stat"><small>Total</small><b id="cat-sum-total">—</b></div>
             <div class="cf-stat"><small>Ingresos</small><b class="is-ok" id="cat-sum-income">—</b></div>
@@ -56,7 +55,7 @@
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-tag"></i> Nueva Categoría</h5>
+                <h2 class="modal-title h5"><i class="fas fa-tag"></i> Nueva Categoría</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">

@@ -4,7 +4,6 @@
 
 <div class="cf-bar has-tools">
     <div>
-        <div class="cf-bar-label">Presupuestos</div>
         <div class="cf-bar-stats">
             <div class="cf-stat"><small>Categorías</small><b id="bd-count">0</b></div>
             <div class="cf-stat"><small>Gastado</small><b id="bd-spent-stat" class="is-faint">RD$ 0.00</b></div>
@@ -25,7 +24,7 @@
 <div class="modal fade" id="bdModal" tabindex="-1" aria-labelledby="bdModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content" id="bd-form" style="border:none;border-radius:14px">
-      <div class="modal-header"><h5 class="modal-title" id="bdModalTitle">Presupuesto mensual</h5>
+      <div class="modal-header"><h2 class="modal-title h5" id="bdModalTitle">Presupuesto mensual</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
       <div class="modal-body">
         <div class="mb-3"><label class="form-label" for="bd-cat">Categoría de gasto</label>

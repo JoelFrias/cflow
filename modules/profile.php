@@ -4,15 +4,6 @@ $ajax_url         = 'ajax/profile.php';
 $ajax_check_url   = 'ajax/auth.php'; // reutilizamos el check de disponibilidad
 ?>
 
-<div class="cf-bar">
-    <div>
-        <div class="cf-bar-label">Mi perfil</div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><b id="bar-name" style="font-size:20px">—</b></div>
-        </div>
-    </div>
-</div>
-
 <div class="row" id="profile-module">
 
     <!-- ── Columna izquierda: info de cuenta ── -->

@@ -4,7 +4,6 @@
 
 <div class="cf-bar has-tools">
     <div>
-        <div class="cf-bar-label">Transacciones recurrentes</div>
         <div class="cf-bar-stats">
             <div class="cf-stat"><small>Activas</small><b id="rc-st-active">0</b></div>
             <div class="cf-stat"><small>En pausa</small><b id="rc-st-paused" class="is-faint">0</b></div>
@@ -23,7 +22,7 @@
 <div class="modal fade" id="rcModal" tabindex="-1" aria-labelledby="rcModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content" id="rc-form" style="border:none;border-radius:14px">
-      <div class="modal-header"><h5 class="modal-title" id="rcModalTitle">Nueva recurrencia</h5>
+      <div class="modal-header"><h2 class="modal-title h5" id="rcModalTitle">Nueva recurrencia</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
       <div class="modal-body">
         <div class="btn-group w-100 mb-3" role="group" aria-label="Tipo">

@@ -323,8 +323,12 @@ body {
     background: #1a1a2e;
     z-index: 1041;
     border-radius: 18px 18px 0 0;
-    /* padding-bottom deja espacio sobre la bottom-nav cuando el drawer está abierto */
-    padding: 8px 0 92px;
+    /* El cajón va POR ENCIMA de la barra inferior: abajo solo hace falta el margen del indicador de inicio */
+    padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100vh - 70px);
+    max-height: calc(100dvh - 70px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     transform: translateY(100%); /* oculto: 100% de su propia altura = fuera del viewport */
     transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 0 -6px 28px rgba(0,0,0,0.4);
@@ -342,6 +346,22 @@ body {
     background: rgba(255,255,255,0.2);
     border-radius: 99px;
     margin: 6px auto 14px;
+}
+
+/* Títulos de grupo: Módulos / Herramientas */
+.drawer-heading {
+    margin: 0 20px 2px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+}
+
+.drawer-grid + .drawer-heading {
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.08);
 }
 
 /* Grid de opciones dentro del drawer */
@@ -395,10 +415,14 @@ body {
     align-items: center;
     justify-content: center;
     gap: 10px;
+    width: calc(100% - 40px);   /* con width:100% + márgenes se salía por la derecha y quedaba descentrado */
+    min-height: 44px;
     margin: 4px 20px 0;
     padding: 12px;
+    border: 0;
+    background: none;
+    cursor: pointer;
     color: #f87171;
-    text-decoration: none;
     border-radius: 10px;
     font-size: 0.85rem;
     font-weight: 500;

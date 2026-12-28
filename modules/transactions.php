@@ -133,7 +133,7 @@ $ajax_category_url = 'ajax/create_category.php';
     <div class="modal-dialog modal-lg">
         <div class="modal-content tx-modal-content">
             <div class="modal-header tx-modal-header">
-                <h5 class="modal-title" style="font-size:16px;font-weight:500">Nueva Transacción</h5>
+                <h2 class="modal-title h5" style="font-size:16px;font-weight:500">Nueva Transacción</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
@@ -241,7 +241,7 @@ $ajax_category_url = 'ajax/create_category.php';
     <div class="modal-dialog modal-sm">
         <div class="modal-content tx-modal-content">
             <div class="modal-header tx-modal-header">
-                <h5 class="modal-title" style="font-size:15px;font-weight:500">Nueva Categoría</h5>
+                <h2 class="modal-title h5" style="font-size:15px;font-weight:500">Nueva Categoría</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
@@ -272,10 +272,10 @@ $ajax_category_url = 'ajax/create_category.php';
     <div class="modal-dialog modal-lg">
         <div class="modal-content tx-modal-content">
             <div class="modal-header tx-modal-header">
-                <h5 class="modal-title" style="font-size:16px;font-weight:500">
+                <h2 class="modal-title h5" style="font-size:16px;font-weight:500">
                     Editar Transacción
                     <span id="edit-tx-id-badge" style="font-size:12px;color:var(--cf-faint);font-weight:400;margin-left:6px"></span>
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" style="padding:20px 24px">
