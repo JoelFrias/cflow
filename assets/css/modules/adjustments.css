@@ -1,42 +1,44 @@
 /* assets/css/modules/adjustments.css — estilos del módulo «adjustments» (antes embebidos en views/modules/adjustments.php).
-   Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
+   El prefijo es «bal-» y no «ad-»: los bloqueadores de anuncios ocultan clases como
+   .ad-row o .ad-note en cualquier web. Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…)
+   se repiten entre módulos. */
 
-.ad-note { font-size: 12.5px; color: var(--cf-muted); line-height: 1.5; margin: -4px 2px 14px; }
-.ad-note b { color: var(--cf-ink-2); font-weight: 600; }
+.bal-note { font-size: 12.5px; color: var(--cf-muted); line-height: 1.5; margin: -4px 2px 14px; }
+.bal-note b { color: var(--cf-ink-2); font-weight: 600; }
 
-.ad-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
-.ad-row {
+.bal-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.bal-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap;
     background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 10px; padding: 12px 14px;
 }
-.ad-main { flex: 1 1 200px; min-width: 0; }
-.ad-name { font-size: 14px; font-weight: 600; color: var(--cf-ink); overflow-wrap: anywhere; }
-.ad-sub  { font-size: 11.5px; color: var(--cf-faint); margin-top: 2px; overflow-wrap: anywhere; }
-.ad-amt  { font-size: 14px; font-weight: 600; color: var(--cf-ink); white-space: normal; overflow-wrap: break-word; text-align: right; }
-.ad-amt small { display: block; font-size: 10.5px; font-weight: 500; color: var(--cf-faint); text-transform: uppercase; letter-spacing: .04em; }
-.ad-amts { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: flex-end; }
-.ad-btn {
+.bal-main { flex: 1 1 200px; min-width: 0; }
+.bal-name { font-size: 14px; font-weight: 600; color: var(--cf-ink); overflow-wrap: anywhere; }
+.bal-sub  { font-size: 11.5px; color: var(--cf-faint); margin-top: 2px; overflow-wrap: anywhere; }
+.bal-amt  { font-size: 14px; font-weight: 600; color: var(--cf-ink); white-space: normal; overflow-wrap: break-word; text-align: right; }
+.bal-amt small { display: block; font-size: 10.5px; font-weight: 500; color: var(--cf-faint); text-transform: uppercase; letter-spacing: .04em; }
+.bal-amts { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: flex-end; }
+.bal-btn {
     height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--cf-border);
     background: var(--cf-surface-2); color: var(--cf-ink-2); font-size: 12.5px; font-weight: 500;
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; transition: all .12s;
 }
-.ad-btn:hover { background: var(--cf-surface-3); border-color: var(--cf-border-2); }
-.ad-btn.is-primary { background: var(--cf-blue-bg); border-color: var(--cf-blue-bd); color: var(--cf-blue-ink); }
-.ad-btn.is-danger:hover { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
-.ad-btn:disabled { opacity: .6; cursor: not-allowed; }
+.bal-btn:hover { background: var(--cf-surface-3); border-color: var(--cf-border-2); }
+.bal-btn.is-primary { background: var(--cf-blue-bg); border-color: var(--cf-blue-bd); color: var(--cf-blue-ink); }
+.bal-btn.is-danger:hover { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
+.bal-btn:disabled { opacity: .6; cursor: not-allowed; }
 
-.ad-delta { font-size: 14px; font-weight: 700; white-space: nowrap; }
-.ad-delta.up   { color: var(--cf-green-ink); }
-.ad-delta.down { color: var(--cf-red-ink); }
+.bal-delta { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.bal-delta.up   { color: var(--cf-green-ink); }
+.bal-delta.down { color: var(--cf-red-ink); }
 
 /* Modal */
-.ad-cur { background: var(--cf-surface-2); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
-.ad-cur small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--cf-faint); }
-.ad-cur b { font-size: 18px; color: var(--cf-ink); overflow-wrap: break-word; }
-.ad-diff { font-size: 13px; margin-top: 6px; min-height: 18px; font-weight: 600; }
-.ad-form-label { font-size: 12px; font-weight: 500; color: var(--cf-muted); margin-bottom: 5px; display: block; }
+.bal-cur { background: var(--cf-surface-2); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+.bal-cur small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--cf-faint); }
+.bal-cur b { font-size: 18px; color: var(--cf-ink); overflow-wrap: break-word; }
+.bal-diff { font-size: 13px; margin-top: 6px; min-height: 18px; font-weight: 600; }
+.bal-form-label { font-size: 12px; font-weight: 500; color: var(--cf-muted); margin-bottom: 5px; display: block; }
 @media (max-width: 575px) {
-    .ad-row { align-items: stretch; }
-    .ad-amts, .ad-amt { text-align: left; justify-content: flex-start; }
-    .ad-btn { height: 38px; }
+    .bal-row { align-items: stretch; }
+    .bal-amts, .bal-amt { text-align: left; justify-content: flex-start; }
+    .bal-btn { height: 38px; }
 }

@@ -147,7 +147,7 @@ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toIS
   console.log('\n== Ajustes de saldos ==');
   const kA = await kpi(), balA = await bal('Banco E2E');
   await go(page, 'adjustments', 1200);
-  await page.evaluate(() => [...document.querySelectorAll('#ad-accounts .ad-row')].find(r => r.innerText.includes('Banco E2E')).querySelector('[data-kind=account]').click());
+  await page.evaluate(() => [...document.querySelectorAll('#bal-accounts .bal-row')].find(r => r.innerText.includes('Banco E2E')).querySelector('[data-kind=account]').click());
   await sleep(700);
   await page.type('#adj-new', String(balA + 400));
   await page.type('#adj-note', 'ajuste e2e');
@@ -156,8 +156,8 @@ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toIS
   const kB = await kpi();
   check(await bal('Banco E2E') === balA + 400, 'ajustar saldo desde la pantalla: +400');
   check(num(kB.total_income) === num(kA.total_income) && num(kB.total_expense) === num(kA.total_expense), 'el ajuste NO cambia ingresos ni gastos del período');
-  check(await page.evaluate(() => document.querySelectorAll('#ad-history .ad-row').length) === 1, 'el ajuste aparece en el historial');
-  await page.evaluate(() => document.querySelector('#ad-history [data-revert]').click());
+  check(await page.evaluate(() => document.querySelectorAll('#bal-history .bal-row').length) === 1, 'el ajuste aparece en el historial');
+  await page.evaluate(() => document.querySelector('#bal-history [data-revert]').click());
   await sleep(600);
   await page.evaluate(() => document.querySelector('.swal2-confirm')?.click());
   await sleep(1500);

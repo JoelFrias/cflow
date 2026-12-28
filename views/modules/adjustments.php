@@ -5,27 +5,27 @@
 <div class="cf-bar">
     <div>
         <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Cuentas</small><b id="ad-st-acc">–</b></div>
-            <div class="cf-stat"><small>Tarjetas</small><b id="ad-st-card">–</b></div>
-            <div class="cf-stat"><small>Ajustes hechos</small><b id="ad-st-hist">–</b></div>
+            <div class="cf-stat"><small>Cuentas</small><b id="bal-st-acc">–</b></div>
+            <div class="cf-stat"><small>Tarjetas</small><b id="bal-st-card">–</b></div>
+            <div class="cf-stat"><small>Ajustes hechos</small><b id="bal-st-hist">–</b></div>
         </div>
     </div>
 </div>
 
-<p class="ad-note">
+<p class="bal-note">
     Usa esta sección cuando el saldo de una <b>cuenta</b> o la deuda de una <b>tarjeta</b> no coincide con la realidad.
     Los ajustes <b>no cuentan como ingreso ni gasto</b>: no cambian Inicio, los reportes, los presupuestos ni la tendencia de balance.
     El balance total sí refleja el saldo ya corregido.
 </p>
 
 <div class="cf-section-label">Cuentas</div>
-<div class="ad-list" id="ad-accounts"><div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary"></div>Cargando…</div></div>
+<div class="bal-list" id="bal-accounts"><div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary"></div>Cargando…</div></div>
 
 <div class="cf-section-label">Tarjetas</div>
-<div class="ad-list" id="ad-cards"></div>
+<div class="bal-list" id="bal-cards"></div>
 
 <div class="cf-section-label">Historial de ajustes</div>
-<div class="ad-list" id="ad-history"></div>
+<div class="bal-list" id="bal-history"></div>
 
 <!-- ============================================ -->
 <!-- MODAL: AJUSTAR                              -->
@@ -39,27 +39,27 @@
             </div>
             <div class="modal-body">
                 <div class="mb-3 d-none" id="adj-currency-div">
-                    <label class="ad-form-label" for="adj-currency">Moneda a ajustar</label>
+                    <label class="bal-form-label" for="adj-currency">Moneda a ajustar</label>
                     <select id="adj-currency" class="form-control">
                         <option value="DOP">Pesos (RD$)</option>
                         <option value="USD">Dólares (US$)</option>
                     </select>
                 </div>
-                <div class="ad-cur">
+                <div class="bal-cur">
                     <small id="adj-current-label">Saldo actual</small>
                     <b id="adj-current">–</b>
                 </div>
                 <div class="mb-3">
-                    <label class="ad-form-label" for="adj-new" id="adj-new-label">Saldo real</label>
+                    <label class="bal-form-label" for="adj-new" id="adj-new-label">Saldo real</label>
                     <input type="number" id="adj-new" class="form-control" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
-                    <div class="ad-diff" id="adj-diff"></div>
+                    <div class="bal-diff" id="adj-diff"></div>
                 </div>
                 <div class="mb-3">
-                    <label class="ad-form-label" for="adj-date">Fecha</label>
+                    <label class="bal-form-label" for="adj-date">Fecha</label>
                     <input type="date" id="adj-date" class="form-control" value="<?= date('Y-m-d') ?>">
                 </div>
                 <div class="mb-1">
-                    <label class="ad-form-label" for="adj-note">Motivo <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
+                    <label class="bal-form-label" for="adj-note">Motivo <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>
                     <input type="text" id="adj-note" class="form-control" maxlength="200" placeholder="Ej: Conté el efectivo">
                 </div>
             </div>

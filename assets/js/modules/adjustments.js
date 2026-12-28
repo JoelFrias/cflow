@@ -24,52 +24,52 @@
             data = await post({ action: 'get_data' });
             render();
         } catch (e) {
-            cfShowError('ad-accounts', 'No se pudieron cargar los datos.', e.message, load);
-            $('ad-cards').innerHTML = ''; $('ad-history').innerHTML = '';
+            cfShowError('bal-accounts', 'No se pudieron cargar los datos.', e.message, load);
+            $('bal-cards').innerHTML = ''; $('bal-history').innerHTML = '';
         }
     }
 
     function render() {
-        $('ad-st-acc').textContent  = data.accounts.length;
-        $('ad-st-card').textContent = data.cards.length;
-        $('ad-st-hist').textContent = data.history.length;
+        $('bal-st-acc').textContent  = data.accounts.length;
+        $('bal-st-card').textContent = data.cards.length;
+        $('bal-st-hist').textContent = data.history.length;
 
-        $('ad-accounts').innerHTML = data.accounts.length ? data.accounts.map(a => `
-            <div class="ad-row">
-                <div class="ad-main">
-                    <div class="ad-name">${esc(a.name)}</div>
-                    <div class="ad-sub">${esc(TYPE_LABEL[a.type] || a.type)} · ${esc(a.currency_code)}</div>
+        $('bal-accounts').innerHTML = data.accounts.length ? data.accounts.map(a => `
+            <div class="bal-row">
+                <div class="bal-main">
+                    <div class="bal-name">${esc(a.name)}</div>
+                    <div class="bal-sub">${esc(TYPE_LABEL[a.type] || a.type)} · ${esc(a.currency_code)}</div>
                 </div>
-                <div class="ad-amt"><small>Saldo</small>${money(a.balance, a.currency_code)}</div>
-                <button type="button" class="ad-btn is-primary" data-kind="account" data-id="${a.id}"><i class="fas fa-sliders-h"></i> Ajustar</button>
+                <div class="bal-amt"><small>Saldo</small>${money(a.balance, a.currency_code)}</div>
+                <button type="button" class="bal-btn is-primary" data-kind="account" data-id="${a.id}"><i class="fas fa-sliders-h"></i> Ajustar</button>
             </div>`).join('')
             : cfEmpty('fa-wallet', 'No tienes cuentas para ajustar.');
 
-        $('ad-cards').innerHTML = data.cards.length ? data.cards.map(c => `
-            <div class="ad-row">
-                <div class="ad-main">
-                    <div class="ad-name">${esc(c.name)}</div>
-                    <div class="ad-sub">${esc(TYPE_LABEL[c.type] || c.type)}</div>
+        $('bal-cards').innerHTML = data.cards.length ? data.cards.map(c => `
+            <div class="bal-row">
+                <div class="bal-main">
+                    <div class="bal-name">${esc(c.name)}</div>
+                    <div class="bal-sub">${esc(TYPE_LABEL[c.type] || c.type)}</div>
                 </div>
-                <div class="ad-amts">
-                    <div class="ad-amt"><small>Deuda US$</small>${money(c.balance_usd, 'USD')}</div>
-                    <div class="ad-amt"><small>Deuda RD$</small>${money(c.balance_dop, 'DOP')}</div>
+                <div class="bal-amts">
+                    <div class="bal-amt"><small>Deuda US$</small>${money(c.balance_usd, 'USD')}</div>
+                    <div class="bal-amt"><small>Deuda RD$</small>${money(c.balance_dop, 'DOP')}</div>
                 </div>
-                <button type="button" class="ad-btn is-primary" data-kind="card" data-id="${c.id}"><i class="fas fa-sliders-h"></i> Ajustar deuda</button>
+                <button type="button" class="bal-btn is-primary" data-kind="card" data-id="${c.id}"><i class="fas fa-sliders-h"></i> Ajustar deuda</button>
             </div>`).join('')
             : cfEmpty('fa-credit-card', 'No tienes tarjetas para ajustar.');
 
-        $('ad-history').innerHTML = data.history.length ? data.history.map(h => {
+        $('bal-history').innerHTML = data.history.length ? data.history.map(h => {
             const up = h.is_card ? h.delta < 0 : h.delta > 0;     // para el usuario: "mejora" su situación
             const sign = h.delta > 0 ? '+' : '−';
             return `
-            <div class="ad-row">
-                <div class="ad-main">
-                    <div class="ad-name">${esc(h.account_name)}</div>
-                    <div class="ad-sub">${dmy(h.date)} · ${h.is_card ? 'Deuda de tarjeta' : 'Saldo'} ${esc(h.currency)}${h.description ? ' · ' + esc(h.description) : ''}</div>
+            <div class="bal-row">
+                <div class="bal-main">
+                    <div class="bal-name">${esc(h.account_name)}</div>
+                    <div class="bal-sub">${dmy(h.date)} · ${h.is_card ? 'Deuda de tarjeta' : 'Saldo'} ${esc(h.currency)}${h.description ? ' · ' + esc(h.description) : ''}</div>
                 </div>
-                <div class="ad-delta ${up ? 'up' : 'down'}">${h.is_card ? 'Deuda ' : ''}${sign}${money(Math.abs(h.delta), h.currency)}</div>
-                <button type="button" class="ad-btn is-danger" data-revert="${h.id}"><i class="fas fa-undo"></i> Revertir</button>
+                <div class="bal-delta ${up ? 'up' : 'down'}">${h.is_card ? 'Deuda ' : ''}${sign}${money(Math.abs(h.delta), h.currency)}</div>
+                <button type="button" class="bal-btn is-danger" data-revert="${h.id}"><i class="fas fa-undo"></i> Revertir</button>
             </div>`;
         }).join('')
             : cfEmpty('fa-sliders-h', 'Aún no has hecho ajustes de saldo.');
@@ -170,7 +170,7 @@
     /* ── Eventos ───────────────────────────────────────── */
     document.addEventListener('click', e => {
         const b = e.target.closest('[data-kind]');
-        if (b && b.closest('.ad-list')) { openModal(b.dataset.kind, b.dataset.id); return; }
+        if (b && b.closest('.bal-list')) { openModal(b.dataset.kind, b.dataset.id); return; }
         const r = e.target.closest('[data-revert]');
         if (r) revert(r.dataset.revert);
     });
