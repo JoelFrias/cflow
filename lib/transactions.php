@@ -301,3 +301,180 @@ function tx_read_input(PDO $pdo, int $user_id, array $post): array
     if (!category_usable($pdo, $in['category_id'], $user_id)) throw new ApiException('Categoría no válida.');
     return $in;
 }
+
+
+// ── Listado y datos de formulario (movidos desde ajax/transactions.php, E5) ──────────────────────
+
+const TX_TYPES = ['income', 'expense', 'transfer'];
+
+/**
+ * Listado paginado con filtros. $q es el query string (normalmente $_GET):
+ * filter_account, filter_category, filter_type, filter_min_amount, filter_max_amount (en RD$),
+ * filter_date_from, filter_date_to, filter_search (descripción, cuenta o categoría), limit (10|25|50|100), page.
+ * @return array{transactions:array,total_records:int,total_pages:int,page:int,limit:int}
+ */
+function tx_list(PDO $pdo, int $user_id, array $q): array
+{
+    $filter_account    = !empty($q['filter_account'])   ? (int)   $q['filter_account']   : null;
+    $filter_category   = !empty($q['filter_category'])  ? (int)   $q['filter_category']  : null;
+    $filter_type       = !empty($q['filter_type'])      ? trim($q['filter_type'])         : null;
+    $filter_min_amount = (isset($q['filter_min_amount']) && $q['filter_min_amount'] !== '')
+                            ? (float) $q['filter_min_amount'] : null;
+    $filter_max_amount = (isset($q['filter_max_amount']) && $q['filter_max_amount'] !== '')
+                            ? (float) $q['filter_max_amount'] : null;
+    $filter_date_from  = !empty($q['filter_date_from']) ? trim($q['filter_date_from'])    : null;
+    $filter_date_to    = !empty($q['filter_date_to'])   ? trim($q['filter_date_to'])      : null;
+    $filter_search     = !empty($q['filter_search'])    ? trim($q['filter_search'])       : null;
+
+    // Validar fechas de filtro si se proporcionan
+    if ($filter_date_from && !valid_date($filter_date_from)) {
+        throw new ApiException('El formato de fecha de inicio no es válido (YYYY-MM-DD).');
+    }
+    if ($filter_date_to && !valid_date($filter_date_to)) {
+        throw new ApiException('El formato de fecha de fin no es válido (YYYY-MM-DD).');
+    }
+    if ($filter_date_from && $filter_date_to && $filter_date_from > $filter_date_to) {
+        throw new ApiException('La fecha de inicio no puede ser posterior a la fecha de fin.');
+    }
+
+    $allowed_limits = [10, 25, 50, 100];
+    $req_limit = (int) ($q['limit'] ?? 10);
+    $limit  = in_array($req_limit, $allowed_limits, true) ? $req_limit : 10;
+    $page   = max(1, (int) ($q['page'] ?? 1));
+    $offset = ($page - 1) * $limit;
+
+    // Construir WHERE dinámico
+    $where  = ['t.user_id = ?'];
+    $params = [$user_id];
+
+    if ($filter_account !== null) {
+        $where[]  = 't.account_id = ?';
+        $params[] = $filter_account;
+    }
+    if ($filter_category !== null) {
+        $where[]  = 't.category_id = ?';
+        $params[] = $filter_category;
+    }
+    if ($filter_type !== null && in_array($filter_type, TX_TYPES, true)) {
+        $where[]  = 't.type = ?';
+        $params[] = $filter_type;
+    }
+    if ($filter_min_amount !== null) {
+        $where[]  = 't.converted_amount_dop >= ?';
+        $params[] = $filter_min_amount;
+    }
+    if ($filter_max_amount !== null) {
+        $where[]  = 't.converted_amount_dop <= ?';
+        $params[] = $filter_max_amount;
+    }
+    if ($filter_date_from) {
+        $where[]  = 't.date >= ?';
+        $params[] = $filter_date_from;
+    }
+    if ($filter_date_to) {
+        $where[]  = 't.date <= ?';
+        $params[] = $filter_date_to;
+    }
+    if ($filter_search !== null && $filter_search !== '') {
+        $where[]  = '(t.description LIKE ? OR a.name LIKE ? OR c.name LIKE ?)';
+        $like     = '%' . $filter_search . '%';
+        $params[] = $like;
+        $params[] = $like;
+        $params[] = $like;
+    }
+
+    $where_clause = implode(' AND ', $where);
+
+    // Contar total de registros
+    $count_stmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM transactions t
+        LEFT JOIN accounts a   ON t.account_id  = a.id
+        LEFT JOIN categories c ON t.category_id = c.id
+        WHERE {$where_clause}
+    ");
+    $count_stmt->execute($params);
+    $total_records = (int) $count_stmt->fetchColumn();
+    $total_pages   = $total_records > 0 ? (int) ceil($total_records / $limit) : 1;
+
+    // Listar con paginación
+    // ta = cuenta destino de transferencia
+    $list_stmt = $pdo->prepare("
+        SELECT t.*,
+               a.name         AS account_name,
+               a.type         AS account_type,
+               a.currency_code,
+               c.name         AS category_name,
+               curr.symbol,
+               ta.name        AS transfer_to_account_name
+        FROM transactions t
+        LEFT JOIN accounts   a    ON t.account_id          = a.id
+        LEFT JOIN categories c    ON t.category_id         = c.id
+        LEFT JOIN currencies curr ON t.original_currency   = curr.code
+        LEFT JOIN accounts   ta   ON t.transfer_to_account = ta.id
+        WHERE {$where_clause}
+        ORDER BY t.date DESC, t.id DESC
+        LIMIT ? OFFSET ?
+    ");
+
+    // Bind de parámetros de filtro
+    $i = 1;
+    foreach ($params as $p) {
+        $list_stmt->bindValue($i++, $p, is_int($p) ? PDO::PARAM_INT : PDO::PARAM_STR);
+    }
+    $list_stmt->bindValue($i++, $limit,  PDO::PARAM_INT);
+    $list_stmt->bindValue($i,   $offset, PDO::PARAM_INT);
+    $list_stmt->execute();
+    $transactions = $list_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    return [
+        'transactions'  => $transactions,
+        'total_records' => $total_records,
+        'total_pages'   => $total_pages,
+        'page'          => $page,
+        'limit'         => $limit,
+    ];
+}
+
+/**
+ * Datos para los modales de transacción: cuentas (sin tarjetas), categorías propias + del sistema
+ * (incluye las de ajuste con su is_adjustment: la interfaz las filtra) y monedas.
+ */
+function tx_form_data(PDO $pdo, int $user_id): array
+{
+    $stmt_accounts = $pdo->prepare("
+        SELECT a.*, c.symbol
+        FROM accounts a
+        JOIN currencies c ON a.currency_code = c.code
+        WHERE a.user_id = ?
+          AND a.type NOT IN ('debit_card', 'credit_card')
+        ORDER BY a.name ASC
+    ");
+    $stmt_accounts->execute([$user_id]);
+    $accounts = $stmt_accounts->fetchAll(PDO::FETCH_ASSOC);
+
+    $stmt_cats = $pdo->prepare("
+        SELECT *, type AS category_type
+        FROM categories
+        WHERE (user_id = ? OR is_global = 1)
+        AND type     IN ('income', 'expense')
+        AND is_active = 1
+        ORDER BY is_global ASC, type ASC, name ASC
+    ");
+    $stmt_cats->execute([$user_id]);
+    $all_cats = $stmt_cats->fetchAll(PDO::FETCH_ASSOC);
+
+    // Separar en PHP (evita dos round-trips a la BD)
+    $income_categories  = array_values(array_filter($all_cats, fn($c) => $c['type'] === 'income'));
+    $expense_categories = array_values(array_filter($all_cats, fn($c) => $c['type'] === 'expense'));
+
+    $all_currencies = $pdo->query("SELECT * FROM currencies ORDER BY code ASC")
+                          ->fetchAll(PDO::FETCH_ASSOC);
+
+    return [
+        'accounts'           => $accounts,
+        'income_categories'  => $income_categories,
+        'expense_categories' => $expense_categories,
+        'currencies'         => $all_currencies,
+    ];
+}

@@ -42,6 +42,10 @@ const shapeOf = v => Array.isArray(v) ? (v.length ? ['<lista>', shapeOf(v[0])] :
   await call('transactions get_transactions', 'ajax/transactions.php', { action: 'get_transactions', page: 1, limit: 100 }, { method: 'GET' });
   await call('transactions get_transactions filtro gastos', 'ajax/transactions.php', { action: 'get_transactions', page: 1, limit: 10, filter_type: 'expense' }, { method: 'GET' });
   await call('transactions get_transactions filtro texto', 'ajax/transactions.php', { action: 'get_transactions', page: 1, limit: 10, filter_search: 'Super' }, { method: 'GET' });
+  await call('transactions get_transactions fecha inválida', 'ajax/transactions.php', { action: 'get_transactions', filter_date_from: '2026-02-31' }, { method: 'GET' });
+  await call('transactions get_transactions rango invertido', 'ajax/transactions.php', { action: 'get_transactions', filter_date_from: '2026-05-02', filter_date_to: '2026-05-01' }, { method: 'GET' });
+  await call('transactions get_transactions combinados', 'ajax/transactions.php', { action: 'get_transactions', page: 1, limit: 25, filter_type: 'expense', filter_min_amount: 1, filter_max_amount: 99999, filter_date_from: '2000-01-01', filter_date_to: '2999-12-31' }, { method: 'GET' });
+  await call('transactions get_transactions límite y página raros', 'ajax/transactions.php', { action: 'get_transactions', page: -3, limit: 7 }, { method: 'GET' });
   await call('cards get_cards', 'ajax/cards.php', { action: 'get_cards' });
   await call('cards get_card_transactions', 'ajax/cards.php', { action: 'get_card_transactions', card_id: visa });
   await call('adjustments get_data', 'ajax/adjustments.php', { action: 'get_data' });
@@ -56,6 +60,13 @@ const shapeOf = v => Array.isArray(v) ? (v.length ? ['<lista>', shapeOf(v[0])] :
   await call('profile get_profile', 'ajax/profile.php', { action: 'get_profile' });
   for (const a of ['get_kpis', 'get_expenses_by_category', 'get_balance_trend', 'get_recent_transactions', 'get_accounts', 'get_budgets'])
     await call('dashboard ' + a, 'ajax/dashboard.php', { action: a, ...RANGE }, a === 'get_budgets' ? { shape: true } : {});
+  // Rango personalizado: se corrige en el servidor (invertido, inválido, de más de 5 años). Deterministas.
+  await call('dashboard rango invertido', 'ajax/dashboard.php', { action: 'get_kpis', period: 'custom', date_from: RANGE.date_to, date_to: RANGE.date_from });
+  await call('dashboard rango inválido (usa el mes actual)', 'ajax/dashboard.php', { action: 'get_kpis', period: 'custom', date_from: '2026-02-31', date_to: 'x' }, { shape: true });
+  await call('dashboard rango de 20 años (se recorta a 5)', 'ajax/dashboard.php', { action: 'get_kpis', period: 'custom', date_from: '2000-01-01', date_to: RANGE.date_to });
+  await call('dashboard tendencia rango invertido', 'ajax/dashboard.php', { action: 'get_balance_trend', period: 'custom', date_from: RANGE.date_to, date_to: RANGE.date_from });
+  for (const p of ['prev_month', 'current_year', 'prev_year', 'nope'])
+    await call('dashboard periodo ' + p, 'ajax/dashboard.php', { action: 'get_kpis', period: p }, { shape: true });
   for (const a of ['get_cashflow_chart', 'get_debts', 'get_reminders', 'get_savings_goals', 'get_upcoming_recurring'])
     await call('dashboard ' + a, 'ajax/dashboard.php', { action: a, ...RANGE }, { shape: true });
 
