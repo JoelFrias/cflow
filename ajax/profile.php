@@ -148,7 +148,7 @@ try {
         case 'delete_my_account':
             user_delete($pdo, $user_id, (string) ($_POST['current_password'] ?? ''), (string) ($_POST['confirm_text'] ?? ''));
             session_end();                           // esta sesión ya no tiene usuario; las demás caen solas (security.php)
-            json_ok('Tu cuenta y todos tus datos fueron eliminados.', ['redirect' => 'index.php']);
+            json_ok('Tu cuenta y todos tus datos fueron eliminados.', ['redirect' => './']);
 
         // ============================================================
         // ACCIÓN NO RECONOCIDA

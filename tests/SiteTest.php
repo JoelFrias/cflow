@@ -136,12 +136,12 @@ class SiteTest extends TestCase
 
     public function testHeadOfAPublicPage(): void
     {
-        $html = $this->capture(fn() => site_head(['title' => 'Política de privacidad · CFlow', 'description' => 'Qué datos guarda CFlow.', 'path' => 'privacidad.php']));
+        $html = $this->capture(fn() => site_head(['title' => 'Política de privacidad · CFlow', 'description' => 'Qué datos guarda CFlow.', 'path' => 'privacidad']));
         $this->assertStringContainsString('<title>Política de privacidad · CFlow</title>', $html);
         $this->assertStringContainsString('<meta name="description" content="Qué datos guarda CFlow.">', $html);
         $this->assertStringContainsString('<meta name="robots" content="index,follow">', $html);
-        $this->assertStringContainsString('<link rel="canonical" href="' . site_base_url() . '/privacidad.php">', $html);
-        $this->assertStringContainsString('<meta property="og:url" content="' . site_base_url() . '/privacidad.php">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="' . site_base_url() . '/privacidad">', $html);
+        $this->assertStringContainsString('<meta property="og:url" content="' . site_base_url() . '/privacidad">', $html);
         $this->assertStringContainsString('<meta property="og:image" content="' . site_base_url() . '/assets/img/og-image.jpg">', $html);
         $this->assertStringContainsString('<meta property="og:image:width" content="1200">', $html);
         $this->assertStringContainsString('<meta property="og:locale" content="es_DO">', $html);
@@ -202,7 +202,7 @@ class SiteTest extends TestCase
         $this->assertStringContainsString('hidden', $html, 'empieza oculto: consent.js lo muestra solo si no hay decisión guardada');
         $this->assertStringContainsString('Entendido', $html);
         $this->assertStringNotContainsString('Aceptar analítica', $html);
-        $this->assertStringContainsString('href="/privacidad.php#cookies"', $html);
+        $this->assertStringContainsString('href="/privacidad#cookies"', $html);
         $this->assertStringNotContainsString('googletagmanager', $html, 'sin ID configurado no hay referencia a Google');
         $cfg = $this->bannerConfig($html);
         $this->assertSame('', $cfg['ga']);
@@ -245,8 +245,8 @@ class SiteTest extends TestCase
     public function testLegalLinksIncludePrivacyTermsAndCookiePreferences(): void
     {
         $html = site_legal_links();
-        $this->assertStringContainsString('href="/privacidad.php"', $html);
-        $this->assertStringContainsString('href="/terminos.php"', $html);
+        $this->assertStringContainsString('href="/privacidad"', $html);
+        $this->assertStringContainsString('href="/terminos"', $html);
         $this->assertStringContainsString('data-cf-cookie-prefs', $html);
         $this->assertStringContainsString('aria-label="Información legal"', $html);
     }

@@ -387,7 +387,7 @@ const ProfileModule = (() => {
         // La sesión ya no existe. Se borra también lo que el navegador guardó de esta cuenta (conserva solo la decisión de cookies).
         try { Object.keys(localStorage).filter(k => k.startsWith('cf-') && k !== 'cf-consent').forEach(k => localStorage.removeItem(k)); } catch (e) {}
         await Swal.fire({ icon: 'success', title: 'Cuenta eliminada', text: 'Tu cuenta y todos tus datos fueron borrados. Gracias por haber usado CFlow.', confirmButtonText: 'Entendido', allowOutsideClick: false });
-        window.location.replace('index.php');
+        window.location.replace('./');
     }
 
     // ─────────────────────────────────────────────

@@ -135,7 +135,7 @@ async function doLogin() {
             localStorage.removeItem(LS_ATTEMPTS);
             localStorage.removeItem(LS_LOCKOUT);
             showMsg('login-success', '¡Bienvenido! Redirigiendo…');
-            setTimeout(() => { window.location.href = data.redirect || 'index.php'; }, 600);
+            setTimeout(() => { window.location.href = data.redirect || './'; }, 600);
         } else {
             recordFail();
             if (!isLocked()) showMsg('login-error', data.message);

@@ -68,7 +68,7 @@ function public_error_page(int $code, string $heading, string $text): void
             <p><?= site_e($text) ?></p>
             <p class="pub-actions">
                 <a class="pub-btn" href="/">Ir al inicio</a>
-                <a class="pub-btn pub-btn-ghost" href="/privacidad.php">Política de privacidad</a>
+                <a class="pub-btn pub-btn-ghost" href="/privacidad">Política de privacidad</a>
             </p>
         </section>
 <?php

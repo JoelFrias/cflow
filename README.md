@@ -160,7 +160,7 @@ cflow/                        # La raíz es la carpeta pública del hosting: sol
 ├── views/
 │   ├── main_layout.php       # Plantilla: sidebar, barra inferior y carga del módulo activo
 │   └── modules/              # Pantallas: solo HTML (un archivo por módulo)
-├── pages/                    # Páginas sueltas; sus direcciones públicas no cambian (/privacidad.php, /logout.php…)
+├── pages/                    # Páginas sueltas; se abren sin «.php» (/privacidad, /logout…)
 │   ├── privacidad.php, terminos.php   # Páginas legales (texto base: revísalo con un abogado)
 │   ├── logout.php            # Cierre de sesión (requiere token CSRF)
 │   ├── deploy-check.php      # Verifica en producción que los archivos llegaron completos
@@ -200,7 +200,8 @@ cflow/                        # La raíz es la carpeta pública del hosting: sol
 (y `assets/css/modules/<id>.css` si tiene estilos propios). El menú, la barra inferior y el título salen del registro.
 
 **Rutas públicas que no se mueven:** el navegador usa `ajax/…`, `assets/…` y las direcciones de `CF_PAGE_URLS`
-(`privacidad.php`, `terminos.php`, `logout.php`, `deploy-check.php`), que `.htaccess` sirve desde `pages/`. `lib/` y
+(`/privacidad`, `/terminos`, `/logout`, `/deploy-check`), que `.htaccess` sirve desde `pages/`; las antiguas
+terminadas en `.php` (y `/index.php`) redirigen a las nuevas. `lib/` y
 `config/` tampoco se mueven: el `config/database.php` del servidor es propio y los carga por su ruta.
 
 **En local** usa `bin/start.sh` (o `php -S localhost:8080 bin/router.php`): `php -S` no lee `.htaccess`.

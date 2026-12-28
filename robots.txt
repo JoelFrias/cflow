@@ -2,14 +2,14 @@
 # Se indexan solo el inicio (pantalla de acceso) y las páginas legales; la aplicación es privada.
 User-agent: *
 Allow: /$
-Allow: /privacidad.php
-Allow: /terminos.php
+Allow: /privacidad
+Allow: /terminos
 Allow: /assets/
 Disallow: /ajax/
 Disallow: /views/
 Disallow: /pages/
-Disallow: /logout.php
-Disallow: /deploy-check.php
+Disallow: /logout
+Disallow: /deploy-check
 Disallow: /*?module=
 
 Sitemap: https://cflow.xo.je/sitemap.xml

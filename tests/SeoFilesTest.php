@@ -37,10 +37,10 @@ class SeoFilesTest extends TestCase
         $t = file_get_contents($this->path('robots.txt'));
         $this->assertStringContainsString('User-agent: *', $t);
         $this->assertStringContainsString('Sitemap: ' . SITE_DEFAULT_URL . '/sitemap.xml', $t);
-        foreach (['/ajax/', '/views/', '/pages/', '/logout.php', '/deploy-check.php', '/*?module='] as $private) {
+        foreach (['/ajax/', '/views/', '/pages/', '/logout', '/deploy-check', '/*?module='] as $private) {
             $this->assertStringContainsString("Disallow: $private", $t, "robots.txt debe bloquear $private");
         }
-        foreach (['/privacidad.php', '/terminos.php', '/assets/'] as $open) {
+        foreach (['/privacidad', '/terminos', '/assets/'] as $open) {
             $this->assertStringContainsString("Allow: $open", $t, "robots.txt debe permitir $open (el CSS/JS tiene que poder leerse para indexar bien)");
             $this->assertStringNotContainsString("Disallow: $open", $t);
         }
@@ -61,7 +61,7 @@ class SeoFilesTest extends TestCase
         $expected = array_keys(SITE_PUBLIC_PAGES);
         sort($locs); sort($expected);
         $this->assertSame($expected, $locs, 'sitemap.xml y SITE_PUBLIC_PAGES deben coincidir');
-        foreach ($locs as $rel) $this->assertFileExists($this->path($rel === '' ? 'index.php' : "pages/$rel"), "el sitemap lista «{$rel}» pero no existe");
+        foreach ($locs as $rel) $this->assertFileExists($this->path($rel === '' ? 'index.php' : "pages/$rel.php"), "el sitemap lista «{$rel}» pero no existe");
     }
 
     public function testPublicPagesAreNotBlockedInRobots(): void
@@ -162,7 +162,7 @@ class SeoFilesTest extends TestCase
             $this->assertLessThanOrEqual(170, mb_strlen(html_entity_decode($d[1])), "$page: descripción muy larga");
             $this->assertSame(1, substr_count($h, '<h1'), "$page: debe tener exactamente un <h1>");
             $this->assertStringContainsString('id="cf-cookie-banner"', $h, "$page: sin aviso de cookies");
-            $this->assertStringContainsString('href="/privacidad.php"', $h, "$page: sin enlace a privacidad");
+            $this->assertStringContainsString('href="/privacidad"', $h, "$page: sin enlace a privacidad");
             $this->assertStringContainsString('name="viewport"', $h);
         }
     }
@@ -172,7 +172,7 @@ class SeoFilesTest extends TestCase
         foreach (['pages/privacidad.php', 'pages/terminos.php'] as $page) {
             $h = $this->render($page);
             $this->assertStringContainsString('<meta name="robots" content="index,follow">', $h, $page);
-            $this->assertStringContainsString('<link rel="canonical" href="' . site_base_url() . '/' . basename($page) . '">', $h, $page);
+            $this->assertStringContainsString('<link rel="canonical" href="' . site_base_url() . '/' . basename($page, '.php') . '">', $h, $page);
             foreach (['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'] as $tag) $this->assertStringContainsString($tag, $h, "$page sin $tag");
         }
     }

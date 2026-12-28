@@ -7,13 +7,13 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://cflow.xo.je/privacidad.php</loc>
+    <loc>https://cflow.xo.je/privacidad</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://cflow.xo.je/terminos.php</loc>
+    <loc>https://cflow.xo.je/terminos</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

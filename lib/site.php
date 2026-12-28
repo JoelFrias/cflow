@@ -25,8 +25,8 @@ const SITE_OG_IMAGE     = 'assets/img/og-image.jpg';
 /** Páginas públicas indexables (ruta relativa a la raíz; '' = inicio). Las usan sitemap.xml y los pies de página. */
 const SITE_PUBLIC_PAGES = [
     ''              => ['title' => 'Iniciar sesión'],
-    'privacidad.php' => ['title' => 'Política de privacidad'],
-    'terminos.php'   => ['title' => 'Términos y condiciones'],
+    'privacidad'     => ['title' => 'Política de privacidad'],
+    'terminos'       => ['title' => 'Términos y condiciones'],
 ];
 
 /**
@@ -207,12 +207,12 @@ HTML;
 function site_consent(?string $gaId = null): void
 {
     $ga = $gaId === null ? site_analytics_id() : site_normalize_ga_id($gaId);
-    $cfg = cf_json(['ga' => $ga, 'privacy' => '/privacidad.php#cookies']);
+    $cfg = cf_json(['ga' => $ga, 'privacy' => '/privacidad#cookies']);
     $text = $ga
         ? 'Usamos una cookie esencial para tu sesión. ¿Nos dejas usar Google Analytics para mejorar CFlow? Nunca enviamos tus montos.'
         : 'Solo usamos cookies esenciales (para tu sesión). Sin publicidad ni seguimiento.';
     echo '<div id="cf-cookie-banner" class="cf-cookie" role="region" aria-label="Aviso de cookies" hidden>', "\n";
-    echo '  <p class="cf-cookie-text">', site_e($text), ' <a href="/privacidad.php#cookies">Más información</a>.</p>', "\n";
+    echo '  <p class="cf-cookie-text">', site_e($text), ' <a href="/privacidad#cookies">Más información</a>.</p>', "\n";
     echo '  <div class="cf-cookie-actions">', "\n";
     if ($ga) {
         echo '    <button type="button" class="cf-cookie-btn" data-cf-consent="denied">Solo esenciales</button>', "\n";
@@ -229,8 +229,8 @@ function site_consent(?string $gaId = null): void
 function site_legal_links(string $class = 'cf-legal'): string
 {
     return '<nav class="' . $class . '" aria-label="Información legal">'
-        . '<a href="/privacidad.php">Privacidad</a>'
-        . '<a href="/terminos.php">Términos</a>'
+        . '<a href="/privacidad">Privacidad</a>'
+        . '<a href="/terminos">Términos</a>'
         . '<button type="button" data-cf-cookie-prefs>Cookies</button>'
         . '</nav>';
 }

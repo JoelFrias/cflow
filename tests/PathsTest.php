@@ -156,8 +156,10 @@ class PathsTest extends TestCase
 
     public function testEveryPublicPageUrlHasItsFileAndRewrite(): void
     {
-        $this->assertSame(1, preg_match('/^\s*RewriteRule \^\(([a-z|-]+)\)\\\.php\$ \/pages\/\$1\.php \[L\]/m', $this->read('.htaccess'), $m), 'falta la reescritura hacia pages/');
-        $this->assertSame(CF_PAGE_URLS, explode('|', $m[1]), '.htaccess y CF_PAGE_URLS deben listar lo mismo');
+        $ht = $this->read('.htaccess');
+        $list = implode('|', CF_PAGE_URLS);
+        $this->assertStringContainsString("RewriteRule ^($list)(\\.php)?$ /pages/$1.php [L]", $ht, 'falta la reescritura hacia pages/ (o no coincide con CF_PAGE_URLS)');
+        $this->assertStringContainsString("/($list)\\.php[?\\ ]", $ht, 'la redirección desde «.php» debe cubrir las mismas páginas');
         foreach (CF_PAGE_URLS as $page) $this->assertFileExists(self::$root . "/pages/$page.php");
     }
 

@@ -27,10 +27,10 @@ class LinksTest extends TestCase
         return $out;
     }
 
-    /** Archivo que sirve una ruta pública (las de CF_PAGE_URLS están en pages/). */
+    /** Archivo que sirve una ruta pública (las de CF_PAGE_URLS van sin «.php» y están en pages/). */
     private function file(string $path): string
     {
-        return in_array(basename($path, '.php'), CF_PAGE_URLS, true) && $path === basename($path) ? "pages/$path" : $path;
+        return in_array($path, CF_PAGE_URLS, true) ? "pages/$path.php" : $path;
     }
 
     private function src(string $rel): string
@@ -121,10 +121,10 @@ class LinksTest extends TestCase
             }
         }
         $this->assertSame([], $bad, "anclas sin destino:\n" . implode("\n", $bad));
-        // los enlaces a otra página con ancla (/privacidad.php#cookies) también deben existir
+        // los enlaces a otra página con ancla (/privacidad#cookies) también deben existir
         $priv = $this->src('pages/privacidad.php');
         foreach (['cookies', 'derechos', 'datos'] as $id) $this->assertStringContainsString("id=\"{$id}\"", $priv);
-        $this->assertStringContainsString('privacidad.php#cookies', $this->src('lib/site.php'));
+        $this->assertStringContainsString('/privacidad#cookies', $this->src('lib/site.php'));
     }
 
     public function testExternalLinksThatOpenANewTabAreSafe(): void

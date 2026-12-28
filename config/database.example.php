@@ -49,7 +49,7 @@ function redirectIfNotLoggedIn(): void {
             header('Content-Type: application/json');
             echo json_encode(['success' => false, 'message' => 'Sesión expirada.']);
         } else {
-            header('Location: index.php');
+            header('Location: ./');
         }
         exit();
     }

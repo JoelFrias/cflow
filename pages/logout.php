@@ -7,5 +7,5 @@ $t = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? ($_POST['csrf_token'] ?? ''
 if ($t !== '' && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $t)) {
     session_end();
 }
-header('Location: /index.php');
+header('Location: /');
 exit();

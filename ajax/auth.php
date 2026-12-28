@@ -124,7 +124,7 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
         json_out(true, 'Sesión iniciada.', [
-            'redirect'   => 'index.php',
+            'redirect'   => './',
             'csrf_token' => $_SESSION['csrf_token'],
         ]);
     }
@@ -245,7 +245,7 @@ if ($action === 'logout') {
     }
     session_destroy();
 
-    json_out(true, 'Sesión cerrada.', ['redirect' => 'index.php']);
+    json_out(true, 'Sesión cerrada.', ['redirect' => './']);
 }
 
 // Acción no reconocida

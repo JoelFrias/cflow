@@ -14,7 +14,7 @@
 const L = require('./lib');
 const { seed } = require('./seed');
 
-const PUBLIC = ['index.php', 'privacidad.php', 'terminos.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'];
+const PUBLIC = ['index.php', 'privacidad', 'terminos', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'];
 const MODULES = ['dashboard', 'transactions', 'accounts', 'cards', 'categories', 'budgets', 'goals', 'debts', 'reminders', 'recurring', 'profile', 'adjustments'];
 const broken = [];
 const jsErrors = new Set();
@@ -53,7 +53,7 @@ async function audit(page, label, expectStatus = 200) {
       if (id && !found.ids.includes(id)) broken.push(`${label}: ancla ${u.raw} sin destino`);
       continue;
     }
-    if (abs.hash && !abs.search) {                                   // /privacidad.php#cookies: la página existe y el id también
+    if (abs.hash && !abs.search) {                                   // /privacidad#cookies: la página existe y el id también
       const base = abs.origin + abs.pathname;
       const st = await status(page, base);
       if (st >= 400 || st === 0) broken.push(`${label}: «${u.text}» → ${u.raw} (HTTP ${st})`);
@@ -103,7 +103,7 @@ async function audit(page, label, expectStatus = 200) {
   }
 
   // ── robots, sitemap, manifiesto, favicon ───────────────────────────────────
-  await anon.goto(`${L.BASE}/privacidad.php`, { waitUntil: 'domcontentloaded' });
+  await anon.goto(`${L.BASE}/privacidad`, { waitUntil: 'domcontentloaded' });
   const text = async u => anon.evaluate(async u => { const r = await fetch(u); return { s: r.status, t: await r.text(), ct: r.headers.get('content-type') || '' }; }, u);
   const robots = await text('/robots.txt');
   if (robots.s !== 200 || !/^Sitemap:/m.test(robots.t)) broken.push('robots.txt: no responde o no declara el sitemap');
@@ -148,8 +148,8 @@ async function audit(page, label, expectStatus = 200) {
 
   // ── Cierre de sesión (al final: destruye la sesión) ────────────────────────
   await page.goto(`${L.BASE}/index.php?module=dashboard`, { waitUntil: 'networkidle2' });
-  const out = await page.goto(`${L.BASE}/logout.php`, { waitUntil: 'networkidle2' });
-  if (out.status() >= 400 || !/index\.php|\/$/.test(page.url())) broken.push(`logout.php: termina en ${page.url()} (HTTP ${out.status()})`);
+  const out = await page.goto(`${L.BASE}/logout`, { waitUntil: 'networkidle2' });
+  if (out.status() >= 400 || !/index\.php|\/$/.test(page.url())) broken.push(`logout: termina en ${page.url()} (HTTP ${out.status()})`);
 
   await browser.close();
 

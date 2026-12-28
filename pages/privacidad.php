@@ -9,7 +9,7 @@ $ga = site_analytics_id() !== '';
 public_page_start([
     'title'       => 'Política de privacidad · CFlow',
     'description' => 'Qué datos guarda CFlow, para qué los usa, con quién los comparte, qué cookies emplea y cómo ejercer tus derechos.',
-    'path'        => 'privacidad.php',
+    'path'        => 'privacidad',
 ]);
 ?>
         <article class="pub-doc">
@@ -92,6 +92,6 @@ public_page_start([
             <h2 id="cambios">10. Cambios en esta política</h2>
             <p>Si cambiamos algo importante, actualizaremos la fecha de arriba y, cuando corresponda, te lo avisaremos en la aplicación. El uso de CFlow después del cambio implica que lo aceptas.</p>
 
-            <p class="pub-note">Consulta también los <a href="/terminos.php">Términos y condiciones</a>.</p>
+            <p class="pub-note">Consulta también los <a href="/terminos">Términos y condiciones</a>.</p>
         </article>
 <?php public_page_end();

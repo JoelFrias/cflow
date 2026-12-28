@@ -139,8 +139,8 @@ antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de 
                     </div>
                     <div class="auth-terms">
                         <input type="checkbox" id="reg-terms" name="accept_terms" value="1" required>
-                        <label for="reg-terms">He leído y acepto los <a href="/terminos.php" target="_blank" rel="noopener">Términos y condiciones</a>
-                            y la <a href="/privacidad.php" target="_blank" rel="noopener">Política de privacidad</a>.</label>
+                        <label for="reg-terms">He leído y acepto los <a href="/terminos" target="_blank" rel="noopener">Términos y condiciones</a>
+                            y la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</label>
                     </div>
                     <button type="submit" class="auth-btn" id="register-btn" onclick="doRegister()">
                         <span class="btn-label">Crear cuenta</span>

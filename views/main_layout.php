@@ -114,7 +114,7 @@ site_preconnect(); ?>
                     <small><?= htmlspecialchars($_SESSION['user_username'] ?? $_SESSION['user_name']) ?></small>
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-light cf-theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Tema claro/oscuro"><i class="fas fa-moon"></i></button>
-                <form method="post" action="logout.php" class="d-inline m-0 cf-logout-form">
+                <form method="post" action="logout" class="d-inline m-0 cf-logout-form">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
                     <button type="submit" class="btn btn-sm btn-outline-light" aria-label="Salir (cerrar sesión)">
                         <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Salir
@@ -201,7 +201,7 @@ site_preconnect(); ?>
 
         <hr class="drawer-divider">
 
-        <form method="post" action="logout.php" class="m-0 cf-logout-form">
+        <form method="post" action="logout" class="m-0 cf-logout-form">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
             <button type="submit" class="drawer-logout">
                 <i class="fas fa-sign-out-alt"></i>

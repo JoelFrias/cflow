@@ -5,7 +5,7 @@ require_once __DIR__ . '/../lib/view.php';   // CF_PAGE_URLS
 
 $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 foreach (CF_PAGE_URLS as $page) {
-    if ($path === "/$page.php") {
+    if ($path === "/$page" || $path === "/$page.php") {
         require dirname(__DIR__) . "/pages/$page.php";
         return true;
     }

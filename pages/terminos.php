@@ -7,7 +7,7 @@ const TERMS_UPDATED = '27 de diciembre de 2026';
 public_page_start([
     'title'       => 'Términos y condiciones · CFlow',
     'description' => 'Reglas de uso de CFlow: qué ofrece el servicio, tus responsabilidades, límites de responsabilidad y cómo cerrar tu cuenta.',
-    'path'        => 'terminos.php',
+    'path'        => 'terminos',
 ]);
 ?>
         <article class="pub-doc">
@@ -29,7 +29,7 @@ public_page_start([
             <p>No puedes: intentar acceder a datos o cuentas de otras personas; interferir con el funcionamiento o la seguridad del servicio; usar robots o scripts para crear cuentas o sobrecargarlo; copiar o hacer ingeniería inversa de su código para fines ajenos a estos términos; ni usar CFlow para actividades ilegales. Podemos limitar o suspender cuentas que lo incumplan.</p>
 
             <h2 id="datos">4. Tus datos</h2>
-            <p>Los datos financieros que introduces son tuyos. Nos autorizas a almacenarlos y procesarlos solo para prestarte el servicio, según nuestra <a href="/privacidad.php">Política de privacidad</a>.</p>
+            <p>Los datos financieros que introduces son tuyos. Nos autorizas a almacenarlos y procesarlos solo para prestarte el servicio, según nuestra <a href="/privacidad">Política de privacidad</a>.</p>
 
             <h2 id="exactitud">5. Exactitud de la información</h2>
             <p>Los saldos, totales, equivalentes en otra moneda y proyecciones se calculan con lo que tú registras (incluidas las tasas de cambio que indiques). Son referencias: verifica siempre con tus estados de cuenta oficiales antes de tomar decisiones.</p>
@@ -55,6 +55,6 @@ public_page_start([
             <h2 id="contacto">12. Contacto</h2>
             <p><?= public_owner_html() ?>. <?= public_contact_html() ?></p>
 
-            <p class="pub-note">Consulta también la <a href="/privacidad.php">Política de privacidad</a>.</p>
+            <p class="pub-note">Consulta también la <a href="/privacidad">Política de privacidad</a>.</p>
         </article>
 <?php public_page_end();
