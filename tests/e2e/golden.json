@@ -2053,6 +2053,251 @@
    }
   ]
  },
+ "cards get_card_transactions tipo expense": {
+  "card_name": "Visa",
+  "success": true,
+  "transactions": [
+   {
+    "amount": "500.00",
+    "balance_after": 550,
+    "category_name": null,
+    "converted_amount_dop": "500.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Saldo inicial",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   },
+   {
+    "amount": "10.00",
+    "balance_after": 25,
+    "category_name": null,
+    "converted_amount_dop": null,
+    "currency": "USD",
+    "currency_symbol": "$",
+    "date": "<fecha>",
+    "description": "Saldo inicial",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   },
+   {
+    "amount": "15.00",
+    "balance_after": 15,
+    "category_name": "Ajuste en contra",
+    "converted_amount_dop": null,
+    "currency": "USD",
+    "currency_symbol": "$",
+    "date": "<fecha>",
+    "description": "Ajuste tarjeta",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   },
+   {
+    "amount": "300.00",
+    "balance_after": 50,
+    "category_name": "Alimentación",
+    "converted_amount_dop": "300.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Cena",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   }
+  ]
+ },
+ "cards get_card_transactions tipo credit": {
+  "card_name": "Visa",
+  "success": true,
+  "transactions": [
+   {
+    "amount": "50.00",
+    "balance_after": 550,
+    "category_name": "Salario",
+    "converted_amount_dop": "50.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Devolución",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "credit"
+   }
+  ]
+ },
+ "cards get_card_transactions tipo payment": {
+  "card_name": "Visa",
+  "success": true,
+  "transactions": [
+   {
+    "amount": "200.00",
+    "balance_after": 550,
+    "balance_symbol": "RD$",
+    "category_name": null,
+    "converted_amount_dop": "200.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Pago de tarjeta - DOP: RD$ 200.00",
+    "id": "<id>",
+    "payment_dop_amount": "200.00",
+    "payment_usd_amount": "0.00",
+    "row_type": "payment"
+   }
+  ]
+ },
+ "cards get_card_transactions tipo otro": {
+  "card_name": "Visa",
+  "success": true,
+  "transactions": [
+   {
+    "amount": "500.00",
+    "balance_after": 550,
+    "category_name": null,
+    "converted_amount_dop": "500.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Saldo inicial",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   },
+   {
+    "amount": "10.00",
+    "balance_after": 25,
+    "category_name": null,
+    "converted_amount_dop": null,
+    "currency": "USD",
+    "currency_symbol": "$",
+    "date": "<fecha>",
+    "description": "Saldo inicial",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   },
+   {
+    "amount": "15.00",
+    "balance_after": 15,
+    "category_name": "Ajuste en contra",
+    "converted_amount_dop": null,
+    "currency": "USD",
+    "currency_symbol": "$",
+    "date": "<fecha>",
+    "description": "Ajuste tarjeta",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   },
+   {
+    "amount": "200.00",
+    "balance_after": 50,
+    "balance_symbol": "RD$",
+    "category_name": null,
+    "converted_amount_dop": "200.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Pago de tarjeta - DOP: RD$ 200.00",
+    "id": "<id>",
+    "payment_dop_amount": "200.00",
+    "payment_usd_amount": "0.00",
+    "row_type": "payment"
+   },
+   {
+    "amount": "50.00",
+    "balance_after": 250,
+    "category_name": "Salario",
+    "converted_amount_dop": "50.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Devolución",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "credit"
+   },
+   {
+    "amount": "300.00",
+    "balance_after": 300,
+    "category_name": "Alimentación",
+    "converted_amount_dop": "300.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Cena",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   }
+  ]
+ },
+ "cards get_card_transactions desde-hasta": {
+  "card_name": "Visa",
+  "success": true,
+  "transactions": [
+   {
+    "amount": "50.00",
+    "balance_after": 550,
+    "category_name": "Salario",
+    "converted_amount_dop": "50.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Devolución",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "credit"
+   },
+   {
+    "amount": "300.00",
+    "balance_after": 600,
+    "category_name": "Alimentación",
+    "converted_amount_dop": "300.00",
+    "currency": "DOP",
+    "currency_symbol": "RD$",
+    "date": "<fecha>",
+    "description": "Cena",
+    "id": "<id>",
+    "payment_dop_amount": null,
+    "payment_usd_amount": null,
+    "row_type": "expense"
+   }
+  ]
+ },
+ "cards get_card_transactions rango vacío": {
+  "card_name": "Visa",
+  "success": true,
+  "transactions": []
+ },
+ "cards get_card_transactions id inválido": {
+  "message": "ID de tarjeta inválido.",
+  "success": false
+ },
+ "cards get_card_transactions tarjeta inexistente": {
+  "message": "Tarjeta no encontrada o sin permiso.",
+  "success": false
+ },
+ "cards get_card_transactions una cuenta que no es tarjeta": {
+  "message": "Tarjeta no encontrada o sin permiso.",
+  "success": false
+ },
  "adjustments get_data": {
   "accounts": [
    {

@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib');
-const { seed, RANGE } = require('./seed');
+const { seed, RANGE, D } = require('./seed');
 const { api } = L;
 
 const FILE = path.join(__dirname, 'golden.json');
@@ -48,6 +48,13 @@ const shapeOf = v => Array.isArray(v) ? (v.length ? ['<lista>', shapeOf(v[0])] :
   await call('transactions get_transactions límite y página raros', 'ajax/transactions.php', { action: 'get_transactions', page: -3, limit: 7 }, { method: 'GET' });
   await call('cards get_cards', 'ajax/cards.php', { action: 'get_cards' });
   await call('cards get_card_transactions', 'ajax/cards.php', { action: 'get_card_transactions', card_id: visa });
+  for (const t of ['expense', 'credit', 'payment', 'otro'])
+    await call('cards get_card_transactions tipo ' + t, 'ajax/cards.php', { action: 'get_card_transactions', card_id: visa, type: t });
+  await call('cards get_card_transactions desde-hasta', 'ajax/cards.php', { action: 'get_card_transactions', card_id: visa, date_from: D.c, date_to: D.c });
+  await call('cards get_card_transactions rango vacío', 'ajax/cards.php', { action: 'get_card_transactions', card_id: visa, date_from: '2099-01-01' });
+  await call('cards get_card_transactions id inválido', 'ajax/cards.php', { action: 'get_card_transactions', card_id: 0 });
+  await call('cards get_card_transactions tarjeta inexistente', 'ajax/cards.php', { action: 'get_card_transactions', card_id: 999999999 });
+  await call('cards get_card_transactions una cuenta que no es tarjeta', 'ajax/cards.php', { action: 'get_card_transactions', card_id: A('Banco') });
   await call('adjustments get_data', 'ajax/adjustments.php', { action: 'get_data' });
   await call('budgets list', 'ajax/budgets.php', { action: 'list' }, { shape: true });
   await call('recurring list', 'ajax/recurring.php', { action: 'list' }, { shape: true });
