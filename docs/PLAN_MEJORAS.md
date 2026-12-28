@@ -285,6 +285,8 @@ Datos medidos hoy: 74 tests / 284 aserciones · 12 módulos · ~20 000 líneas p
 
 Orden: **E0 → E1 → E2 → E3 → E4 → E5 → E6**; E7 es independiente. Esfuerzo: S (≤½ día) · M (1 día) · L (2 días).
 
+**Estado: E0–E7 hechas** (resultados al final de cada etapa y balance en 7.8).
+
 ### E0 — Red de seguridad (S–M) · *no cambia comportamiento* · ✅ **HECHA**
 Sin esto, las etapas siguientes se hacen a ciegas. Solo añade pruebas y herramientas; no toca código de la app.
 
@@ -317,15 +319,16 @@ renombrada, orden de listado invertido (→ `golden.js`); `border-radius` de `.d
   mueve tal cual; limpiarlo es una tarea aparte, no se mezcla con E2.
 **Aceptación (cumplida):** todo en verde sobre el código actual. **Riesgo:** nulo (solo añade pruebas).
 
-### E1 — Registro único de módulos (S)
+### E1 — Registro único de módulos (S) · ✅ **HECHA** (`b89dfb8`)
 - **Nuevo `lib/view.php`**: arreglo `CF_MODULES` (id → título, ícono, archivo `modules/<id>.php`, JS, en menú lateral, en «Más», en barra inferior) y helper `asset(string $ruta): string` que devuelve `assets/…?v=<filemtime>` usando `dirname(__DIR__)`.
 - **`layout/main_layout.php`** consume el registro en los 7 puntos de P1 (lista válida, `switch`, menú lateral, «Más», `moduleLabels`/`drawerModules` emitidos como JSON, `<title>`). El HTML generado debe quedar **idéntico**: se compara el HTML del menú antes/después (normalizando espacios).
 - **`tests/ModulesRegistryTest.php`**: cada entrada tiene su `.php` y `.js`; los ids coinciden con `MODULES` de `tests/e2e/smoke.js`.
 - **No** se mueven los archivos de `modules/`.
 - **Riesgos:** orden de las opciones del menú y estado «activo» (`aria-current`); la barra inferior móvil tiene 4 ítems fijos + «Más». **Mitigación:** comparación del HTML y captura móvil.
 - **Aceptación:** agregar un módulo = 1 entrada en el registro + sus 2 archivos.
+- **Resultado:** `lib/view.php` (`CF_MODULES`, `cf_module_*`, `asset()`); el layout recorre el registro en sidebar, barra inferior, «Más» y título. HTML de los 12 módulos y del módulo inválido **idéntico** al anterior. `tests/ModulesRegistryTest.php`. Se eliminó `$base_path` (código muerto).
 
-### E2 — CSS y JS embebidos a archivos (M–L)
+### E2 — CSS y JS embebidos a archivos (M–L) · ✅ **HECHA** (`8d90b86`)
 Verificado hoy: **ningún `<style>` tiene PHP dentro** y **ninguno usa `url(...)`** → se pueden extraer sin tocar su contenido. Los `<script>` del layout tienen 1 línea con PHP (`$current_module`/token) que se pasa por `window.CFLOW = {…}` o `data-*`.
 1. **E2a — `layout/main_layout.php`** (l.78–598) → `assets/css/layout.css`, enlazado **justo después de `cflow-ui.css`** (misma posición que el `<style>` actual → misma cascada).
 2. **E2b — un módulo por vez**, de menor a mayor: `adjustments`, `recurring`, `budgets`, `profile`, `reminders`, `categories`, `dashboard` (2 bloques, se concatenan en orden), `goals`, `debts`, `accounts`, `cards`, `transactions`. Destino: `assets/css/modules/<id>.css`. El layout agrega en `<head>`, **después de `layout.css`**, `<link href="<?= asset('assets/css/modules/'.$current_module.'.css') ?>">` solo del módulo activo.
@@ -335,23 +338,29 @@ Verificado hoy: **ningún `<style>` tiene PHP dentro** y **ninguno usa `url(...)
 - **Verificación:** capturas de E0 **idénticas** (comparación byte a byte; si difiere se revisa a mano) en los 12 módulos × 2 tamaños, claro y oscuro; `smoke.js` sin HTTP ≥ 400 (detecta un CSS mal enlazado).
 - **Riesgos:** (a) orden de cascada → se mantiene la posición; (b) CSS que dependía de estar dentro del `<body>` → no aplica (no hay selectores por posición); (c) archivo truncado por el FTP → el despliegue ya lo repara y `deploy-check.php` lo detecta; (d) caché → E2d.
 - **Aceptación:** ningún `modules/*.php` con `<style>`; `main_layout.php` < 450 líneas.
+- **Resultado:** `layout.css`, `assets/css/modules/<id>.css` ×12 (solo el del módulo activo, vía `cf_module_css()`), CSS de `index.php` en `auth.css`, JS de `index.php` en `auth.js`, JS del layout en `layout.js` (recibe `window.CFLOW`). Todo con `asset()` (`?v=filemtime`). `main_layout.php` 943 → **219** líneas; `index.php` → **151**. **48/48 capturas idénticas** a las de antes de empezar; la pantalla de acceso se comparó con tolerancia de 1/255 (el desenfoque tiene ruido incluso entre dos corridas del mismo código).
 
-### E3 — JavaScript compartido (L)
+### E3 — JavaScript compartido (L) · ✅ **HECHA** (`e107cb7`)
 - **Nuevo `assets/js/core.js`** (en `assets/js/`, no en subcarpeta, para no salir del glob del CI), cargado en `<head>` **después de `cf-states.js` y antes de cualquier script de módulo**. Expone **un único global `window.CF`**: `esc`, `fmt`/`money`, `toast`, `showError`, `showSuccess`, `post(url, datos)` (usa `cfJson`; el token CSRF ya lo añade el `fetch` global del layout).
 - **Por qué un solo global:** los módulos declaran `const`/`function` de nivel superior; si `core.js` definiera `esc`/`fmt` globales, cualquier módulo que aún tenga la suya fallaría con `SyntaxError: Identifier 'esc' has already been declared` y **la pantalla se quedaría en blanco**.
 - **Antes de migrar:** auditar las 4 versiones de `showError`/`showSuccess` y las 7 de `esc`; el `CF.*` debe cubrir lo que hace cada una (mensaje + detalle, textos idénticos).
 - **Migración módulo por módulo**, de menor a mayor (reminders → categories → budgets → recurring → adjustments → profile → goals → debts → accounts → cards → transactions → dashboard): borrar la copia local, usar `CF.*`; **no** reescribir lógica ni los `onclick=` existentes (78; se cambian solo si se toca esa línea por otro motivo).
 - **Verificación:** `flows.js` + `smoke.js` + `node --check` (CI) + prueba manual del flujo crear/editar/eliminar del módulo migrado.
 - **Aceptación:** cada helper definido una sola vez; `grep -rn "function esc\|const esc" assets/js/modules` = 0.
+- **Resultado:** `assets/js/core.js` expone solo `window.CF` (congelado): `esc`, `jsArg`, `fmt`, `money`, `toast`, `error`, `success`. Los 12 módulos conservan sus nombres locales (`esc`, `showError`, `accShowError`…) como **alias de una línea** que delega en `CF.*`, así no se tocó ninguno de los ~78 `onclick`. `tests/js/core.test.js` (8 pruebas, `node --test`, con equivalencia contra las implementaciones viejas), `tests/JsModulesTest.php`, +8 comprobaciones de avisos en `flows.js`; el CI ejecuta `node --test`.
+- **Desviaciones:** (1) **`post()` no se unificó**: los envoltorios de petición de cada módulo manejan los errores de forma distinta (mensaje, reintento, estado de carga) y unificarlos habría cambiado comportamiento. (2) **Un cambio visible, intencional:** Metas mostraba «RD$ 21.622 por mes» y ahora «RD$ 21.62» (el helper común formatea a 2 decimales); 47/48 capturas idénticas y las de Metas se refrescaron. (3) `axisMoney` (ejes de gráficas) se dejó fuera a propósito.
 
-### E4 — Capa `ajax/` uniforme (M)
+### E4 — Capa `ajax/` uniforme (M) · ✅ **HECHA** (`caee3fe`)
 - **Nuevo `lib/ajax.php`** con `ajax_boot(array $libs, array $opts): array` que hace, **en el orden actual**: `config/database.php` → `lib/security.php` → `csrf_enforce()` → `lib/api.php` → `lib/money.php` → libs pedidas → cabecera JSON → comprobación de sesión → comprobación de método. Todo con `__DIR__` (elimina la dependencia del directorio de trabajo, P4). Devuelve `[$pdo, $user_id, $action]`.
 - **Excepciones que NO pasan por el arranque JSON:** `ajax/auth.php` (no exige sesión), `ajax/export.php` (CSV por GET) y `ajax/generate_statement.php` (PDF); solo se les cambian los `require` a `__DIR__`. `ajax/accounts.php` conserva su lectura de acción por GET/POST hasta confirmar que ningún JS la usa.
 - Un endpoint por commit, de menor a mayor. Todos pasan a `json_ok/json_fail` **manteniendo las mismas claves de respuesta** (el JS depende de ellas); el endpoint no se da por migrado hasta que su «golden» coincide.
 - **Riesgos:** cambiar el orden CSRF→sesión→método (cambia códigos de error), cambiar el formato de error que el JS muestra. **Mitigación:** golden de E0 incluye casos de error (sin sesión, sin token, método GET).
 - **Aceptación:** `grep -n "'\.\./" ajax/*.php` = 0; un solo estilo de respuesta.
+- **Resultado:** `lib/ajax.php` (`ajax_boot`, `ajax_unknown_action`) y `json_data()` en `lib/api.php` (éxito sin `message`, para conservar las claves que lee el JS). 13 endpoints migrados; `auth`, `export` y `generate_statement` solo cambian sus `require` a `__DIR__`. Ya no queda `echo json_encode`, `jsonResponse`, `fail()` ni `jsonError` propios. `tests/AjaxLayerTest.php`.
+- **Cambios de contrato decididos (y fijados en `golden.json`; ningún JS dependía de ellos):** sin sesión → siempre **401 «Sesión expirada.»** (`accounts` respondía 200 «Sesión no iniciada»); acción desconocida → siempre **400 «Acción no reconocida.»** (antes 200 con tres textos distintos, uno de ellos repetía lo recibido; `dashboard` ya respondía 400).
+- `golden.js` pasó de 62 a 101 casos antes de migrar (los tres casos de error de cada endpoint protegen el orden CSRF → sesión → método).
 
-### E5 — SQL de los endpoints grandes a `lib/` con tests (L)
+### E5 — SQL de los endpoints grandes a `lib/` con tests (L) · ✅ **HECHA** (`2fdb00f`, `a2854b4`, `af6620a`)
 Uno por commit; el endpoint queda en `json_ok(..., lib_fn(...))`.
 
 | Endpoint (hoy) | Destino | Tests nuevos |
@@ -363,15 +372,25 @@ Uno por commit; el endpoint queda en `json_ok(..., lib_fn(...))`.
 
 - **Regla:** primero se escribe el test contra el comportamiento actual (golden), **después** se mueve el código.
 - **Riesgo:** diferencias de redondeo o de orden de filas al reescribir la consulta → se copia la consulta tal cual; optimizar es otra fase.
+- **Resultado:** `lib/dashboard.php` (+12 funciones `dash_*`, incluido `dash_resolve_range` sin `$_POST`), `lib/transactions.php` (`tx_list`, `tx_form_data`), `lib/cards.php` (`card_list`, `card_history`), `lib/statements.php` (datos) y `lib/statement_pdf.php` (clase FPDF + `statement_pdf()`). Consultas **copiadas tal cual**. Tamaños: `dashboard.php` 503 → **33**, `transactions.php` 213 → **55**, `cards.php` 315 → **85**, `generate_statement.php` 603 → **33**.
+- **Pruebas nuevas:** `DashboardQueriesTest` (20), `TransactionsQueryTest` (7), `CardsQueryTest` (10), `StatementsTest` (14); todas verificadas por mutación (se rompió a propósito cada regla y se confirmó que la prueba falla; así se descubrió que faltaba cubrir «un ajuste no adelanta el inicio del flujo mensual» y «corte de descripción a 55 caracteres»).
+- **El golden creció de 101 a 122** y cada caso nuevo se grabó con el código **anterior** antes de mover nada.
+- **Estado de cuenta (PDF):** el golden es JSON y no lo ve, así que se capturaron **14 escenarios** (4 páginas con descripciones largas y acentos, cuenta en US$, transferencias entre monedas, mes de apertura, mes anterior a la cuenta, mes vacío, saldo negativo, tarjeta → 404, parámetros inválidos → 400) con el código viejo y se compararon con el nuevo descomprimiendo los *streams* del PDF y normalizando fechas: **14/14 idénticos** (y el comparador detecta un cambio de un punto en un color).
+- **Tipos conservados:** en el estado de cuenta, un mes sin créditos/débitos devuelve el entero `0` (como el código original) y no `0.0`; el PDF lo formatea igual.
 
-### E6 — Nombres y raíz (S)
+### E6 — Nombres y raíz (S) · ✅ **HECHA** (`bc2876b`)
 1. **`libs/fpdf` → `third_party/fpdf`** (`git mv`). Actualizar en el mismo commit: `ajax/generate_statement.php:9`, regex de `bin/build-deploy.py` (2 líneas), `-not -path` de `.github/workflows/ci.yml`, `.htaccess` (**agregar** `third_party`, **mantener** `libs` porque el servidor conservará la carpeta vieja), `README.md`. *Prueba:* generar un estado de cuenta PDF en local y en producción.
 2. **`PLAN_MEJORAS.md` → `docs/PLAN_MEJORAS.md`** (ya queda fuera de la publicación por la regla `\.md$`; agregar `docs` al `.htaccess` y a `SKIP` por claridad). **`start.sh` → `bin/start.sh`** (ya cubierto por `^bin/`; quitar `start.sh` de la regex cuando ya no esté en la raíz).
 3. **Se quedan en la raíz** (son URLs públicas o convenciones): `index.php`, `logout.php`, `deploy-check.php`, `.htaccess`, `composer.*`, `phpunit.xml`, `README.md`.
 4. Unificar Bootstrap del login (5.1.3 → 5.3.3, con su hash SRI) **solo después de E2c**, con captura antes/después de la pantalla de acceso.
+- **Resultado:** puntos 1–3 hechos con `git mv` (95 archivos de FPDF detectados como renombrados). La lista de archivos publicados es del mismo tamaño que antes (104) y la única diferencia son los 15 archivos de FPDF que se usan en ejecución, con **idéntico contenido** bajo la nueva ruta. `.htaccess` bloquea `third_party` y `docs` y **sigue bloqueando `libs`**. `PathsTest` ahora comprueba además las carpetas nuevas, que la documentación de FPDF no se publique y que no queden referencias a las rutas viejas (verificado por mutación). README con la estructura real.
+- **Pendiente (opcional, no hecho):** el punto 4 (Bootstrap 5.1.3 → 5.3.3 en el login). Es el de menor valor y el único que cambia lo que ve el usuario; requiere traer el hash SRI de la CDN y comparar la pantalla de acceso a mano.
 
-### E7 — Herramientas para la base de datos de producción (S) · independiente
+### E7 — Herramientas para la base de datos de producción (S) · independiente · ✅ **HECHA** (`ba531eb`)
 Las migraciones no se aplican solas en el hosting (el SQL se importa a mano). `bin/make-sql.php` genera dos archivos: instalación completa y «actualización desde la migración N». No cambia nada en tiempo de ejecución. Hace innecesario esquivar cambios de esquema como hicimos en «Ajustes de saldos».
+- **Uso:** `php bin/make-sql.php install` · `php bin/make-sql.php upgrade N` (3, 003 o 003_nombre.sql) · `list`; opciones `--out`, `--create-database`, `--no-track`.
+- **Resultado:** sin conexión a la base (solo une archivos). El `install` es equivalente, sentencia por sentencia, al SQL que se instaló a mano en producción; lo único que añade es registrar las migraciones en `schema_migrations`, para que `php bin/migrate.php` no vuelva a aplicarlas. Vive en `bin/`, así que no se publica.
+- **Pruebas (`MakeSqlTest`, 13):** textuales + CLI + **equivalencia en bases temporales**: el SQL de `install` y el de `upgrade` desde la 0/1/3/5 dejan las mismas tablas, columnas, índices, claves foráneas y datos base que el migrador de la app, con las mismas migraciones registradas y nada pendiente. Esas 5 pruebas necesitan permiso `CREATE DATABASE` (en CI el usuario es `root`; en local con el usuario normal se **omiten**).
 
 ## 7.4 Procedimiento estándar por etapa
 
@@ -400,10 +419,10 @@ Las migraciones no se aplican solas en el hosting (el SQL se importa a mano). `b
 
 ## 7.6 Definición de «hecho» de la Fase 7
 
-- `modules/*.php` sin `<style>` y todos < 300 líneas; `layout/main_layout.php` < 450; `index.php` solo HTML.
+- `modules/*.php` sin `<style>` y todos < 300 líneas; `layout/main_layout.php` < 450; `index.php` solo HTML. *(Real: sin `<style>` ✔; layout 219 ✔; `index.php` solo HTML ✔; módulos < 450 — `cards` 434 y `transactions` 385 superan 300 porque contienen el HTML de sus modales.)*
 - Agregar un módulo = 1 entrada en `lib/view.php` + `modules/<id>.php` + `assets/js/modules/<id>.js` (+ `assets/css/modules/<id>.css`).
 - Cada helper JS definido una sola vez; cada endpoint con el mismo arranque y el mismo formato de respuesta; ningún `require '../…'`.
-- Consultas de `dashboard`, `cards`, `transactions` y `statement` en `lib/` con tests; `ajax/*.php` < 150 líneas cada uno.
+- Consultas de `dashboard`, `cards`, `transactions` y `statement` en `lib/` con tests; `ajax/*.php` < 150 líneas cada uno. *(Real: consultas en `lib/` con tests ✔; endpoints: el mayor es `auth.php` con 237 y `profile`/`debts` con 153/154, que ya delegaban en `lib/`; el resto < 115.)*
 - `third_party/` en lugar de `libs/`; raíz limpia; README actualizado.
 - 74 tests originales + los nuevos, `smoke.js` + `flows.js` en verde, `reconcile` «Todo cuadra», despliegue verificado en producción tras **cada** etapa.
 
@@ -421,3 +440,26 @@ Las migraciones no se aplican solas en el hosting (el SQL se importa a mano). `b
 | E7 Herramientas SQL | S | Medio (operativo) | Nulo |
 
 Si solo se hace una parte: **E0 + E1 + E2**. Cubre P1 y P2 (el mayor desorden visible) con el menor riesgo.
+
+## 7.8 Balance de la Fase 7 (qué se hizo, qué cambió y qué quedó)
+
+**Commits (en orden):** `8d1af4a` E0 · `b89dfb8` E1 · `8d90b86` E2 · `e107cb7` E3 · `c26adf6` (herramienta de capturas) · `caee3fe` E4 · `2fdb00f`, `a2854b4`, `af6620a` E5 · `bc2876b` E6 · `ba531eb` E7.
+
+**Números finales:** PHPUnit **165 pruebas, 2.315 aserciones** (al terminar E0 eran 81 y 1.017; 5 se omiten si el usuario no puede crear bases de datos) · `node --test` 8 · `flows.js` 65 comprobaciones · `golden.js` 122 respuestas · capturas 48/48 · `reconcile` «Todo cuadra».
+
+**Cambios de comportamiento (todos intencionales, ninguno oculto):**
+1. Respuestas de error unificadas en `ajax/` (sin sesión → 401; acción desconocida → 400) — E4.
+2. «RD$ 21.622 por mes» → «RD$ 21.62» en Metas — E3.
+3. Nada más: las 122 respuestas del golden y los 14 PDF de comparación salen idénticos.
+
+**Hallazgos que NO se corrigieron (para decidir aparte, no se mezclan con una refactorización):**
+- `card_history` con filtro por tipo calcula `balance_after` solo sobre las filas filtradas, así que ese saldo no es el real de la tarjeta (con «todos» sí lo es). Documentado en la función.
+- El título de la pestaña del navegador sale de `cf_module_tab()`, que usa `ucfirst(id)` si el registro no define `tab` (p. ej. «CFlow - Transactions», en inglés). Se conservó tal cual para que el HTML no cambiara; basta añadir `'tab' => '…'` a la entrada del módulo para ponerlo en español.
+- `.db-top-bar` (en `debts.css`) es CSS muerto; se movió sin cambios.
+- Sumas del estado de cuenta devuelven entero `0` cuando no hay créditos/débitos (inofensivo: el PDF lo formatea igual).
+- En producción quedan **archivos huérfanos** de las rutas viejas (`libs/fpdf`, y los JS/CSS que se movieron de lugar): el espejo FTP no borra. Son inofensivos mientras `.htaccess` los bloquee; se pueden borrar a mano desde el administrador de archivos.
+- Una corrida aislada de PHPUnit (durante E6) mostró un segundo fallo, además del esperado, que no se volvió a ver en unas 20 repeticiones (15 seguidas en verde); no se pudo identificar cuál fue. Si reaparece en CI, es el primer sospechoso a investigar.
+
+**Cómo se comprobó que las pruebas sirven:** en cada etapa se rompió a propósito la regla que la prueba dice proteger (un color, un límite, un signo, una ruta, un `>` por `>=`) y se comprobó que la prueba falla; donde no falló, se mejoró la prueba.
+
+**Nota operativa para el próximo cambio de esquema:** ya no hace falta evitarlo: `php bin/make-sql.php upgrade N` genera el SQL a importar en phpMyAdmin.
