@@ -518,6 +518,7 @@ los formularios, antispam y analítica.
 - Las descripciones de más de 255 caracteres se **recortan** a propósito (los formularios ya llevan `maxlength`).
 - `robots.txt` y `sitemap.xml` llevan el dominio `https://cflow.xo.je` escrito; si cambia, hay que editarlos (y `SITE_URL`).
 - El servidor de desarrollo `php -S` no lee `.htaccess`: 404/403 propios, compresión y redirección solo se comprueban con Apache o en producción.
+- **InfinityFree vuelve a codificar las imágenes raster** (JPEG/PNG/WebP) poco después de subirlas: `og-image.jpg` pasó de 54 538 a 89 212 bytes en disco (sigue siendo un JPEG válido de 1200×630; el `.ico` y el `.svg` no se tocan). Por eso `deploy-check.php` solo exige que esas imágenes existan y no estén vacías, y la verificación por FTP del workflow las excluye (`$SKIP_RASTER`; se suben igual). No se pudo probar `lftp` en local: si el próximo despliegue falla en «Subir por FTP y verificar tamaños», revisar esa opción `-X`.
 
 ## 8.4 Después de publicar (lista de verificación)
 

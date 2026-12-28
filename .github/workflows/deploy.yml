@@ -25,6 +25,9 @@ jobs:
       # El FTP gratuito trunca archivos al azar (quedan en 0 bytes aunque la subida "termine bien").
       # lftp compara el tamaño de cada archivo con el del servidor: se sube todo, luego se repara
       # lo que no coincida y, si al final queda alguna diferencia, el despliegue falla.
+      # Las imágenes raster (png/jpg/webp/gif) se suben, pero no entran en la verificación: el hosting las vuelve a
+      # codificar poco después y su tamaño en disco nunca coincide con el del repositorio (se perdería la carrera y
+      # el despliegue fallaría sin motivo). deploy-check.php solo exige que existan y no estén vacías.
       - name: Subir por FTP y verificar tamaños
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
@@ -43,13 +46,16 @@ jobs:
           LFTP
           }
 
+          # Solo para la verificación y la reparación (no para la subida completa)
+          SKIP_RASTER="-X '*.png' -X '*.jpg' -X '*.jpeg' -X '*.webp' -X '*.gif'"
+
           echo "::group::Subida completa"
           run_lftp "mirror -R --no-perms --parallel=1 --verbose _deploy /htdocs"
           echo "::endgroup::"
 
           for attempt in 1 2 3 4 5; do
             echo "::group::Verificación $attempt (solo tamaños)"
-            diff_out=$(run_lftp "mirror -R --no-perms --ignore-time --dry-run --verbose _deploy /htdocs" 2>&1 || true)
+            diff_out=$(run_lftp "mirror -R --no-perms --ignore-time --dry-run --verbose $SKIP_RASTER _deploy /htdocs" 2>&1 || true)
             pending=$(echo "$diff_out" | grep -Ec '^put ' || true)   # 'mkdir -p …/htdocs' siempre aparece en dry-run: no es una diferencia
             echo "$diff_out" | tail -n 30
             echo "::endgroup::"
@@ -58,7 +64,7 @@ jobs:
               exit 0
             fi
             echo "Archivos distintos o truncados: $pending. Reparando…"
-            run_lftp "mirror -R --no-perms --ignore-time --parallel=1 --verbose _deploy /htdocs"
+            run_lftp "mirror -R --no-perms --ignore-time --parallel=1 --verbose $SKIP_RASTER _deploy /htdocs"
           done
 
           echo "::error::Quedaron archivos incompletos en el servidor después de 5 intentos."

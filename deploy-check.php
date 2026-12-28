@@ -19,6 +19,13 @@ foreach ($manifest as $path => $size) {
     $full = __DIR__ . '/' . $path;
     clearstatcache(true, $full);
     $actual = is_file($full) ? filesize($full) : -1;
+    // El hosting vuelve a codificar las imágenes raster (JPEG/PNG/WebP/GIF) poco después de subirlas, así que su tamaño
+    // en disco nunca coincide con el del repositorio (p. ej. og-image.jpg 54 538 → 89 212 bytes). Para ellas solo se
+    // exige que existan y no estén vacías, que es lo que pasa cuando el FTP gratuito trunca un archivo.
+    if (preg_match('/\.(png|jpe?g|webp|gif)$/i', $path)) {
+        if ($actual <= 0) $bad[] = $path . ($actual < 0 ? ' (falta)' : ' (vacía: 0 bytes)');
+        continue;
+    }
     if ($actual !== (int) $size) $bad[] = $path . ($actual < 0 ? ' (falta)' : " ($actual de $size bytes)");
 }
 echo json_encode(['ok' => !$bad, 'checked' => count($manifest), 'bad' => $bad]);
