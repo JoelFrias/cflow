@@ -2,7 +2,7 @@
 // lib/statement_pdf.php — Dibuja el estado de cuenta con FPDF a partir de statement_data() (lib/statements.php).
 // Movido desde ajax/generate_statement.php (E5): mismas posiciones, colores y textos.
 
-require_once __DIR__ . '/../libs/fpdf/fpdf.php';
+require_once __DIR__ . '/../third_party/fpdf/fpdf.php';
 require_once __DIR__ . '/statements.php';
 
 function statement_enc($str) {

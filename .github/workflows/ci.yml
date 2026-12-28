@@ -28,7 +28,7 @@ jobs:
 
       - name: Sintaxis PHP
         run: |
-          find . -name '*.php' -not -path './vendor/*' -not -path './libs/*' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+          find . -name '*.php' -not -path './vendor/*' -not -path './third_party/*' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
 
       - name: Sintaxis JavaScript
         run: for f in assets/js/*.js assets/js/modules/*.js; do node --check "$f" || exit 1; done

@@ -1,7 +1,7 @@
 # Pruebas de navegador (red de seguridad)
 
 Estas pruebas no se ejecutan en CI (necesitan Chrome y la app sirviéndose); se corren **a mano antes y después de cada
-etapa de refactorización** (ver «Fase 7» en `PLAN_MEJORAS.md`). Las pruebas de PHPUnit (`tests/*.php`, incluida
+etapa de refactorización** (ver «Fase 7» en `docs/PLAN_MEJORAS.md`). Las pruebas de PHPUnit (`tests/*.php`, incluida
 `PathsTest.php`) sí corren en CI.
 
 | Script | Qué protege | Cuándo falla |

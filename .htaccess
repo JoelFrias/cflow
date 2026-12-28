@@ -6,8 +6,9 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 
-# Directorios internos no accesibles por HTTP (ajax/ y assets/ siguen públicos)
-RedirectMatch 403 ^/(config|database|lib|libs|bin|tests|vendor|logs|\.github)(/|$)
+# Directorios internos no accesibles por HTTP (ajax/ y assets/ siguen públicos).
+# «libs» ya no existe en el repositorio (ahora third_party), pero el servidor conserva la carpeta vieja: se sigue bloqueando.
+RedirectMatch 403 ^/(config|database|lib|libs|third_party|docs|bin|tests|vendor|logs|\.github)(/|$)
 
 # Cabeceras (si mod_headers está disponible)
 <IfModule mod_headers.c>

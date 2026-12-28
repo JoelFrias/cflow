@@ -130,7 +130,8 @@ class PathsTest extends TestCase
         $ht = $this->read('.htaccess');
         $this->assertSame(1, preg_match('/RedirectMatch\s+403\s+\^\/\(([^)]+)\)/', $ht, $m), 'no se encontró el RedirectMatch de carpetas internas');
         $blocked = explode('|', $m[1]);
-        foreach (['config', 'database', 'lib', 'bin', 'tests', 'vendor'] as $dir) {
+        // «libs» ya no existe en el repositorio, pero el servidor conserva la carpeta vieja: sigue bloqueada
+        foreach (['config', 'database', 'lib', 'libs', 'third_party', 'docs', 'bin', 'tests', 'vendor'] as $dir) {
             $this->assertContains($dir, $blocked, ".htaccess no bloquea /$dir/");
         }
         // toda carpeta de primer nivel con código PHP que no sea pública por diseño debe estar bloqueada
@@ -140,6 +141,27 @@ class PathsTest extends TestCase
             if (in_array($name, $public, true) || in_array($name, $blocked, true)) continue;
             $hasPhp = glob("$d/*.php") || glob("$d/*/*.php");
             $this->assertFalse((bool) $hasPhp, "/$name/ tiene PHP y no está en el RedirectMatch de .htaccess");
+        }
+    }
+
+    /** Tras mover libs/ → third_party/, docs/ y bin/start.sh no puede quedar ninguna referencia a las rutas antiguas. */
+    public function testNoReferencesToTheOldPaths(): void
+    {
+        $this->assertDirectoryDoesNotExist(self::$root . '/libs', 'libs/ se movió a third_party/');
+        $this->assertFileDoesNotExist(self::$root . '/start.sh');
+        $this->assertFileDoesNotExist(self::$root . '/PLAN_MEJORAS.md');
+        $this->assertFileExists(self::$root . '/third_party/fpdf/fpdf.php');
+        $this->assertFileExists(self::$root . '/docs/PLAN_MEJORAS.md');
+        $this->assertFileExists(self::$root . '/bin/start.sh');
+
+        $files = array_merge($this->phpFiles(), ['bin/build-deploy.py', 'bin/start.sh', '.github/workflows/ci.yml', '.github/workflows/deploy.yml', 'README.md', 'tests/e2e/README.md']);
+        foreach ($files as $rel) {
+            $src = $this->read($rel);
+            // «cdnjs.cloudflare.com/ajax/libs/…» es una URL externa, no la carpeta
+            $src = preg_replace('#https?://\S+#', '', $src);
+            $this->assertDoesNotMatchRegularExpression('#(?<![\w.])libs/fpdf#', $src, "$rel apunta a libs/fpdf (ahora third_party/fpdf)");
+            $this->assertStringNotContainsString("'/../libs/", $src, "$rel apunta a libs/");
+            $this->assertDoesNotMatchRegularExpression('#(?:\./|\b(?:ba|z)?sh\s+)start\.sh#', $src, "$rel manda ejecutar start.sh de la raíz (ahora bin/start.sh)");
         }
     }
 
@@ -179,7 +201,12 @@ class PathsTest extends TestCase
                 $this->assertFileExists("$dest/$path");
                 $this->assertSame($size, filesize("$dest/$path"), "tamaño distinto en el manifiesto: $path");
             }
-            foreach (['tests/', 'bin/', 'vendor/', 'database/', '.github/', 'config/database.php'] as $private) {
+            // FPDF: solo lo que se usa al generar el PDF; su documentación, tutoriales y herramientas no suben
+            $this->assertArrayHasKey('third_party/fpdf/fpdf.php', $manifest);
+            foreach (array_keys($manifest) as $path) {
+                $this->assertDoesNotMatchRegularExpression('#^third_party/fpdf/(doc|tutorial|makefont)/|^third_party/fpdf/[^/]*\.(htm|css|txt)$#', $path, "se publicaría documentación de FPDF: $path");
+            }
+            foreach (['tests/', 'bin/', 'vendor/', 'database/', 'docs/', '.github/', 'config/database.php'] as $private) {
                 foreach (array_keys($manifest) as $path) {
                     $this->assertStringStartsNotWith($private, $path, "se publicaría algo privado: $path");
                 }

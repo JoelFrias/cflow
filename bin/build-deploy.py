@@ -7,13 +7,13 @@ import json, os, re, shutil, subprocess, sys
 dest = sys.argv[1] if len(sys.argv) > 1 else '_deploy'
 SKIP = re.compile(
     r'(^|/)\.git'                                   # .git*, .github/
-    r'|^(tests|bin|vendor|database)/'
+    r'|^(tests|bin|vendor|database|docs)/'
     r'|^config/database\.php$'
-    r'|^libs/fpdf/(doc|tutorial|makefont)/'
-    r'|^libs/fpdf/[^/]*\.(htm|css|txt)$'
+    r'|^third_party/fpdf/(doc|tutorial|makefont)/'
+    r'|^third_party/fpdf/[^/]*\.(htm|css|txt)$'
     r'|^\.env'
     r'|\.md$'
-    r'|^(composer\.(json|lock)|phpunit\.xml(\.dist)?|start\.sh)$'
+    r'|^(composer\.(json|lock)|phpunit\.xml(\.dist)?)$'
     r'|^_deploy/'
 )
 

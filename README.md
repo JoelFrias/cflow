@@ -98,7 +98,11 @@ vendor/bin/phpunit
 Variables opcionales: `TEST_DB_HOST`, `TEST_DB_NAME`, `TEST_DB_USER`, `TEST_DB_PASS`.
 GitHub Actions ejecuta lint de PHP y JS + PHPUnit en cada PR y antes de cada despliegue a `main`.
 
-Prueba de navegador (recorre los 11 módulos en escritorio y móvil, falla ante errores de JS o HTTP):
+JavaScript compartido (`assets/js/core.js`): `node --test tests/js/*.test.js`.
+
+Pruebas de navegador (puppeteer; ver `tests/e2e/README.md`): `smoke.js` recorre los módulos en escritorio y móvil y falla
+ante errores de JS o HTTP; `flows.js` ejecuta los flujos completos; `golden.js` compara las respuestas JSON de `ajax/`
+con `golden.json`; `shots.js` compara capturas de pantalla.
 
 ```bash
 npm i puppeteer-core   # una vez
@@ -113,8 +117,10 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
 2. Aplicar en phpMyAdmin, **en orden**, las migraciones nuevas de `database/migrations/` y ejecutar la auditoría
    (`bin/reconcile.php` en local contra una copia, o revisar saldos manualmente).
 3. El `config/database.php` del servidor es propio (no se sube): debe cargar `lib/session.php`.
-4. Push a `main`: Actions corre las pruebas y sube por FTP (excluye `tests/`, `bin/`, `vendor/`, `database/`, `*.md`
-   y la config local). Los secretos `FTP_*` se definen en el repositorio.
+4. Push a `main`: Actions corre las pruebas y sube por FTP (excluye `tests/`, `bin/`, `vendor/`, `database/`, `docs/`,
+   `*.md`, la documentación de FPDF y la config local). Los secretos `FTP_*` se definen en el repositorio.
+   El espejo FTP **no borra** archivos: lo que se mueve o renombra deja una copia huérfana en el servidor (p. ej. la
+   antigua `libs/`), inofensiva mientras `.htaccess` siga bloqueando esas carpetas; se puede borrar a mano.
 5. Probar inicio de sesión, una transacción, el PDF de estado de cuenta y cada módulo.
 6. Rotar las credenciales de BD/FTP si el sitio estuvo publicado sin el `.htaccess` actual.
 
@@ -124,29 +130,42 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
 
 ```
 cflow/
-├── index.php                 # Punto de entrada — auth o dashboard
+├── index.php                 # Acceso (login/registro): solo HTML; su CSS/JS están en assets/
 ├── logout.php                # Cierre de sesión (requiere token CSRF)
-├── config/database.php       # Conexión PDO, sesión (no versionado; ver database.example.php)
-├── layout/main_layout.php    # Plantilla principal con sidebar y navegación
-├── modules/                  # Pantallas (HTML + JS por módulo)
-├── ajax/                     # Controladores JSON delgados
-├── lib/
-│   ├── session.php           # Sesión endurecida + cabeceras de seguridad
-│   ├── security.php          # CSRF, rate limiting en BD, política de contraseñas, propiedad
-│   ├── api.php               # json_ok/json_fail, ApiException, validaciones
+├── deploy-check.php          # Verifica en producción que los archivos llegaron completos
+├── .htaccess                 # Bloquea carpetas internas y archivos sensibles
+├── config/database.php       # Conexión PDO y sesión (no versionado; ver database.example.php)
+├── layout/main_layout.php    # Plantilla: sidebar, barra inferior y carga del módulo activo
+├── modules/                  # Pantallas: solo HTML (un archivo por módulo)
+├── ajax/                     # Controladores JSON delgados; todos arrancan con ajax_boot() (lib/ajax.php)
+├── lib/                      # Lógica de negocio, sin HTML ni $_POST salvo lo indicado
+│   ├── view.php              # Registro único de módulos (CF_MODULES), asset() con ?v=mtime, módulo activo
+│   ├── ajax.php, api.php     # Arranque común de los endpoints; json_ok/json_data/json_fail, ApiException, validaciones
+│   ├── session.php, security.php   # Sesión endurecida, cabeceras; CSRF, límite de intentos, contraseñas, propiedad
 │   ├── money.php             # Símbolos de moneda y normalización de montos
-│   ├── transactions.php      # Servicio de transacciones (crear/editar/borrar)
-│   ├── recurring.php         # Recurrentes y presupuestos
-│   ├── accounts.php, cards.php, debts.php, savings.php  # Servicios de cuentas, tarjetas, deudas y metas
-│   ├── categories.php, reminders.php, dashboard.php      # Categorías, recordatorios y consultas del Inicio
+│   ├── transactions.php, adjustments.php, recurring.php   # Transacciones (+ listado), ajustes de saldo, recurrentes y presupuestos
+│   ├── accounts.php, cards.php, debts.php, savings.php    # Cuentas, tarjetas (+ historial), deudas y metas
+│   ├── categories.php, reminders.php, dashboard.php       # Categorías, recordatorios y consultas del Inicio
+│   ├── statements.php, statement_pdf.php                  # Estado de cuenta: datos y dibujo del PDF
 │   └── migrator.php          # Ejecutor de migraciones
+├── assets/
+│   ├── css/                  # cflow-ui.css (tokens y componentes), layout.css, auth.css, style.css y modules/<id>.css
+│   ├── js/                   # core.js (window.CF: esc, toast, money…), layout.js, auth.js, cf-states.js, cflow-ui.js
+│   │   └── modules/          # Un archivo por módulo
+│   └── img/
+├── third_party/fpdf/         # FPDF (generación de PDF); solo se publica lo que usa en ejecución
 ├── database/
 │   ├── schema.sql            # Esquema base
 │   └── migrations/           # Cambios incrementales numerados
-├── bin/                      # migrate.php, reconcile.php (CLI)
-├── tests/                    # PHPUnit + tests/e2e/smoke.js (navegador)
-└── assets/                   # css/, js/ (cflow-ui.js) y js/modules/ (un archivo por módulo)
+├── bin/                      # migrate.php, reconcile.php, build-deploy.py, start.sh (CLI y herramientas)
+├── docs/PLAN_MEJORAS.md      # Plan de mejoras por fases y su estado
+└── tests/                    # PHPUnit (tests/*.php), tests/js (node --test) y tests/e2e (navegador)
 ```
+
+**Agregar un módulo:** una entrada en `CF_MODULES` (`lib/view.php`) + `modules/<id>.php` + `assets/js/modules/<id>.js`
+(y `assets/css/modules/<id>.css` si tiene estilos propios). El menú, la barra inferior y el título salen del registro.
+
+**Rutas públicas que no se mueven:** el navegador usa URLs relativas a `index.php` (`ajax/…`, `assets/…`, `logout.php`).
 
 ---
 
