@@ -77,6 +77,7 @@ function adjust_insert(PDO $pdo, int $uid, int $account_id, string $type, float 
  */
 function adjust_account(PDO $pdo, int $uid, int $account_id, mixed $new_balance, string $date, string $note = ''): array
 {
+    if (input_blank($new_balance)) throw new ApiException('Indica el nuevo saldo (puede ser 0).');   // vacío ≠ 0: no dejar la cuenta en cero por un campo en blanco
     $new = round(money_in($new_balance), 2);
     if ($new < 0) throw new ApiException('El saldo no puede ser negativo.');
     [$date, $desc] = adjust_read($date, $note);
@@ -103,6 +104,7 @@ function adjust_account(PDO $pdo, int $uid, int $account_id, mixed $new_balance,
 function adjust_card(PDO $pdo, int $uid, int $card_id, string $currency, mixed $new_debt, string $date, string $note = ''): array
 {
     if (!in_list($currency, ['USD', 'DOP'])) throw new ApiException('Moneda inválida.');
+    if (input_blank($new_debt)) throw new ApiException('Indica la nueva deuda (puede ser 0).');
     $new = round(money_in($new_debt), 2);
     if ($new < 0) throw new ApiException('La deuda no puede ser negativa.');
     [$date, $desc] = adjust_read($date, $note);

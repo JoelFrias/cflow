@@ -36,8 +36,16 @@ function ajax_boot(array $libs = [], array $opts = []): array
     foreach ($libs as $lib) require_once $root . '/lib/' . $lib . '.php';
 
     header('Content-Type: application/json');
+    header('X-Robots-Tag: noindex, nofollow');   // los endpoints JSON nunca se indexan
 
     if (!isLoggedIn()) json_fail('Sesión expirada.', [], 401);
+    // Ningún formulario de CFlow envía arreglos (campo[]=…): son siempre texto. Un arreglo solo puede venir de una
+    // petición fabricada y haría que (int)/trim()/etc. se comporten de forma inesperada, así que se rechaza de entrada.
+    foreach ([$_POST, $_GET] as $bag) {
+        foreach ($bag as $value) {
+            if (is_array($value)) json_fail('Datos inválidos.', [], 400);
+        }
+    }
     if (!empty($opts['post_only']) && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         json_fail('Método no permitido. Use POST.', [], 405);
     }

@@ -43,7 +43,7 @@ try {
         // ====================================================================
         case 'add_debt':
             $id = debt_create($pdo, $user_id, trim($_POST['creditor'] ?? ''), money_in($_POST['total_amount'] ?? 0),
-                (float) ($_POST['interest_rate'] ?? 0), trim($_POST['due_date'] ?? '') ?: null);
+                rate_in($_POST['interest_rate'] ?? 0), trim($_POST['due_date'] ?? '') ?: null);
             json_ok('Deuda registrada correctamente.', ['debt_id' => $id]);
 
         // ====================================================================
@@ -125,7 +125,7 @@ try {
         // ====================================================================
         case 'edit_debt':
             debt_update($pdo, $user_id, (int) ($_POST['debt_id'] ?? 0), trim($_POST['creditor'] ?? ''),
-                money_in($_POST['total_amount'] ?? 0), (float) ($_POST['interest_rate'] ?? 0),
+                money_in($_POST['total_amount'] ?? 0), rate_in($_POST['interest_rate'] ?? 0),
                 trim($_POST['due_date'] ?? '') ?: null);
             json_ok('Deuda actualizada.');
 
