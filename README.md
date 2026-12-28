@@ -95,7 +95,8 @@ mysql -u root -e "CREATE DATABASE cflow_test CHARACTER SET utf8mb4"
 vendor/bin/phpunit
 ```
 
-Variables opcionales: `TEST_DB_HOST`, `TEST_DB_NAME`, `TEST_DB_USER`, `TEST_DB_PASS`.
+Variables opcionales: `TEST_DB_HOST`, `TEST_DB_NAME`, `TEST_DB_USER`, `TEST_DB_PASS`. Las pruebas de `bin/make-sql.php` que
+crean bases temporales necesitan un usuario con permiso `CREATE DATABASE` (en CI es `root`); sin él se omiten.
 GitHub Actions ejecuta lint de PHP y JS + PHPUnit en cada PR y antes de cada despliegue a `main`.
 
 JavaScript compartido (`assets/js/core.js`): `node --test tests/js/*.test.js`.
@@ -114,8 +115,10 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
 ## Despliegue (InfinityFree / FTP)
 
 1. Respaldo de la base de datos.
-2. Aplicar en phpMyAdmin, **en orden**, las migraciones nuevas de `database/migrations/` y ejecutar la auditoría
-   (`bin/reconcile.php` en local contra una copia, o revisar saldos manualmente).
+2. Si hay migraciones nuevas, generar el SQL e importarlo en phpMyAdmin **una sola vez** (el hosting no las aplica solo):
+   `php bin/make-sql.php upgrade N > actualizar.sql`, donde *N* es la última migración que la base de producción ya tiene
+   (`php bin/make-sql.php list` las enumera). Para una base vacía: `php bin/make-sql.php install > instalacion.sql`.
+   Después, la auditoría (`bin/reconcile.php` en local contra una copia, o revisar saldos manualmente).
 3. El `config/database.php` del servidor es propio (no se sube): debe cargar `lib/session.php`.
 4. Push a `main`: Actions corre las pruebas y sube por FTP (excluye `tests/`, `bin/`, `vendor/`, `database/`, `docs/`,
    `*.md`, la documentación de FPDF y la config local). Los secretos `FTP_*` se definen en el repositorio.
@@ -157,7 +160,7 @@ cflow/
 ├── database/
 │   ├── schema.sql            # Esquema base
 │   └── migrations/           # Cambios incrementales numerados
-├── bin/                      # migrate.php, reconcile.php, build-deploy.py, start.sh (CLI y herramientas)
+├── bin/                      # migrate.php, make-sql.php, reconcile.php, build-deploy.py, start.sh (CLI y herramientas)
 ├── docs/PLAN_MEJORAS.md      # Plan de mejoras por fases y su estado
 └── tests/                    # PHPUnit (tests/*.php), tests/js (node --test) y tests/e2e (navegador)
 ```

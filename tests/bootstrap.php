@@ -45,6 +45,7 @@ require __DIR__ . '/../lib/migrator.php';
 run_migrations($pdo);
 
 $GLOBALS['pdo'] = $pdo;   // las libs usan el $pdo global
+$GLOBALS['TEST_DB_CFG'] = ['host' => $host, 'name' => $name, 'user' => $user, 'pass' => $pass];   // para pruebas que crean bases temporales
 $_SESSION = [];
 require __DIR__ . '/../lib/money.php';
 require __DIR__ . '/../lib/api.php';
