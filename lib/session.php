@@ -9,6 +9,19 @@ if (isset($pdo) && $pdo instanceof PDO) $pdo->exec("SET time_zone = '-04:00'");
 // Los errores de PHP van al log, nunca a la respuesta (rompen el JSON y filtran rutas).
 if (PHP_SAPI !== 'cli') ini_set('display_errors', '0');
 
+// HTTPS obligatorio (ver cf_https_redirect_target): antes de abrir la sesión, para no crear cookies por http.
+require_once __DIR__ . '/site.php';
+if (PHP_SAPI !== 'cli' && !headers_sent() && ($httpsTarget = cf_https_redirect_target($_SERVER)) !== null) {
+    if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+        header('Location: ' . $httpsTarget, true, 301);
+    } else {
+        http_response_code(400);   // un POST por http ya expuso sus datos: no se «reenvía», se rechaza
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo 'Usa https:// para acceder a CFlow.';
+    }
+    exit;
+}
+
 if (session_status() === PHP_SESSION_NONE) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';

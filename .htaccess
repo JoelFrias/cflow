@@ -22,8 +22,57 @@ RedirectMatch 403 ^/(config|database|lib|libs|third_party|docs|bin|tests|vendor|
     php_flag display_errors off
 </IfModule>
 
-# Forzar HTTPS: descomenta cuando el dominio tenga certificado activo
-# RewriteEngine On
-# RewriteCond %{HTTPS} !=on
-# RewriteCond %{HTTP:X-Forwarded-Proto} !=https
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# ── HTTPS obligatorio ────────────────────────────────────────────────────────────────────────────────
+# La redirección principal está en PHP (lib/session.php → cf_https_redirect_target): usa la misma detección de HTTPS
+# que ya emite el encabezado HSTS en producción y cubre todas las páginas y endpoints.
+# Aquí se refuerza para los archivos estáticos, pero SOLO cuando el proxy/CDN declara que la petición llegó por http.
+# Está escrito «en positivo» a propósito: detrás de un proxy Apache ve HTTP plano aunque el visitante use HTTPS, y una
+# regla del tipo «si no es HTTPS, redirige» provocaría un bucle infinito que dejaría el sitio caído.
+# En local (localhost / 127.0.0.1) nunca se redirige.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:X-Forwarded-Proto} =http [OR]
+    RewriteCond %{HTTP:CF-Visitor} scheme\W+http\W
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Los navegadores y buscadores piden el favicon y el icono de iOS en la raíz
+    RewriteRule ^favicon\.ico$ assets/img/favicon.ico [L]
+    RewriteRule ^apple-touch-icon(-precomposed)?\.png$ assets/img/apple-touch-icon.png [L]
+</IfModule>
+
+# ── Páginas de error propias (403.php, 404.php, 500.php) ─────────────────────────────────────────────────
+ErrorDocument 403 /403.php
+ErrorDocument 404 /404.php
+ErrorDocument 500 /500.php
+
+# ── Tipos de contenido y codificación ────────────────────────────────────────────────────────────────────
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+    AddType image/svg+xml .svg
+    AddType image/webp .webp
+    AddType font/woff2 .woff2
+</IfModule>
+
+# ── Velocidad: compresión y caché ────────────────────────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript application/javascript application/json application/xml application/manifest+json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/png                "access plus 1 month"
+    ExpiresByType image/jpeg               "access plus 1 month"
+    ExpiresByType image/webp               "access plus 1 month"
+    ExpiresByType image/svg+xml            "access plus 1 month"
+    ExpiresByType image/x-icon             "access plus 1 month"
+    ExpiresByType image/vnd.microsoft.icon "access plus 1 month"
+    ExpiresByType font/woff2               "access plus 1 year"
+    ExpiresByType application/manifest+json "access plus 1 week"
+    # CSS y JS: un día de caché base. Las URLs llevan ?v=<fecha del archivo> (asset() en lib/view.php), así que tras
+    # cada despliegue el navegador pide la versión nueva sin esperar a que caduque.
+    ExpiresByType text/css                 "access plus 1 day"
+    ExpiresByType application/javascript   "access plus 1 day"
+    ExpiresByType text/javascript          "access plus 1 day"
+</IfModule>

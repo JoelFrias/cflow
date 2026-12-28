@@ -72,7 +72,8 @@ class ModulesRegistryTest extends TestCase
     {
         $this->assertSame('Inicio', cf_module_tab('dashboard'));
         $this->assertSame('Ajustes de saldos', cf_module_tab('adjustments'));
-        $this->assertSame('Cards', cf_module_tab('cards'));     // por defecto ucfirst(id)
+        $this->assertSame('Tarjetas', cf_module_tab('cards'));   // por defecto, el título en español
+        $this->assertSame('Metas de Ahorro', cf_module_tab('goals'));
         $labels = cf_module_labels();
         $this->assertSame(array_keys(CF_MODULES), array_keys($labels));
         $this->assertSame('Ajustes de saldos', $labels['adjustments']);

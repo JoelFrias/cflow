@@ -17,8 +17,10 @@
     min-height: 100vh;
     position: relative;
 
-    /* Imagen de fondo */
-    background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1600&q=80');
+    /* Imagen de fondo: copia propia en WebP (37 KB; antes se bajaban 225 KB de Unsplash en cada visita, que además
+       recibía la IP del visitante). Foto: Unsplash (licencia Unsplash, uso libre). Va desenfocada: el detalle no importa. */
+    background-color: #2a3345;
+    background-image: url('../img/login-bg.webp');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -166,7 +168,7 @@
 }
 
 .auth-field input::placeholder {
-    color: #a1a1aa;
+    color: #71717a;
 }
 
 /* ─── Button ─── */
@@ -197,7 +199,7 @@
 /* ─── Hint ─── */
 .auth-hint {
     font-size: 13px;
-    color: #a1a1aa;
+    color: #5b6472;
     text-align: center;
     margin-top: 1.1rem;
     margin-bottom: 0;
@@ -247,7 +249,7 @@
 
 .auth-currency-note i {
     font-size: 12px;
-    color: #a1a1aa;
+    color: #5b6472;
 }
 
 .auth-pill {
@@ -393,3 +395,16 @@
         font-size: 16px !important;
     }
 }
+
+
+/* ─── Antispam: campo trampa fuera de pantalla (no display:none: algunos robots lo ignoran si está oculto así) ─── */
+.auth-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
+/* ─── Aceptación de términos ─── */
+.auth-terms { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; font-size: 13px; line-height: 1.45; color: #52525b; }
+.auth-terms input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1a1a2e; cursor: pointer; }
+.auth-terms label { cursor: pointer; }
+.auth-terms a { color: #1d4ed8; }
+
+/* ─── Enlaces legales bajo la tarjeta ─── */
+.auth-legal { margin: 0; padding: 14px 20px 18px; border-top: 1px solid #eef0f3; font-size: 13px; color: #52525b; }

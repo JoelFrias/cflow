@@ -11,10 +11,11 @@
 //   icon   clase Font Awesome (sin «fas»)
 //   bottom true = va en la barra inferior móvil (el resto va en el cajón «Más»)
 //   drawer (opcional) título del cajón cuando lleva salto de línea
-//   tab    (opcional) título de la pestaña del navegador; por defecto ucfirst(id)
+//   tab    (opcional) título de la pestaña del navegador; por defecto, el mismo «title» (en español)
+//   chart  (opcional) true = el módulo dibuja gráficos y necesita Chart.js (200 KB: solo se carga ahí)
 
 const CF_MODULES = [
-    'dashboard'    => ['title' => 'Inicio',            'icon' => 'fa-home',             'bottom' => true,  'tab' => 'Inicio'],
+    'dashboard'    => ['title' => 'Inicio',            'icon' => 'fa-home',             'bottom' => true,  'tab' => 'Inicio', 'chart' => true],
     'transactions' => ['title' => 'Transacciones',     'icon' => 'fa-exchange-alt',     'bottom' => true],
     'accounts'     => ['title' => 'Cuentas',           'icon' => 'fa-wallet',           'bottom' => true],
     'cards'        => ['title' => 'Tarjetas',          'icon' => 'fa-credit-card',      'bottom' => true],
@@ -59,10 +60,16 @@ function cf_module_css(string $id): ?string
     return is_file(dirname(__DIR__) . '/' . $path) ? asset($path) : null;
 }
 
+/** ¿Necesita Chart.js este módulo? (el layout solo descarga la librería donde se usa) */
+function cf_module_uses_chart(string $id): bool
+{
+    return !empty(CF_MODULES[$id]['chart']);
+}
+
 /** Título de la pestaña del navegador. */
 function cf_module_tab(string $id): string
 {
-    return CF_MODULES[$id]['tab'] ?? ucfirst($id);
+    return CF_MODULES[$id]['tab'] ?? CF_MODULES[$id]['title'] ?? ucfirst($id);
 }
 
 /** Módulos de la barra inferior móvil (bottom = true) o del cajón «Más» (bottom = false), en orden. */

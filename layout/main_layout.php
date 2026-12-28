@@ -6,6 +6,7 @@ require_once __DIR__ . '/../lib/security.php';
 require_once __DIR__ . '/../lib/money.php';
 require_once __DIR__ . '/../lib/api.php';
 require_once __DIR__ . '/../lib/view.php';
+require_once __DIR__ . '/../lib/site.php';     // SEO, iconos, aviso de cookies y analítica
 require_once __DIR__ . '/../lib/transactions.php';
 require_once __DIR__ . '/../lib/recurring.php';
 redirectIfNotLoggedIn();
@@ -32,13 +33,15 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
     })();
     </script>
     <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
-    <title>CFlow - <?= cf_module_tab($current_module) ?></title>
+<?php // La aplicación es privada: no se indexa ni se comparte; solo lleva título, iconos y color del navegador.
+site_head(['title' => 'CFlow - ' . cf_module_tab($current_module), 'description' => SITE_DESCRIPTION, 'robots' => 'noindex,nofollow', 'path' => null]);
+site_preconnect(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js" integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
-    // CSRF global: añade X-CSRF-Token a toda petición same-origin que no sea GET/HEAD
+    // CSRF global: añade X-CSRF-Token a toda petición same-origin que no sea GET/HEAD (la app usa fetch; no hay jQuery)
     (function () {
         const token = document.querySelector('meta[name="csrf-token"]').content;
         const safe  = m => /^(GET|HEAD|OPTIONS)$/i.test(m || 'GET');
@@ -53,28 +56,22 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
             }
             return origFetch.call(this, input, init);
         };
-        window.addEventListener('DOMContentLoaded', function () {
-            if (window.jQuery) jQuery.ajaxPrefilter(function (opts, orig, xhr) {
-                if (!safe(opts.type || opts.method)) xhr.setRequestHeader('X-CSRF-Token', token);
-            });
-        });
     })();
     </script>
     <script src="<?= asset('assets/js/cf-states.js') ?>"></script>
     <script src="<?= asset('assets/js/core.js') ?>"></script>
+<?php if (cf_module_uses_chart($current_module)): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<?php endif; ?>
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/cflow-ui.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/layout.css') ?>" rel="stylesheet">
 <?php if ($module_css = cf_module_css($current_module)): ?>
     <link href="<?= $module_css ?>" rel="stylesheet">
 <?php endif; ?>
-    <!-- ✅ Favicon con ruta absoluta desde la raíz del dominio -->
-    <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico">
-    <link rel="shortcut icon" type="image/x-icon" href="/assets/img/favicon.ico">
 
 </head>
-<body>
+<body data-cf-area="app" data-cf-module="<?= htmlspecialchars($current_module, ENT_QUOTES) ?>">
     <a href="#mainContent" class="cf-skip-link">Saltar al contenido</a>
 
     <!-- ══════════════════════════════════════════ -->
@@ -119,8 +116,8 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
                 <button type="button" class="btn btn-sm btn-outline-light cf-theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Tema claro/oscuro"><i class="fas fa-moon"></i></button>
                 <form method="post" action="logout.php" class="d-inline m-0 cf-logout-form">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-                    <button type="submit" class="btn btn-sm btn-outline-light" aria-label="Cerrar sesión">
-                        <i class="fas fa-sign-out-alt"></i> Salir
+                    <button type="submit" class="btn btn-sm btn-outline-light" aria-label="Salir (cerrar sesión)">
+                        <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Salir
                     </button>
                 </form>
             </div>
@@ -159,6 +156,7 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
 
         <div class="footer">
             <small>CFlow &copy; <?= date('Y') ?> - Controla tu dinero en DOP y USD</small>
+            <?= site_legal_links('cf-legal cf-legal-app') ?>
         </div>
     </main>
 
@@ -216,5 +214,6 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
 
     <script>window.CFLOW = <?= cf_json(['module' => $current_module, 'drawerModules' => array_keys(cf_modules_zone(false)), 'moduleLabels' => cf_module_labels()]) ?>;</script>
     <script src="<?= asset('assets/js/layout.js') ?>"></script>
+<?php site_consent(); ?>
 </body>
 </html>

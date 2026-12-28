@@ -4,6 +4,7 @@
 // Solo devuelve rutas con problema; no expone contenido ni credenciales.
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow');
 
 $manifestFile = __DIR__ . '/deploy-manifest.json';
 $manifest = is_readable($manifestFile) ? json_decode((string) file_get_contents($manifestFile), true) : null;

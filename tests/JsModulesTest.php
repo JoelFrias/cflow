@@ -59,7 +59,7 @@ class JsModulesTest extends TestCase
         $this->assertNotFalse($pos("assets/js/core.js"));
         $this->assertLessThan($pos('assets/js/core.js'), $pos('sweetalert2'));
         $this->assertLessThan($pos('assets/js/core.js'), $pos('assets/js/cf-states.js'));
-        $this->assertLessThan($pos('<body>'), $pos('assets/js/core.js'), 'core.js va en <head>, antes de los módulos (que se incluyen en <body>)');
+        $this->assertLessThan($pos('<body'), $pos('assets/js/core.js'), 'core.js va en <head>, antes de los módulos (que se incluyen en <body>)');
         // la pantalla de acceso no usa módulos: no necesita core.js
         $this->assertStringNotContainsString('core.js', file_get_contents(self::$root . '/index.php'));
     }

@@ -1,0 +1,72 @@
+/* assets/css/public.css — Páginas públicas (privacidad, términos) y de error. Sin Bootstrap: carga rápida.
+   Contraste AA verificado en ambos temas con tests/e2e/a11y.js. */
+:root {
+  --pb-bg: #f4f6f9; --pb-card: #ffffff; --pb-ink: #1f2937; --pb-sub: #4b5563; --pb-line: #d9dee7;
+  --pb-link: #1d4ed8; --pb-btn: #1a1a2e; --pb-btn-ink: #ffffff; --pb-top: #1a1a2e; --pb-top-ink: #ffffff;
+  --pb-code: #5b6472;
+}
+[data-bs-theme="dark"] {
+  --pb-bg: #12151b; --pb-card: #1b1f27; --pb-ink: #e8ebf0; --pb-sub: #a3acba; --pb-line: #323a4a;
+  --pb-link: #8ab4ff; --pb-btn: #e8ebf0; --pb-btn-ink: #12151b; --pb-top: #1a1a2e; --pb-code: #a3acba;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; -webkit-text-size-adjust: 100%; }
+body.pub {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--pb-bg); color: var(--pb-ink);
+  font: 400 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.pub a { color: var(--pb-link); text-underline-offset: 2px; }
+.pub a:focus-visible, .pub button:focus-visible, .pub [tabindex="0"]:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; border-radius: 4px; }
+.pub-skip { position: absolute; left: -9999px; top: 8px; background: #fff; color: #111; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.pub-skip:focus { left: 8px; }
+
+.pub-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+  background: var(--pb-top); color: var(--pb-top-ink);
+}
+.pub-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--pb-top-ink) !important; text-decoration: none; font-weight: 700; font-size: 19px; }
+.pub-brand img { border-radius: 8px; display: block; }
+.pub-login {
+  color: var(--pb-top-ink) !important; text-decoration: none; font-weight: 600; font-size: 14px;
+  padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
+}
+.pub-login:hover { background: rgba(255,255,255,.1); }
+
+.pub-main { flex: 1 0 auto; width: 100%; max-width: 780px; margin: 0 auto; padding: 28px 16px 40px; }
+.pub-doc {
+  background: var(--pb-card); border: 1px solid var(--pb-line); border-radius: 16px; padding: 28px 28px 20px;
+}
+.pub-doc h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+.pub-doc h2 { font-size: 19px; line-height: 1.3; margin: 30px 0 8px; }
+.pub-doc p, .pub-doc li { color: var(--pb-ink); }
+.pub-doc ul { padding-left: 22px; }
+.pub-doc li { margin: 4px 0; }
+.pub-meta { color: var(--pb-sub); font-size: 14px; margin: 0 0 18px; }
+.pub-note {
+  margin: 18px 0; padding: 12px 14px; border-left: 4px solid var(--pb-link); background: var(--pb-bg);
+  border-radius: 0 10px 10px 0; font-size: 15px;
+}
+.pub-toc { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.pub-table-wrap { overflow-x: auto; margin: 10px 0; }
+.pub-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pub-table th, .pub-table td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--pb-line); }
+.pub-table th { color: var(--pb-sub); font-weight: 600; }
+
+.pub-error { text-align: center; padding: 56px 8px 24px; }
+.pub-error-code { font-size: clamp(64px, 18vw, 120px); line-height: 1; font-weight: 800; margin: 0; color: var(--pb-code); letter-spacing: -.02em; }
+.pub-error h1 { font-size: 26px; margin: 8px 0 10px; }
+.pub-error p { color: var(--pb-sub); max-width: 460px; margin: 0 auto 8px; }
+.pub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px !important; }
+.pub-btn {
+  display: inline-block; padding: 11px 20px; border-radius: 12px; font-weight: 600; text-decoration: none;
+  background: var(--pb-btn); color: var(--pb-btn-ink) !important; border: 1px solid var(--pb-btn);
+}
+.pub-btn-ghost { background: transparent; color: var(--pb-ink) !important; border-color: var(--pb-line); }
+
+.pub-foot { padding: 20px 16px 28px; text-align: center; color: var(--pb-sub); font-size: 14px; }
+.pub-foot p { margin: 6px 0 0; }
+.pub-foot .cf-legal a, .pub-foot .cf-legal button { color: var(--pb-link); }
+@media (max-width: 520px) { .pub-doc { padding: 20px 16px 12px; border-radius: 12px; } .pub-doc h1 { font-size: 24px; } }
+@media print { .pub-top, .pub-foot, .cf-cookie { display: none !important; } body.pub { background: #fff; color: #000; } .pub-doc { border: 0; padding: 0; } }

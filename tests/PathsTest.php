@@ -12,7 +12,9 @@ use PHPUnit\Framework\TestCase;
  */
 class PathsTest extends TestCase
 {
-    private const ROOT_FILES = ['index.php', 'logout.php', 'deploy-check.php'];
+    private const ROOT_FILES = ['index.php', 'logout.php', 'deploy-check.php', 'privacidad.php', 'terminos.php', '404.php', '403.php', '500.php'];
+    /** Archivos estáticos de la raíz que el sitio necesita (buscadores, navegadores, iconos de iOS). */
+    private const ROOT_STATIC = ['robots.txt', 'sitemap.xml', 'site.webmanifest'];
     /** Se sube a mano al hosting (no versionado); en CI solo existe el ejemplo. */
     private const MANUAL = ['config/database.php'];
 
@@ -186,7 +188,7 @@ class PathsTest extends TestCase
             foreach (glob(self::$root . '/assets/{css,js,js/modules,img}/*', GLOB_BRACE) as $f) {
                 if (is_file($f)) $needed[substr($f, strlen(self::$root) + 1)] = 'asset';
             }
-            foreach (array_merge(['.htaccess', 'deploy-check.php'], []) as $f) $needed[$f] = 'archivo de raíz';
+            foreach (array_merge(['.htaccess', 'deploy-check.php'], self::ROOT_STATIC) as $f) $needed[$f] = 'archivo de raíz';
 
             $unpublished = [];
             foreach ($needed as $path => $why) {
