@@ -78,16 +78,16 @@ public_page_start([
 <?php endif; ?>
 
             <h2 id="conservacion">6. Cuánto tiempo guardamos tus datos</h2>
-            <p>Mientras tu cuenta esté activa. Si pides eliminarla, borramos tu cuenta y todos tus datos financieros. Los registros de intentos de acceso se eliminan automáticamente pasadas 24 horas. Las copias de seguridad del proveedor de alojamiento pueden conservar datos durante un tiempo limitado.</p>
+            <p>Mientras tu cuenta esté activa. Puedes eliminarla tú mismo en cualquier momento desde <em>Mi Perfil → Eliminar mi cuenta de CFlow</em>: al confirmar con tu contraseña se borran <strong>de inmediato y de forma definitiva</strong> tu usuario, tu correo y todos tus datos financieros (cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías) de nuestra base de datos, sin dejar copia ni registro de que existió. No se puede deshacer, así que antes puedes descargar tus movimientos en CSV. Los registros de intentos de acceso se eliminan automáticamente pasadas 24 horas. Las copias de seguridad y los registros del proveedor de alojamiento no los controlamos nosotros y pueden conservar datos durante un tiempo limitado hasta que el proveedor los rota.</p>
 
             <h2 id="seguridad">7. Seguridad</h2>
             <p>Aplicamos medidas razonables: conexión cifrada (HTTPS), contraseñas con hash, protección contra falsificación de peticiones (CSRF), límite de intentos de acceso y sesiones que caducan por inactividad. Ningún sistema es 100 % infalible: elige una contraseña única y no la compartas.</p>
 
             <h2 id="derechos">8. Tus derechos</h2>
-            <p>Conforme a la Ley núm. 172-13 sobre Protección Integral de los Datos Personales de la República Dominicana, puedes solicitar el <strong>acceso</strong>, la <strong>rectificación</strong>, la <strong>actualización</strong>, la <strong>supresión</strong> de tus datos y <strong>oponerte</strong> a su tratamiento, así como retirar en cualquier momento un consentimiento que hayas dado. Puedes corregir tu nombre, correo y contraseña desde <em>Mi Perfil</em>. Para lo demás, <?= lcfirst(public_contact_html()) ?></p>
+            <p>Conforme a la Ley núm. 172-13 sobre Protección Integral de los Datos Personales de la República Dominicana, puedes solicitar el <strong>acceso</strong>, la <strong>rectificación</strong>, la <strong>actualización</strong>, la <strong>supresión</strong> de tus datos y <strong>oponerte</strong> a su tratamiento, así como retirar en cualquier momento un consentimiento que hayas dado. Puedes <strong>corregir</strong> tu nombre, correo y contraseña, <strong>descargar</strong> tus movimientos (CSV) y <strong>eliminar</strong> tu cuenta con todos tus datos desde <em>Mi Perfil</em>, sin pedir permiso a nadie. Si no puedes entrar a tu cuenta o necesitas algo más, <?= lcfirst(public_contact_html()) ?></p>
 
             <h2 id="menores">9. Menores de edad</h2>
-            <p>CFlow no está dirigido a menores de edad. Si crees que un menor creó una cuenta, avísanos para eliminarla.</p>
+            <p>CFlow no está dirigido a menores de edad. Si crees que un menor creó una cuenta, avísanos para eliminarla (quien tenga acceso a la cuenta también puede borrarla desde <em>Mi Perfil</em>).</p>
 
             <h2 id="cambios">10. Cambios en esta política</h2>
             <p>Si cambiamos algo importante, actualizaremos la fecha de arriba y, cuando corresponda, te lo avisaremos en la aplicación. El uso de CFlow después del cambio implica que lo aceptas.</p>

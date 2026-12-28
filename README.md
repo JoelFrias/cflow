@@ -16,7 +16,7 @@ Sistema web de gestión de finanzas personales desarrollado en PHP, con soporte 
 - **Gestión de deudas** con seguimiento de pagos y saldos pendientes.
 - **Recordatorios** de pagos y eventos; los recurrentes generan la siguiente fecha al completarse.
 - **Categorías** del sistema (solo lectura) y personalizadas, con subcategorías.
-- **Perfil de usuario** con gestión de datos de cuenta.
+- **Perfil de usuario** con gestión de datos de cuenta y **eliminación definitiva de la cuenta** con todos sus datos (botón en *Mi Perfil*; ver «Privacidad»).
 - **Diseño responsivo** con barra de navegación inferior en móvil y sidebar en desktop.
 
 ---
@@ -121,6 +121,7 @@ con `golden.json`; `shots.js` compara capturas de pantalla. Auditorías del siti
 | `a11y.js` | Accesibilidad con axe-core (contraste, etiquetas, nombres de botones) en los 12 módulos × claro/oscuro × móvil/escritorio, cada modal y las páginas públicas |
 | `mobile.js` | Móvil a 320/360/390 px: desbordes, títulos recortados por botones, controles táctiles pequeños |
 | `links.js` | Enlaces/recursos rotos, anclas, sitemap, manifiesto, errores de JS en consola (con datos sembrados). `HTACCESS=1` añade 404/403 reales (Apache o producción) |
+| `delete-account.js` | «Eliminar mi cuenta» de punta a punta (diálogo, contraseña/palabra mala, segunda sesión, re-registro) y **verifica en la BD** que no queda NINGUNA fila de la persona. Necesita `DB_CMD` (comando que ejecuta SQL en la BD de la app) |
 | `forms.js` | Valida TODOS los formularios: cada campo de cada endpoint con basura, límites, fechas imposibles y arreglos; atributos del cliente. Necesita `RL_RESET_CMD` para la parte de acceso/registro |
 
 ```bash
@@ -168,6 +169,7 @@ cflow/
 │   ├── session.php, security.php   # Sesión endurecida, cabeceras, redirección a HTTPS; CSRF, límite de intentos, contraseñas, propiedad
 │   ├── site.php, public_page.php   # SEO (título, canonical, Open Graph, iconos), aviso de cookies/analítica, plantilla de páginas públicas
 │   ├── antispam.php          # Registro: campo trampa + tiempo mínimo (sin CAPTCHA de terceros)
+│   ├── user_deletion.php     # «Eliminar mi cuenta»: borra a la persona y TODOS sus datos en una transacción (ver Privacidad)
 │   ├── money.php             # Símbolos de moneda y normalización de montos
 │   ├── transactions.php, adjustments.php, recurring.php   # Transacciones (+ listado), ajustes de saldo, recurrentes y presupuestos
 │   ├── accounts.php, cards.php, debts.php, savings.php    # Cuentas, tarjetas (+ historial), deudas y metas
@@ -185,6 +187,7 @@ cflow/
 │   └── migrations/           # Cambios incrementales numerados
 ├── bin/                      # migrate.php, make-sql.php, reconcile.php, build-deploy.py, start.sh (CLI y herramientas)
 ├── docs/PLAN_MEJORAS.md      # Plan de mejoras por fases y su estado
+├── docs/borrar-usuario.sql   # Borrado manual de una persona que no puede entrar (solo documentación: no se despliega)
 └── tests/                    # PHPUnit (tests/*.php), tests/js (node --test) y tests/e2e (navegador)
 ```
 
@@ -210,6 +213,8 @@ cflow/
 - Montos y tasas se validan de forma estricta (`money_in()`/`rate_in()` rechazan texto en vez de convertirlo en 0); ningún
   endpoint acepta arreglos (`campo[]=`).
 - Antispam en el registro: campo trampa oculto, tiempo mínimo desde que se pinta el formulario (2 s) y aceptación de términos.
+- Eliminar la cuenta exige la contraseña y escribir `ELIMINAR`, limita los intentos (5 cada 15 min) y borra en una sola
+  transacción: si algo falla, no se pierde nada. Las demás sesiones de esa persona caen solas.
 
 ## Privacidad, cookies y analítica
 
@@ -217,6 +222,16 @@ cflow/
 - Con `GA_MEASUREMENT_ID` vacío no se carga nada de terceros por analítica. Con él, **Google Analytics 4 solo se descarga si la
   persona pulsa «Aceptar analítica»**, con IP anonimizada, sin señales de publicidad y sin enviar montos ni datos personales
   (solo la página visitada, como `/app/cards`). Se puede cambiar la decisión desde «Cookies» en el pie.
+- **Eliminar mi cuenta** (*Mi Perfil → Eliminar mi cuenta de CFlow*, `lib/user_deletion.php`): con la contraseña y la palabra
+  `ELIMINAR` se borran de inmediato y sin copia el usuario, el correo y **todo** lo suyo (cuentas, tarjetas, movimientos,
+  categorías propias, presupuestos, deudas con cargos y pagos, metas con aportes, recurrentes, recordatorios) y sus contadores
+  de seguridad; la persona podría volver a registrarse con el mismo usuario y correo como si nunca hubiera existido. No se
+  toca lo compartido (categorías globales, monedas). Antes se puede descargar el CSV. `tests/UserDeletionTest.php` recorre
+  `information_schema` y **falla si una tabla nueva con `user_id` no se añade** a `user_deletion_plan()`.
+  Quien no pueda entrar (olvidó la contraseña) y lo pida por correo: `docs/borrar-usuario.sql` hace el mismo borrado a mano
+  (probado contra el código en `UserDeletionTest`).
+- Lo que **no** controla CFlow: las copias de seguridad y los registros del servidor del proveedor de alojamiento, y los
+  contadores de intentos por IP/texto tecleado (`rate_limits`), que se purgan solos pasadas 24 h. La política de privacidad lo dice.
 - `privacidad.php` y `terminos.php` son una **plantilla base** (Ley 172-13 de la República Dominicana): revísalas con un
   profesional antes de usarlas con público real.
 

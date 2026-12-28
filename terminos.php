@@ -44,7 +44,7 @@ public_page_start([
             <p>En la medida que permita la ley, CFlow y su titular no responden por pérdidas indirectas, lucro cesante, pérdida de datos ni por decisiones financieras tomadas a partir de la información del servicio. Nada de esto limita los derechos que la ley te reconoce como consumidor.</p>
 
             <h2 id="terminacion">9. Cierre de la cuenta</h2>
-            <p>Puedes dejar de usar CFlow cuando quieras y pedir la eliminación de tu cuenta y de tus datos (<?= lcfirst(rtrim(public_contact_html(), '.')) ?>). Podemos suspender o cerrar cuentas que incumplan estos términos o la ley.</p>
+            <p>Puedes dejar de usar CFlow cuando quieras y eliminar tu cuenta tú mismo desde <em>Mi Perfil → Eliminar mi cuenta de CFlow</em>: se borran de inmediato y de forma definitiva tu usuario y todos tus datos, y no se puede deshacer. Si no puedes entrar, <?= lcfirst(public_contact_html()) ?> Podemos suspender o cerrar cuentas que incumplan estos términos o la ley.</p>
 
             <h2 id="modificaciones">10. Cambios en los términos</h2>
             <p>Podemos actualizar estos términos. Publicaremos la nueva versión con su fecha; si sigues usando CFlow después, la aceptas.</p>

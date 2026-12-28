@@ -491,6 +491,7 @@ los formularios, antispam y analítica.
 | Enlaces rotos | `LinksTest` (estático) + `links.js` (18 páginas, ≈ 850 enlaces, sitemap, manifiesto, errores de JS en consola) |
 | Formularios | `forms.js`: 519 variantes inválidas/válidas sobre todos los endpoints; ver 8.2 |
 | Antispam | Campo trampa + tiempo mínimo + aceptación de términos, sobre los límites por IP que ya existían. Sin CAPTCHA de terceros |
+| Eliminar mi cuenta | Botón en *Mi Perfil* (`lib/user_deletion.php`, acción `delete_my_account`): contraseña + palabra `ELIMINAR`, 5 intentos / 15 min, **una transacción** que borra al usuario y todo lo suyo de las 12 tablas y sus contadores de seguridad; cierra la sesión y las demás caen solas. Se verifica antes de confirmar (0 filas) y se vuelve atrás si algo falla. `privacidad.php` y `terminos.php` describen el botón (el método antiguo era «pídelo por correo»). `docs/borrar-usuario.sql` hace lo mismo a mano para quien no puede entrar |
 
 ## 8.2 Hallazgos durante la fase (corregidos)
 
@@ -509,12 +510,25 @@ los formularios, antispam y analítica.
    correctamente» sin serlo. `forms.js` reinicia el contador entre casos (`RL_RESET_CMD`).
 5. El banner de cookies tapaba clics de las pruebas de flujo: `lib.js` entra ya con la decisión tomada (`banner: true` en
    `a11y.js` y `mobile.js` para auditar la primera visita).
+6. **`DELETE FROM users` no funciona con pagos de deuda.** `debt_payments.account_id → accounts` es la única clave foránea
+   sin cascada (RESTRICT): al borrar un usuario la cascada intenta eliminar sus cuentas antes que los pagos y MySQL aborta.
+   Por eso el borrado de cuenta es explícito y ordenado (deudas y pagos antes que cuentas) y `DbTestCase` tuvo que dejar de
+   limpiar con un simple `DELETE FROM users`. **Corrección de mi propio análisis:** primero anoté varias claves RESTRICT; era un
+   error de mi consulta (unía `information_schema` solo por nombre de restricción, y hay nombres repetidos entre tablas). Dos
+   mutaciones que «debían» fallar pasaron, lo que me hizo revisarlo; las reglas reales están en `database/schema.sql`.
 
 ## 8.3 Decisiones y cosas que NO se hicieron
 
 - **Zoom bloqueado:** se mantiene (lo pidió el usuario en iOS). axe lo marca (`meta-viewport`); la regla está desactivada a propósito en `a11y.js`.
 - **Sin CAPTCHA** (Turnstile/reCAPTCHA): se prefirió no enviar datos de la visita a un tercero. Si hubiera spam real, es el siguiente paso.
-- **No existe «borrar mi cuenta»** desde la app: la política pide hacerlo por correo. Conviene añadirlo (derecho de supresión).
+- **Borrar mi cuenta es definitivo:** no hay papelera ni «recuperar». Es lo que pide la supresión (y evita problemas legales), pero
+  significa que un clic accidental no tiene vuelta: por eso exige contraseña + escribir `ELIMINAR`, el foco inicial está en «Cancelar»
+  y se ofrece descargar el CSV antes. No se guarda ningún registro de auditoría de la cuenta borrada (sería conservar datos).
+- **Lo que CFlow no puede borrar:** copias de seguridad y registros del proveedor de alojamiento (InfinityFree), y los contadores de
+  intentos por IP/texto tecleado de `rate_limits` (caducan solos a las 24 h; no se borran los de IP para que borrar una cuenta no
+  reinicie las defensas contra abuso). La política de privacidad lo dice con esas palabras: revisa el texto con un abogado.
+- **Sin migración nueva:** el borrado no cambia el esquema. Si una migración futura agrega una tabla con `user_id`,
+  `UserDeletionTest` falla hasta añadirla a `user_deletion_plan()` (y a `docs/borrar-usuario.sql`, que el test también compara).
 - Las descripciones de más de 255 caracteres se **recortan** a propósito (los formularios ya llevan `maxlength`).
 - `robots.txt` y `sitemap.xml` llevan el dominio `https://cflow.xo.je` escrito; si cambia, hay que editarlos (y `SITE_URL`).
 - El servidor de desarrollo `php -S` no lee `.htaccess`: 404/403 propios, compresión y redirección solo se comprueban con Apache o en producción.
@@ -528,9 +542,11 @@ los formularios, antispam y analítica.
 3. Probar una URL inexistente (¿404 de CFlow o la de InfinityFree?) y `/lib/session.php` (403 de CFlow). **Si InfinityFree reemplaza las páginas de error, el `ErrorDocument` no se aplica allí** y hay que dejarlas como están.
 4. `http://cflow.xo.je` redirige a `https://` sin bucle.
 5. Search Console: enviar el sitemap; compartir el enlace en WhatsApp/Facebook para ver la imagen.
+6. Eliminar cuenta en producción: registrar una cuenta **desechable** (nunca `testIA`), crear un par de movimientos, eliminarla desde *Mi Perfil* y
+   comprobar que ya no puede entrar y que el mismo usuario/correo se puede registrar de nuevo. Sin migraciones que aplicar.
 
 ## 8.5 Cifras
 
-PHPUnit **236 pruebas, 3.025 aserciones** (antes 165 y 2.315; con BD temporal, 0 omitidas) · `node --test` 8 · `golden.js` 122 idénticas ·
+PHPUnit **259 pruebas, 3.197 aserciones** (antes 165 y 2.315; con BD temporal, 0 omitidas; 17 son de «eliminar cuenta») · `node --test` 8 · `golden.js` 122 idénticas ·
 `flows.js` y `smoke.js` en verde · conciliación «todo cuadra» · PDF de estado de cuenta 14/14 equivalentes (solo cambia la fecha de «hoy») ·
-`a11y.js` 0 problemas · `mobile.js` 0 · `links.js` 0 · `forms.js` 0 de 519. Las 48 capturas de `shots.js` difieren **a propósito** (colores nuevos, pie legal, banner).
+`a11y.js` 0 problemas (176 pantallas, incluido el diálogo de eliminar cuenta) · `mobile.js` 0 · `links.js` 0 · `forms.js` 0 de 519 · `delete-account.js` 44 comprobaciones, 0 fallos (con verificación en la BD). Las 48 capturas de `shots.js` difieren **a propósito** (colores nuevos, pie legal, banner).

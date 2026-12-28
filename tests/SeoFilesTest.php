@@ -218,6 +218,13 @@ class SeoFilesTest extends TestCase
             $this->assertStringContainsString($needle, $h, "la política de privacidad debe mencionar «{$needle}»");
         }
         $this->assertStringContainsString('id="cookies"', $h, 'el aviso de cookies enlaza a #cookies');
+        // la supresión es autoservicio (botón en Mi Perfil): los textos legales deben describirlo, no pedir un correo
+        $this->assertStringContainsString('Eliminar mi cuenta de CFlow', $h, 'la política debe decir dónde está el botón de eliminar la cuenta');
+        $this->assertStringContainsString('de forma definitiva', $h);
+        $this->assertStringContainsString('copias de seguridad', $h, 'hay que ser honesto: el proveedor de alojamiento puede conservar copias');
+        $terms = $this->render('terminos.php');
+        $this->assertStringContainsString('Eliminar mi cuenta de CFlow', $terms, 'los términos deben apuntar al botón de eliminar la cuenta');
+        $this->assertStringNotContainsString('pedir la eliminación', $terms, 'el método antiguo (pedirlo por correo) ya no es el principal');
         $this->assertStringNotContainsString('unsplash', strtolower($h));
     }
 
