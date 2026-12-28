@@ -78,6 +78,41 @@ class ModulesRegistryTest extends TestCase
         $this->assertSame('Ajustes de saldos', $labels['adjustments']);
     }
 
+    /** E2: ninguna plantilla lleva <style> embebido; todo el CSS vive en assets/css/. */
+    public function testNoInlineStylesInTemplates(): void
+    {
+        $files = array_merge(glob(self::$root . '/modules/*.php'), [self::$root . '/layout/main_layout.php', self::$root . '/index.php']);
+        $this->assertGreaterThan(12, count($files));
+        foreach ($files as $f) $this->assertStringNotContainsString('<style', file_get_contents($f), basename($f) . ' tiene <style> embebido');
+        $this->assertLessThan(450, count(file(self::$root . '/layout/main_layout.php')), 'layout/main_layout.php debe seguir siendo corto');
+    }
+
+    /** El CSS de un módulo solo se carga en ese módulo (clases repetidas entre módulos chocarían). */
+    public function testModuleCssIsLoadedOnlyForTheActiveModule(): void
+    {
+        foreach (array_keys(CF_MODULES) as $id) {
+            $css = cf_module_css($id);
+            $this->assertNotNull($css, "falta assets/css/modules/$id.css");
+            $this->assertMatchesRegularExpression("#^assets/css/modules/$id\\.css\\?v=\\d+$#", $css);
+        }
+        $this->assertNull(cf_module_css('no_existe'));
+
+        $layout = file_get_contents(self::$root . '/layout/main_layout.php');
+        $this->assertStringContainsString('cf_module_css($current_module)', $layout);
+        $this->assertDoesNotMatchRegularExpression('#glob\\(|assets/css/modules/\\*#', $layout, 'nunca cargar todos los CSS de módulos a la vez');
+    }
+
+    /** Los datos que el layout pasa a assets/js/layout.js deben ser los que ese archivo lee. */
+    public function testLayoutJsOnlyReadsKeysTheLayoutProvides(): void
+    {
+        $layout = file_get_contents(self::$root . '/layout/main_layout.php');
+        $this->assertSame(1, preg_match("/window\\.CFLOW = <\\?= cf_json\\(\\[(.*?)\\]\\) \\?>/s", $layout, $m), 'window.CFLOW no se encontró en el layout');
+        preg_match_all("/'(\\w+)'\\s*=>/", $m[1], $provided);
+        preg_match_all('/window\\.CFLOW\\.(\\w+)/', file_get_contents(self::$root . '/assets/js/layout.js'), $read);
+        $this->assertNotEmpty($read[1]);
+        $this->assertSame([], array_values(array_diff(array_unique($read[1]), $provided[1])), 'layout.js lee claves de CFLOW que el layout no define');
+    }
+
     public function testAssetAddsTheFileModificationTimeAsVersion(): void
     {
         $url = asset('assets/css/cflow-ui.css');

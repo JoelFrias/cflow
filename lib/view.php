@@ -47,6 +47,18 @@ function cf_module_file(string $id): string
     return 'modules/' . $id . '.php';
 }
 
+/**
+ * CSS propio del módulo (assets/css/modules/<id>.css) con versión, o null si no tiene.
+ * IMPORTANTE: el layout carga SOLO el CSS del módulo activo, nunca todos a la vez: hay clases
+ * repetidas entre módulos (.db-grid, .db-stat, .acc-card-name, .hdot-exp…) que solo conviven
+ * sin chocar porque cada página carga un único módulo.
+ */
+function cf_module_css(string $id): ?string
+{
+    $path = 'assets/css/modules/' . $id . '.css';
+    return is_file(dirname(__DIR__) . '/' . $path) ? asset($path) : null;
+}
+
 /** Título de la pestaña del navegador. */
 function cf_module_tab(string $id): string
 {

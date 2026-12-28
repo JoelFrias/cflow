@@ -1,0 +1,24 @@
+/* assets/css/modules/budgets.css — estilos del módulo «budgets» (antes embebidos en modules/budgets.php).
+   Solo se carga en ese módulo: varias clases (.db-grid, .acc-card-name…) se repiten entre módulos. */
+
+.bd-card { background:var(--cf-surface); border:1px solid var(--cf-border); border-radius:var(--cf-radius); box-shadow:var(--cf-shadow); padding:18px 20px; }
+.bd-summary { margin-bottom:18px; }
+.bd-summary .bd-big { font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.bd-summary .bd-sub { color:var(--cf-text-sub); font-size:.85rem; }
+.bd-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+.bd-item-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; }
+.bd-item-name { font-weight:600; color:var(--cf-text); }
+.bd-badge { font-size:11px; font-weight:700; border-radius:999px; padding:3px 9px; }
+.bd-badge.ok   { background:var(--cf-green-bg); color:var(--cf-green-ink); }
+.bd-badge.warn { background:var(--cf-amber-bg); color:var(--cf-amber-ink); }
+.bd-badge.over { background:var(--cf-red-bg); color:var(--cf-red-ink); }
+.bd-bar { height:10px; background:var(--cf-surface-3); border-radius:999px; overflow:hidden; }
+.bd-bar > i { display:block; height:100%; border-radius:999px; transition:width .5s; }
+.bd-bar .ok   { background:var(--cf-income); }
+.bd-bar .warn { background:#d97706; }
+.bd-bar .over { background:var(--cf-danger); }
+.bd-nums { display:flex; justify-content:space-between; font-size:.82rem; color:var(--cf-text-sub); margin-top:8px; font-variant-numeric:tabular-nums; }
+.bd-nums strong { color:var(--cf-text); }
+.bd-actions { display:flex; gap:6px; margin-top:12px; }
+.bd-actions button { border:1px solid var(--cf-border); background:var(--cf-surface); border-radius:8px; padding:5px 10px; font-size:12px; color:var(--cf-text-sub); }
+.bd-actions button:hover { border-color:var(--cf-primary); color:var(--cf-primary); }

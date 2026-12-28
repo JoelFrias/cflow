@@ -111,41 +111,5 @@ $ajax_check_url   = 'ajax/auth.php'; // reutilizamos el check de disponibilidad
     </div>
 </div>
 
-<style>
-#profile-module .card { background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 10px; }
-#profile-module .card-header { background: transparent; border-bottom: 1px solid var(--cf-border); padding: 13px 18px; }
-#profile-module .card-header h6 { font-size: 13px; font-weight: 600; }
-#profile-module .card-body { padding: 18px; }
-#profile-module .form-label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--cf-muted); margin-bottom: 4px; }
-
-/* ── Feedback de validación ── */
-.field-feedback {
-    font-size: 11.5px;
-    margin-top: 4px;
-    min-height: 16px;
-}
-.field-feedback.err  { color: var(--cf-red-ink); }
-.field-feedback.ok   { color: var(--cf-green-ink); }
-.field-feedback.info { color: var(--cf-muted); }
-
-.form-control.is-field-ok    { border-color: #16a34a; box-shadow: 0 0 0 .2rem rgba(22,163,74,.15); }
-.form-control.is-field-error { border-color: #dc2626; box-shadow: 0 0 0 .2rem rgba(220,38,38,.12); }
-
-/* ── Barra de fuerza ── */
-.strength-bar {
-    display: flex;
-    gap: 4px;
-}
-.strength-seg {
-    flex: 1;
-    height: 3px;
-    border-radius: 99px;
-    background: var(--cf-border);
-    transition: background .2s;
-}
-.strength-seg.s-danger { background: #dc2626; }
-.strength-seg.s-warn   { background: #f59e0b; }
-.strength-seg.s-ok     { background: #16a34a; }
-</style>
 
 <script src="<?= asset('assets/js/modules/profile.js') ?>"></script>
