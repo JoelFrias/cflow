@@ -148,26 +148,36 @@ function renderInsights(d) {
     <div class="insight-item"><div class="insight-dot ${i.dot}"></div><div class="insight-text">${i.text}</div></div>`).join('');
 }
 
-/* ── Transacciones recientes ──────────────────────────── */
+/* ── Últimos movimientos (de todos los módulos) ───────── */
+const KIND_TITLE = { debt_payment: 'Pago de deuda', card_payment: 'Pago de tarjeta', goal_contribution: 'Abono a meta', opening_balance: 'Saldo inicial' };
+const KIND_ICON  = { debt_payment: 'fa-hand-holding-usd', card_payment: 'fa-credit-card', goal_contribution: 'fa-piggy-bank' };
 function renderTx(d) {
   const c = $('tx-container');
     if (!d.transactions.length) {
-      c.innerHTML = emptyBox('fa-receipt', 'Aún no hay transacciones en este período.', null, '');
-      c.insertAdjacentHTML('beforeend', '<div style="text-align:center"><a href="#" class="sec-link" onclick="DashQuickTx.open();return false">Registrar la primera</a></div>');
+      c.innerHTML = emptyBox('fa-receipt', 'Aún no hay movimientos en este período.', null, '');
+      c.insertAdjacentHTML('beforeend', '<div style="text-align:center"><a href="#" class="sec-link" onclick="DashQuickTx.open();return false">Registrar el primero</a></div>');
       return;
     }
     c.innerHTML = d.transactions.map(t => {
-      const inc = t.type === 'income';
+      const trf = t.type === 'transfer', inc = t.type === 'income';
+      const tone = trf ? 'blue' : inc ? 'income' : 'expense';
+      const icon = KIND_ICON[t.kind] || (trf ? 'fa-exchange-alt' : inc ? 'fa-arrow-down' : 'fa-arrow-up');
+      const title = KIND_TITLE[t.kind] || (trf ? 'Transferencia' : t.category_name ?? 'Sin categoría');
+      // «Pago de deuda: Banco» bajo el título «Pago de deuda» se queda en «Banco»
+      let note = t.description || '';
+      if (note === title) note = '';
+      else if (note.startsWith(title + ':')) note = note.slice(title.length + 1).trim();
+      const account = (t.account_name ?? '') + (t.dest_name ? ' → ' + t.dest_name : '');
       const cur = t.original_currency_code && t.original_currency_code !== 'DOP' ? ` <span class="pill">${esc(t.original_currency_code)}</span>` : '';
       return `<div class="row-item">
         <div class="row-main">
-          <span class="row-ico ${inc ? 'income' : 'expense'}"><i class="fas fa-arrow-${inc ? 'down' : 'up'}"></i></span>
+          <span class="row-ico ${tone}"><i class="fas ${icon}"></i></span>
           <div style="min-width:0">
-            <div class="row-lbl">${esc(t.category_name ?? 'Sin categoría')}${cur}</div>
-            <div class="row-sub">${fmtd(t.date)} · ${esc(t.account_name ?? '')}${t.description ? ' · ' + esc(t.description) : ''}</div>
+            <div class="row-lbl">${esc(title)}${cur}</div>
+            <div class="row-sub">${fmtd(t.date)} · ${esc(account)}${note ? ' · ' + esc(note) : ''}</div>
           </div>
         </div>
-        <div class="row-amt ${inc ? 'income' : 'expense'}">${inc ? '+' : '–'} ${esc(t.symbol)}${CF.fmt(t.original_amount)}</div>
+        <div class="row-amt ${trf ? '' : tone}">${trf ? '' : inc ? '+ ' : '– '}${esc(t.symbol)}${CF.fmt(t.original_amount)}</div>
       </div>`;
     }).join('');
 }

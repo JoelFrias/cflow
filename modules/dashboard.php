@@ -86,8 +86,8 @@
     <div class="db-grid wide">
       <div class="card"><div class="card-body">
         <div class="sec-head">
-          <span class="sec-title"><i class="fas fa-history" style="color:var(--blue)"></i> Últimas transacciones</span>
-          <a href="?module=transactions" class="sec-link">Ver todas</a>
+          <span class="sec-title"><i class="fas fa-history" style="color:var(--blue)"></i> Últimos movimientos</span>
+          <a href="?module=transactions" class="sec-link">Ver todos</a>
         </div>
         <div id="tx-container"><div class="sk sk-line"></div><div class="sk sk-line" style="width:75%"></div><div class="sk sk-line" style="width:60%"></div></div>
       </div></div>

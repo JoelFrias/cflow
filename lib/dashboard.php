@@ -315,25 +315,29 @@ function dash_balance_trend(PDO $pdo, int $user_id, string $date_from, string $d
     ];
 }
 
-/** Últimas 5 transacciones del período (sin transferencias ni ajustes). */
+/**
+ * Últimos 5 movimientos del período, de TODOS los módulos (cuentas, tarjetas, deudas, metas, ajustes y
+ * transferencias): todo lo que mueve dinero queda en `transactions`. No es un reporte, así que aquí no se
+ * aplica excluded_from_reports.
+ */
 function dash_recent_transactions(PDO $pdo, int $user_id, string $date_from, string $date_to): array
 {
     $stmt = $pdo->prepare("
-        SELECT   t.id, t.date, t.type,
-                 t.original_amount, t.converted_amount_dop,
+        SELECT   t.id, t.date, t.type, t.kind,
+                 COALESCE(t.original_amount, t.amount) AS original_amount, t.converted_amount_dop,
                  t.description,
                  a.name          AS account_name,
                  a.currency_code AS account_currency,
+                 dest.name       AS dest_name,
                  cat.name        AS category_name,
                  curr.symbol,
                  curr.code       AS original_currency_code
         FROM     transactions t
-        LEFT JOIN accounts   a    ON t.account_id       = a.id
-        LEFT JOIN categories cat  ON t.category_id      = cat.id
-        LEFT JOIN currencies curr ON t.original_currency = curr.code
+        LEFT JOIN accounts   a    ON t.account_id          = a.id
+        LEFT JOIN accounts   dest ON t.transfer_to_account = dest.id
+        LEFT JOIN categories cat  ON t.category_id         = cat.id
+        LEFT JOIN currencies curr ON curr.code = COALESCE(t.original_currency, a.currency_code, 'DOP')
         WHERE    t.user_id = ? AND t.date BETWEEN ? AND ?
-          AND    t.type IN ('income', 'expense')
-          AND    t.excluded_from_reports = 0
         ORDER BY t.date DESC, t.id DESC
         LIMIT    5
     ");

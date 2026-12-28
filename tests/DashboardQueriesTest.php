@@ -242,17 +242,19 @@ class DashboardQueriesTest extends DbTestCase
 
     // ── Recientes ────────────────────────────────────────────────────────────────────────────────
 
-    public function testRecentTransactionsAreFiveNewestWithoutTransfersOrAdjustments(): void
+    public function testRecentMovementsAreFiveNewestOfEveryKind(): void
     {
         $u = $this->makeUser(); $a = $this->makeAccount($u, 'DOP', 10000); $b = $this->makeAccount($u, 'DOP', 0);
         for ($d = 1; $d <= 6; $d++) $this->create($u, ['account_id' => $a, 'type' => 'expense', 'category_id' => self::EXP, 'amount' => (string) $d, 'date' => sprintf('2026-03-%02d', $d), 'description' => "m$d"]);
         $this->create($u, ['account_id' => $a, 'type' => 'transfer', 'category_id' => null, 'amount' => '5', 'date' => '2026-03-20', 'transfer_to' => $b]);
-        adjust_account($this->pdo, $u, $a, 1, '2026-03-21');
+        adjust_account($this->pdo, $u, $a, 1, '2026-03-21');   // ajuste: fuera de reportes, pero es un movimiento
 
         $r = dash_recent_transactions($this->pdo, $u, '2026-03-01', '2026-03-31')['transactions'];
-        $this->assertSame(['m6', 'm5', 'm4', 'm3', 'm2'], array_column($r, 'description'));
-        $this->assertSame('Alimentación', $r[0]['category_name']);
-        $this->assertSame('RD$', $r[0]['symbol']);
+        $this->assertSame(['2026-03-21', '2026-03-20', '2026-03-06', '2026-03-05', '2026-03-04'], array_column($r, 'date'));
+        $this->assertSame('transfer', $r[1]['type']);
+        $this->assertSame('acc-DOP', $r[1]['dest_name']);
+        $this->assertSame('Alimentación', $r[2]['category_name']);
+        $this->assertSame(['RD$'], array_values(array_unique(array_column($r, 'symbol'))));
     }
 
     // ── Deudas ───────────────────────────────────────────────────────────────────────────────────
