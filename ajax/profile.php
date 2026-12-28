@@ -1,8 +1,8 @@
 <?php
-// ajax/profile.php - Maneja operaciones del perfil del usuario: obtener datos, actualizar perfil, cambiar contraseña.
+// ajax/profile.php - Maneja operaciones del perfil del usuario: obtener datos, actualizar perfil, cambiar contraseña y eliminar la cuenta.
 
 require_once __DIR__ . '/../lib/ajax.php';
-[$pdo, $user_id, $action] = ajax_boot();
+[$pdo, $user_id, $action] = ajax_boot(['user_deletion']);
 
 try {
 
@@ -140,6 +140,15 @@ try {
             session_regenerate_id(true);
 
             json_ok('Contraseña actualizada correctamente.');
+
+        // ============================================================
+        // ELIMINAR MI CUENTA DE CFLOW (borra a la persona y todos sus datos; no confundir con delete_account de accounts.php,
+        // que elimina una cuenta bancaria). Pide contraseña y la palabra ELIMINAR; ver lib/user_deletion.php.
+        // ============================================================
+        case 'delete_my_account':
+            user_delete($pdo, $user_id, (string) ($_POST['current_password'] ?? ''), (string) ($_POST['confirm_text'] ?? ''));
+            session_end();                           // esta sesión ya no tiene usuario; las demás caen solas (security.php)
+            json_ok('Tu cuenta y todos tus datos fueron eliminados.', ['redirect' => 'index.php']);
 
         // ============================================================
         // ACCIÓN NO RECONOCIDA

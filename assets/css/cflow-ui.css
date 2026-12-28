@@ -205,6 +205,7 @@ kbd.cf-kbd {
   background: var(--cf-surface-2); color: var(--cf-ink); border-color: var(--cf-border-2);
 }
 [data-bs-theme="dark"] .swal2-toast { background: var(--cf-surface-2) !important; }
+[data-bs-theme="dark"] .swal2-validation-message { background: var(--cf-surface-2); color: var(--cf-ink); }
 /* Imágenes/logos que asumen fondo claro */
 [data-bs-theme="dark"] .cf-fab { box-shadow: 0 6px 20px rgba(0,0,0,.5); }
 

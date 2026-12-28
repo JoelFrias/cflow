@@ -68,6 +68,7 @@ build/
 !database/*.sql
 !database/migrations/*.sql
 !tests/e2e/cleanup.sql
+!docs/borrar-usuario.sql
 *.sqlite
 
 # =========================

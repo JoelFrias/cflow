@@ -64,6 +64,22 @@ async function auditModals(page, label) {
   return ids.length;
 }
 
+// El diálogo de «Eliminar mi cuenta» es de SweetAlert2 (no un .modal de Bootstrap): se abre de verdad y se audita tal cual y
+// con su mensaje de validación visible. (Los clics se hacen con click() del DOM: el aviso de cookies puede tapar el botón.)
+async function auditDeleteDialog(page, label) {
+  await page.evaluate(() => document.querySelector('#btn-delete-my-account').click());
+  await page.waitForSelector('.swal2-popup #del-password', { visible: true });
+  await L.sleep(700);                                            // animación de entrada
+  await audit(page, `${label}#swal-delete`);
+  await page.evaluate(() => document.querySelector('.swal2-confirm').click());   // sin datos → «Escribe tu contraseña.»
+  await page.waitForSelector('.swal2-validation-message', { visible: true });
+  await L.sleep(300);
+  await audit(page, `${label}#swal-delete-error`);
+  await page.evaluate(() => document.querySelector('.swal2-cancel').click());
+  await page.waitForSelector('.swal2-popup', { hidden: true });
+  return 2;
+}
+
 async function setTheme(page, theme) { await page.evaluate(t => localStorage.setItem('cf-theme', t), theme); }
 
 (async () => {
@@ -82,6 +98,7 @@ async function setTheme(page, theme) { await page.evaluate(t => localStorage.set
         await L.go(page, m, 1500);
         await audit(page, `${m}/${sk}/${theme}`); pages++;
         pages += await auditModals(page, `${m}/${sk}/${theme}`);
+        if (m === 'profile') pages += await auditDeleteDialog(page, `${m}/${sk}/${theme}`);
       }
     }
   }

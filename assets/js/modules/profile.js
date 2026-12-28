@@ -341,10 +341,61 @@ const ProfileModule = (() => {
     }
 
     // ─────────────────────────────────────────────
+    // ELIMINAR MI CUENTA DE CFLOW
+    // Borra a la persona y TODOS sus datos (lib/user_deletion.php). Pide la contraseña y escribir ELIMINAR; si el
+    // servidor rechaza algo (contraseña incorrecta, demasiados intentos) se muestra dentro del diálogo, sin cerrarlo.
+    // ─────────────────────────────────────────────
+
+    const DELETE_WORD = 'ELIMINAR';
+
+    async function deleteMyAccount() {
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '¿Eliminar tu cuenta de CFlow?',
+            html: `
+                <div class="text-start" style="font-size:14px">
+                    <p>Se borrarán <strong>para siempre</strong> tu usuario y todo lo que registraste: cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías.
+                       No guardamos copia y <strong>no se puede deshacer</strong>.</p>
+                    <p><a href="ajax/export.php" class="fw-semibold">Descargar mis movimientos (CSV)</a> antes de seguir.</p>
+                    <label for="del-password" class="form-label mb-1">Tu contraseña</label>
+                    <input type="password" id="del-password" class="swal2-input m-0 mb-3 w-100" autocomplete="current-password" maxlength="1024">
+                    <label for="del-confirm" class="form-label mb-1">Escribe <strong>${DELETE_WORD}</strong> para confirmar</label>
+                    <input type="text" id="del-confirm" class="swal2-input m-0 w-100" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+                </div>`,
+            showCancelButton: true,
+            focusCancel: true,
+            confirmButtonText: 'Eliminar para siempre',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#6b7280',
+            showLoaderOnConfirm: true,
+            allowOutsideClick: () => !Swal.isLoading(),
+            preConfirm: async () => {
+                const current_password = document.getElementById('del-password').value;
+                const confirm_text     = document.getElementById('del-confirm').value.trim();
+                if (!current_password) { Swal.showValidationMessage('Escribe tu contraseña.'); return false; }
+                if (confirm_text.toUpperCase() !== DELETE_WORD) { Swal.showValidationMessage(`Escribe ${DELETE_WORD} para confirmar.`); return false; }
+                try {
+                    return await request('delete_my_account', { current_password, confirm_text });
+                } catch (err) {
+                    Swal.showValidationMessage(err.message);
+                    return false;
+                }
+            },
+        });
+        if (!result.isConfirmed) return;
+
+        // La sesión ya no existe. Se borra también lo que el navegador guardó de esta cuenta (conserva solo la decisión de cookies).
+        try { Object.keys(localStorage).filter(k => k.startsWith('cf-') && k !== 'cf-consent').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+        await Swal.fire({ icon: 'success', title: 'Cuenta eliminada', text: 'Tu cuenta y todos tus datos fueron borrados. Gracias por haber usado CFlow.', confirmButtonText: 'Entendido', allowOutsideClick: false });
+        window.location.replace('index.php');
+    }
+
+    // ─────────────────────────────────────────────
     // INIT
     // ─────────────────────────────────────────────
     loadProfile();
 
-    return { updateProfile, changePassword, loadProfile, checkProfileField, evalNewPassword, evalConfirmPassword };
+    return { updateProfile, changePassword, deleteMyAccount, loadProfile, checkProfileField, evalNewPassword, evalConfirmPassword };
 })();
 

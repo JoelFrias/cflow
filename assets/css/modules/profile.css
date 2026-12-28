@@ -35,3 +35,20 @@
 .strength-seg.s-danger { background: #dc2626; }
 .strength-seg.s-warn   { background: #f59e0b; }
 .strength-seg.s-ok     { background: #16a34a; }
+
+/* Eliminar mi cuenta: borde de advertencia, sin rellenar la tarjeta para no competir con las demás */
+.profile-danger { border-color: color-mix(in srgb, var(--cf-danger) 55%, transparent); }
+/* Bootstrap deja #dc3545 fijo: sobre el fondo oscuro da 3,6:1. Se usa el token temático y, al pasar el cursor, relleno rojo con texto blanco (6,4:1 en ambos temas). */
+.profile-danger .btn-outline-danger {
+  --bs-btn-color: var(--cf-danger);
+  --bs-btn-border-color: var(--cf-danger);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #c81e1e; --bs-btn-hover-border-color: #c81e1e;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: #a51818; --bs-btn-active-border-color: #a51818;
+  --bs-btn-focus-shadow-rgb: 200, 30, 30;
+}
+/* Ídem para el botón secundario (Bootstrap fija #6c757d: 3,5:1 en oscuro): texto y borde con los tokens del tema */
+.profile-danger .btn-outline-secondary {
+  --bs-btn-color: var(--cf-text-sub); --bs-btn-border-color: var(--cf-border);
+  --bs-btn-hover-color: var(--cf-text); --bs-btn-hover-bg: var(--cf-surface-2); --bs-btn-hover-border-color: var(--cf-text-sub);
+  --bs-btn-active-color: var(--cf-text); --bs-btn-active-bg: var(--cf-surface-2); --bs-btn-active-border-color: var(--cf-text-sub);
+}

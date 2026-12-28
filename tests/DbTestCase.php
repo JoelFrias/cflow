@@ -10,8 +10,16 @@ abstract class DbTestCase extends TestCase
     {
         global $pdo;
         $this->pdo = $pdo;
-        $pdo->exec('DELETE FROM users');                     // cascada a cuentas, transacciones, etc.
-        $pdo->exec('DELETE FROM rate_limits');
+        // Un simple DELETE FROM users NO basta: debt_payments.account_id → accounts no tiene cascada (RESTRICT), así que con
+        // pagos de deuda la cascada intenta borrar la cuenta antes que el pago y falla. Se vacía todo con las claves foráneas
+        // apagadas; las categorías globales (user_id NULL) y las monedas son datos de la instalación y se conservan.
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (['transactions', 'debt_charges', 'debt_payments', 'debts', 'savings_contributions', 'savings_goals',
+                  'recurring_transactions', 'budgets', 'reminders', 'accounts', 'users', 'rate_limits'] as $t) {
+            $pdo->exec("DELETE FROM $t");
+        }
+        $pdo->exec('DELETE FROM categories WHERE user_id IS NOT NULL');
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
     }
 
     protected function makeUser(string $name = 'u'): int

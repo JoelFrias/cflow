@@ -1,0 +1,49 @@
+-- docs/borrar-usuario.sql — Elimina a UNA persona y TODOS sus datos de la base de datos, como si nunca se hubiera registrado.
+--
+-- Cuándo usarlo: solo si la persona NO puede entrar a CFlow (olvidó su contraseña) y pidió por correo que borremos su cuenta.
+-- Si puede entrar, tiene el botón «Eliminar mi cuenta de CFlow» en Mi Perfil (lo mismo, con contraseña y confirmación).
+--
+-- Cómo usarlo (phpMyAdmin → base de datos de CFlow → pestaña SQL):
+--   1. Verifica que quien escribe es la persona (responde desde el correo con el que se registró).
+--   2. Cambia SOLO el texto de la primera línea «SET @who = …» por su usuario o su correo (entre comillas simples).
+--   3. Ejecuta. Al final, la última consulta debe mostrar 0 en todas las filas.
+--   4. No hay deshacer: haz antes una exportación de la base de datos si tienes dudas.
+-- Si el usuario o correo no existe, @uid queda en NULL y el script no borra nada.
+--
+-- Es el mismo borrado que lib/user_deletion.php (tests/UserDeletionTest.php ejecuta este archivo y lo compara).
+
+SET @who = 'usuario_o_correo_de_la_persona';
+
+SET @uid   = (SELECT id FROM users WHERE username = @who OR email = @who LIMIT 1);
+SET @uname = (SELECT LOWER(username) FROM users WHERE id = @uid);
+SET @umail = (SELECT LOWER(email) FROM users WHERE id = @uid);
+
+START TRANSACTION;
+
+DELETE t FROM transactions t WHERE t.user_id = @uid;
+DELETE c FROM debt_charges c JOIN debts d ON d.id = c.debt_id WHERE d.user_id = @uid;
+DELETE p FROM debt_payments p JOIN debts d ON d.id = p.debt_id WHERE d.user_id = @uid;
+DELETE d FROM debts d WHERE d.user_id = @uid;
+DELETE c FROM savings_contributions c WHERE c.user_id = @uid;
+DELETE g FROM savings_goals g WHERE g.user_id = @uid;
+DELETE r FROM recurring_transactions r WHERE r.user_id = @uid;
+DELETE b FROM budgets b WHERE b.user_id = @uid;
+DELETE r FROM reminders r WHERE r.user_id = @uid;
+DELETE c FROM categories c WHERE c.user_id = @uid;
+DELETE a FROM accounts a WHERE a.user_id = @uid;
+DELETE u FROM users u WHERE u.id = @uid;
+DELETE FROM rate_limits WHERE bucket IN (CONCAT('chpw:user:', @uid), CONCAT('delacc:user:', @uid), CONCAT('login:user:', @uname), CONCAT('login:user:', @umail));
+
+COMMIT;
+
+-- Comprobación: todas las filas deben mostrar 0 (la persona ya no existe en ninguna tabla).
+SELECT 'users' AS tabla, COUNT(*) AS filas FROM users WHERE id = @uid
+UNION ALL SELECT 'accounts', COUNT(*) FROM accounts WHERE user_id = @uid
+UNION ALL SELECT 'transactions', COUNT(*) FROM transactions WHERE user_id = @uid
+UNION ALL SELECT 'categories', COUNT(*) FROM categories WHERE user_id = @uid
+UNION ALL SELECT 'budgets', COUNT(*) FROM budgets WHERE user_id = @uid
+UNION ALL SELECT 'debts', COUNT(*) FROM debts WHERE user_id = @uid
+UNION ALL SELECT 'savings_goals', COUNT(*) FROM savings_goals WHERE user_id = @uid
+UNION ALL SELECT 'savings_contributions', COUNT(*) FROM savings_contributions WHERE user_id = @uid
+UNION ALL SELECT 'recurring_transactions', COUNT(*) FROM recurring_transactions WHERE user_id = @uid
+UNION ALL SELECT 'reminders', COUNT(*) FROM reminders WHERE user_id = @uid;

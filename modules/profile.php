@@ -108,6 +108,23 @@ $ajax_check_url   = 'ajax/auth.php'; // reutilizamos el check de disponibilidad
             </div>
         </div>
 
+        <!-- Eliminar mi cuenta de CFlow (derecho de supresión; ver lib/user_deletion.php) -->
+        <div class="card mt-3 profile-danger" id="delete-account-card">
+            <div class="card-header">
+                <h2 class="h6 mb-0 text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Eliminar mi cuenta de CFlow</h2>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">Borra <strong>para siempre</strong> tu usuario y todo lo que registraste: cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías. No guardamos ninguna copia: es como si nunca te hubieras registrado, y <strong>no se puede deshacer</strong>.</p>
+                <p class="form-text mb-3">No es lo mismo que eliminar una cuenta bancaria (eso se hace en el módulo Cuentas). Si quieres conservar tus datos, descárgalos antes de seguir.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary" href="ajax/export.php"><i class="fas fa-file-csv" aria-hidden="true"></i> Descargar mis movimientos (CSV)</a>
+                    <button type="button" class="btn btn-outline-danger" id="btn-delete-my-account" onclick="ProfileModule.deleteMyAccount()">
+                        <i class="fas fa-trash" aria-hidden="true"></i> Eliminar mi cuenta de CFlow…
+                    </button>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
 

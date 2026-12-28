@@ -55,3 +55,14 @@ if (session_status() === PHP_SESSION_NONE) {
         if ($isHttps) header('Strict-Transport-Security: max-age=31536000');
     }
 }
+
+/** Termina la sesión por completo: vacía los datos, borra la cookie y destruye la sesión en el servidor. */
+function session_end(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies') && !headers_sent()) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
+}
