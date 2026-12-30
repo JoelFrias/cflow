@@ -25,12 +25,21 @@ function demo_basic(PDO $pdo, int $uid): array
     ];
 }
 
+/** La categoría de ejemplo o, si desde el panel la desactivaron, otra activa del mismo tipo. */
+function demo_category(PDO $pdo, int $id): int
+{
+    $st = $pdo->prepare('SELECT c.id FROM categories c JOIN categories wanted ON wanted.id = ? AND wanted.type = c.type
+                         WHERE c.is_global = 1 AND c.is_adjustment = 0 AND c.is_active = 1 ORDER BY c.id <> wanted.id, c.id LIMIT 1');
+    $st->execute([$id]);
+    return (int) $st->fetchColumn();
+}
+
 /** Un movimiento normal, validado como si llegara del formulario. */
 function demo_tx(PDO $pdo, int $uid, string $type, int $account, ?int $category, float $amount, string $date,
                  string $description, ?int $to = null, ?float $equivalent = null): void
 {
     tx_create($pdo, $uid, tx_read_input($pdo, $uid, [
-        'type' => $type, 'account_id' => $account, 'category_id' => $category, 'amount' => (string) $amount,
+        'type' => $type, 'account_id' => $account, 'category_id' => $category === null ? null : demo_category($pdo, $category), 'amount' => (string) $amount,
         'date' => $date, 'description' => $description, 'transfer_to' => $to,
         'equivalent_amount' => $equivalent === null ? '' : (string) $equivalent,
     ]));
@@ -60,19 +69,19 @@ function demo_complete(PDO $pdo, int $uid): void
         $on(2,  fn($d) => demo_tx($pdo, $uid, 'expense', $bank, 7, 12000, $d, 'Alquiler'));
         $on(3,  fn($d) => demo_tx($pdo, $uid, 'transfer', $bank, null, 6000, $d, 'Retiro en cajero', $cash));
         $on(5,  fn($d) => demo_tx($pdo, $uid, 'expense', $bank, 5, random_int(3000, 4500), $d, 'Supermercado'));
-        $on(6,  fn($d) => card_expense($pdo, $uid, $card, 'DOP', random_int(900, 1800), null, $d, 'Restaurante', 5));
+        $on(6,  fn($d) => card_expense($pdo, $uid, $card, 'DOP', random_int(900, 1800), null, $d, 'Restaurante', demo_category($pdo, 5)));
         $on(8,  fn($d) => demo_tx($pdo, $uid, 'expense', $cash, 6, random_int(1500, 2000), $d, 'Gasolina'));
-        $on(9,  fn($d) => card_expense($pdo, $uid, $card, 'USD', 15.49, null, $d, 'Netflix', 9));
+        $on(9,  fn($d) => card_expense($pdo, $uid, $card, 'USD', 15.49, null, $d, 'Netflix', demo_category($pdo, 9)));
         $on(10, fn($d) => demo_tx($pdo, $uid, 'expense', $cash, 8, random_int(400, 900), $d, 'Farmacia'));
         $on(11, fn($d) => goal_contribute($pdo, $uid, $goal, 3000, $d, 'Ahorro del mes', $bank));
         $on(12, fn($d) => demo_tx($pdo, $uid, 'expense', $cash, 5, random_int(500, 900), $d, 'Colmado'));
         $on(13, fn($d) => debt_pay($pdo, $uid, $debt, $bank, 2500, $d));
-        $on(14, fn($d) => card_expense($pdo, $uid, $card, 'DOP', random_int(1500, 3500), null, $d, 'Ropa', 11));
+        $on(14, fn($d) => card_expense($pdo, $uid, $card, 'DOP', random_int(1500, 3500), null, $d, 'Ropa', demo_category($pdo, 11)));
         $on(15, fn($d) => demo_tx($pdo, $uid, 'income', $bank, 1, 22500, $d, 'Quincena'));
         $on(16, fn($d) => demo_tx($pdo, $uid, 'income', $usd, 2, 50, $d, 'Trabajo independiente', null, 3100));
         $on(18, fn($d) => demo_tx($pdo, $uid, 'expense', $cash, 9, random_int(600, 1200), $d, 'Cine'));
         $on(20, fn($d) => demo_tx($pdo, $uid, 'expense', $bank, 5, random_int(2500, 3800), $d, 'Supermercado'));
-        $on(21, fn($d) => card_expense($pdo, $uid, $card, 'DOP', random_int(1000, 1600), null, $d, 'Combustible', 6));
+        $on(21, fn($d) => card_expense($pdo, $uid, $card, 'DOP', random_int(1000, 1600), null, $d, 'Combustible', demo_category($pdo, 6)));
         $on(22, fn($d) => demo_tx($pdo, $uid, 'expense', $bank, 10, 1200, $d, 'Curso en línea'));
         if ($back > 0) {                                    // el mes en curso queda sin pagar: la tarjeta muestra deuda
             $on(27, function ($d) use ($pdo, $uid, $card, $bank) {
@@ -87,11 +96,11 @@ function demo_complete(PDO $pdo, int $uid): void
         }
     }
 
-    foreach ([5 => 12000, 6 => 4000, 9 => 2000] as $category => $amount) budget_set($pdo, $uid, $category, $amount);
+    foreach ([5 => 12000, 6 => 4000, 9 => 2000] as $category => $amount) budget_set($pdo, $uid, demo_category($pdo, $category), $amount);
 
     $next = date('Y-m-d', strtotime('first day of next month'));
     foreach (['Internet' => 2450, 'Gimnasio' => 1500] as $what => $amount) {
-        recurring_create($pdo, $uid, ['account_id' => $bank, 'category_id' => 11, 'type' => 'expense',
+        recurring_create($pdo, $uid, ['account_id' => $bank, 'category_id' => demo_category($pdo, 11), 'type' => 'expense',
             'amount' => $amount, 'frequency' => 'monthly', 'start_date' => $next, 'description' => $what]);
     }
     reminder_create($pdo, $uid, 'Pagar la luz', '', date('Y-m-d', strtotime('+3 days')), null);

@@ -22,6 +22,7 @@ function suggestions_schema(PDO $pdo): bool
 /** Guarda y envía el mensaje; si no puede ni lo uno ni lo otro, lanza ApiException con el texto para la persona. */
 function suggestion_send(PDO $pdo, int $userId, string $type, string $message, string $userAgent): void
 {
+    if (!app_setting_on($pdo, 'suggestions')) throw new ApiException('El envío de mensajes está desactivado por ahora.');
     $message = trim(str_replace("\r\n", "\n", $message));
     if (!isset(SUGGESTION_TYPES[$type])) throw new ApiException('Elige si es un error o una sugerencia.');
     if (mb_strlen($message) < SUGGESTION_MIN) throw new ApiException('Cuéntanos un poco más (mínimo ' . SUGGESTION_MIN . ' caracteres).');

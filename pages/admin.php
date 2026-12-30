@@ -28,7 +28,7 @@ $exitUrl = '/logout?t=' . logout_token();
 
 if ($admin) {
     $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Pruebas', 'sugerencias' => 'Sugerencias',
-                 'errores' => 'Errores', 'correo' => 'Correo', 'seguridad' => 'Seguridad'];
+                 'errores' => 'Errores', 'correo' => 'Correo', 'seguridad' => 'Seguridad', 'ajustes' => 'Ajustes', 'categorias' => 'Categorías'];
     $param    = fn(string $key): string => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
     $section  = isset($sections[$param('s')]) ? $param('s') : 'resumen';
     $title    = $sections[$section];
@@ -36,6 +36,7 @@ if ($admin) {
     unset($_SESSION['admin']['flash']);                      // se muestra una vez (puede llevar una contraseña)
     require_once __DIR__ . '/../lib/admin_users.php';        // carga también las cuentas de prueba
     require_once __DIR__ . '/../lib/admin_ops.php';
+    require_once __DIR__ . '/../lib/admin_product.php';
     app_log_cleanup($pdo);                                   // sin cron: lo viejo se borra al abrir el panel
     $hasOps = admin_ops_available($pdo);
 
@@ -66,7 +67,7 @@ if ($admin) {
         case 'sugerencias':
         case 'errores':
         case 'correo':
-            if (!$hasOps) { $view = 'missing'; break; }
+            if (!$hasOps) { $view = 'missing'; $migration = '011_admin_ops.sql'; break; }
             if ($section === 'sugerencias') {
                 $view   = 'suggestions';
                 $filter = isset(ADMIN_SUGGESTION_FILTERS[$param('f')]) ? $param('f') : 'pendientes';
@@ -85,6 +86,18 @@ if ($admin) {
             $blocks   = admin_blocks($pdo);
             $actions  = admin_recent_actions($pdo);
             $recovery = count(json_decode((string) $admin['totp_recovery'], true) ?: []);
+            break;
+        case 'ajustes':
+            $title = 'Avisos y ajustes';
+            if (!admin_product_available($pdo)) { $view = 'missing'; $migration = '012_admin_product.sql'; break; }
+            $view     = 'settings';
+            $settings = app_settings($pdo);
+            $notices  = admin_notices($pdo);
+            break;
+        case 'categorias':
+            $view       = 'categories';
+            $title      = 'Categorías globales';
+            $categories = admin_categories($pdo);
             break;
         default:
             $view    = 'summary';

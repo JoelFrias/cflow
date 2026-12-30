@@ -42,7 +42,7 @@
 .adm .adm-nav a { padding: 8px 12px; border-radius: 9px; color: var(--muted); font-weight: 600; white-space: nowrap; text-decoration: none; }
 .adm .adm-nav a[aria-current] { background: var(--brand); color: var(--on-brand); }
 
-.adm-form { display: grid; gap: 12px; }
+.adm-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .adm-form label { margin: 0; }
 .adm-form small { color: var(--muted); font-weight: 400; }
 .adm-form input, .adm-form select, .adm-dialog input { display: block; width: 100%; margin-top: 6px; }
@@ -108,3 +108,8 @@ ul.adm-list.adm-card { padding: 4px 16px; }
 .adm-filters { display: flex; gap: 6px; margin-bottom: 12px; }
 .adm .adm-filters a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 20px; color: var(--muted); font-weight: 600; text-decoration: none; }
 .adm .adm-filters a[aria-current] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.adm-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.adm input[type=date] { min-width: 0; min-height: 44px; }
+.adm h2 .adm-badge { margin-left: 8px; }
+.adm-card > .adm-list:last-child { margin-bottom: 0; }

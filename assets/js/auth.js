@@ -367,6 +367,6 @@ async function doRegister() {
 document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.closest('button, a')) return;   // un botón ya responde a Enter por sí mismo
     if ($('panel-login').classList.contains('active'))    doLogin();
-    if ($('panel-register').classList.contains('active')) doRegister();
+    if ($('panel-register').classList.contains('active') && $('reg-name')) doRegister();   // sin formulario si el registro está cerrado
     if ($('panel-forgot')?.classList.contains('active'))  doForgot();
 });

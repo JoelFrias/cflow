@@ -13,6 +13,7 @@ if (!isset($_SESSION['user_id'])) {
     http_response_code(403);
     exit('Acceso denegado');
 }
+if (maintenance_blocks($pdo)) { http_response_code(503); header('Content-Type: text/plain; charset=UTF-8'); exit(app_maintenance_text($pdo)); }
 $userId = (int)$_SESSION['user_id'];
 require_once __DIR__ . '/../lib/account_email.php';
 if (account_email_required($pdo, $userId)) {

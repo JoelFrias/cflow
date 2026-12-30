@@ -96,21 +96,19 @@
         run('test_create', Object.fromEntries(new FormData(form)));
     });
 
-    // respuesta a una sugerencia; si falla, lo escrito se queda ahí
+    // formularios con data-form="acción" (responder, avisos, categorías…); si falla, lo escrito se queda ahí
     document.addEventListener('submit', e => {
-        const form = e.target.closest('[data-reply]');
+        const form = e.target.closest('[data-form]');
         if (!form) return;
         e.preventDefault();
-        run('suggestion_reply', { id: form.dataset.reply, message: form.elements.message.value });
+        run(form.dataset.form, Object.fromEntries(new FormData(form)));
     });
 
     document.addEventListener('click', e => {
         const button = e.target.closest('[data-act]');
         if (!button || (button.dataset.confirm && !confirm(button.dataset.confirm))) return;
-        const fields = {};
-        if (button.dataset.id) fields.id = button.dataset.id;
-        if (button.dataset.status) fields.status = button.dataset.status;
-        if (button.dataset.act === 'test_reset') fields.profile = button.parentElement.querySelector('select').value;
-        run(button.dataset.act, fields);
+        const { act, confirm: _question, ...fields } = button.dataset;       // el resto de data-* son los datos
+        if (act === 'test_reset') fields.profile = button.parentElement.querySelector('select').value;
+        run(act, fields);
     });
 })();

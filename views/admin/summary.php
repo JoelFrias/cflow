@@ -10,6 +10,8 @@ $short = fn(string $d) => (int) substr($d, 8) . ' ' . $months[substr($d, 5, 2)];
 $labels = array_keys($days);
 
 $pending = [];
+if ($alerts['maintenance']) $pending[] = ['La app está en modo mantenimiento', '/admin?s=ajustes'];
+if ($alerts['closed'])      $pending[] = ['El registro de cuentas nuevas está cerrado', '/admin?s=ajustes'];
 if ($alerts['suggestions']) $pending[] = [$alerts['suggestions'] . ' sugerencia(s) o error(es) sin leer', '/admin?s=sugerencias'];
 if ($alerts['errors'])      $pending[] = [$alerts['errors'] . ' error(es) de la app en las últimas 24 h', '/admin?s=errores'];
 if ($alerts['mail_failed']) $pending[] = [$alerts['mail_failed'] . ' correo(s) que no salieron en las últimas 24 h', '/admin?s=correo'];

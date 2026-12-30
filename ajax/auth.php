@@ -183,6 +183,8 @@ if ($action === 'forgot' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // ─────────────────────────────────────────────────────────────
 if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    if ($closed = registration_closed($pdo)) json_out(false, $closed);     // interruptores del panel
+
     // Limitar registros: 5 por hora por IP
     rl_guard($pdo, 'register:ip:' . client_ip(), 5, 3600);
     rl_hit($pdo, 'register:ip:' . client_ip());

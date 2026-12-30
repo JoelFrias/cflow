@@ -34,6 +34,10 @@ if (isLoggedIn()) {
         header('Location: /verificar');
         exit();
     }
+    if (maintenance_blocks($pdo)) {                  // interruptor del panel
+        require __DIR__ . '/views/maintenance.php';
+        exit();
+    }
     include 'views/main_layout.php';
     exit();
 }
@@ -41,6 +45,7 @@ antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de 
 $canRecover = account_email_available($pdo);   // sin correo configurado no se ofrece recuperar la contraseña
 
 $eyeIcons = password_eye_icons();
+$closed   = registration_closed($pdo);                  // motivo, o null si se pueden crear cuentas
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -75,6 +80,9 @@ $eyeIcons = password_eye_icons();
         </div>
 
         <div class="auth-body-inner">
+<?php if (app_setting_on($pdo, 'maintenance')): ?>
+            <div class="auth-alert auth-alert-info" role="status"><?= htmlspecialchars(app_maintenance_text($pdo)) ?></div>
+<?php endif; ?>
 
             <!-- ══════════════════ LOGIN ══════════════════ -->
             <div class="auth-panel active" id="panel-login">
@@ -117,10 +125,12 @@ $eyeIcons = password_eye_icons();
                     </button>
                 </form>
 
+<?php if (!$closed): ?>
                 <p class="auth-hint">
                     ¿No tienes cuenta?
                     <span onclick="switchTab('register')">Regístrate gratis</span>
                 </p>
+<?php endif; ?>
             </div>
 
 <?php if ($canRecover): ?>
@@ -156,6 +166,9 @@ $eyeIcons = password_eye_icons();
                 <div class="auth-alert auth-alert-danger"  id="reg-error"   style="display:none;"></div>
                 <div class="auth-alert auth-alert-danger"  id="reg-warn"    style="display:none;"></div>
 
+<?php if ($closed): ?>
+                <p class="auth-forgot-text" role="status"><?= htmlspecialchars($closed) ?></p>
+<?php else: ?>
                 <form onsubmit="return false;">
                     <div class="auth-field">
                         <label for="reg-name">Nombre completo</label>
@@ -210,6 +223,7 @@ $eyeIcons = password_eye_icons();
                         <div class="btn-spinner"></div>
                     </button>
                 </form>
+<?php endif; ?>
 
                 <p class="auth-hint">
                     ¿Ya tienes cuenta?

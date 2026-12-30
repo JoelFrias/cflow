@@ -15,11 +15,12 @@ abstract class DbTestCase extends TestCase
         // apagadas; las categorías globales (user_id NULL) y las monedas son datos de la instalación y se conservan.
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
         foreach (['transactions', 'debt_charges', 'debt_payments', 'debts', 'savings_contributions', 'savings_goals',
-                  'recurring_transactions', 'budgets', 'reminders', 'accounts', 'remember_tokens', 'email_tokens', 'pending_signups', 'admin_audit', 'mail_log', 'suggestions', 'app_errors', 'users', 'rate_limits'] as $t) {
+                  'recurring_transactions', 'budgets', 'reminders', 'accounts', 'remember_tokens', 'email_tokens', 'pending_signups', 'admin_audit', 'mail_log', 'suggestions', 'app_errors', 'app_settings', 'announcements', 'users', 'rate_limits'] as $t) {
             $pdo->exec("DELETE FROM $t");
         }
         $pdo->exec('DELETE FROM categories WHERE user_id IS NOT NULL');
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        app_settings($pdo, true);                            // los interruptores se leen una vez por petición
     }
 
     protected function makeUser(string $name = 'u'): int

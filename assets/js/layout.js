@@ -131,3 +131,16 @@
     });
 })();
 
+// ── Avisos publicados desde el panel: cerrados se quedan cerrados en este navegador ──
+(function () {
+    let closed = [];
+    try { closed = JSON.parse(localStorage.getItem('cf-avisos') || '[]'); } catch (e) { /* sin almacenamiento */ }
+    for (const notice of document.querySelectorAll('[data-notice]')) {
+        const id = notice.dataset.notice;
+        if (closed.includes(id)) { notice.remove(); continue; }
+        notice.querySelector('.cf-notice-close').addEventListener('click', function () {
+            notice.remove();
+            try { localStorage.setItem('cf-avisos', JSON.stringify([...closed, id].slice(-20))); closed.push(id); } catch (e) { /* idem */ }
+        });
+    }
+})();

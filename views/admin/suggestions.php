@@ -28,7 +28,8 @@ $next = ['nueva' => ['en_curso' => 'En curso', 'hecha' => 'Hecha'], 'en_curso' =
 <?php if (!$s['is_test']): ?>
             <details>
                 <summary>Responder por correo</summary>
-                <form class="adm-form" data-reply="<?= (int) $s['id'] ?>">
+                <form class="adm-form" data-form="suggestion_reply">
+                    <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
                     <label>Respuesta<textarea name="message" rows="5" maxlength="3000" required></textarea></label>
                     <button type="submit" class="adm-small adm-primary">Enviar respuesta</button>
                 </form>

@@ -274,6 +274,13 @@ const ADMIN_ACTIONS = [
     'suggestion_status' => 'admin',
     'suggestion_reply'  => 'admin',
     'unblock'           => 'admin',
+    'maintenance_set'   => 'sudo',
+    'setting_set'       => 'admin',
+    'notice_add'        => 'admin',
+    'notice_delete'     => 'admin',
+    'category_add'      => 'admin',
+    'category_rename'   => 'admin',
+    'category_toggle'   => 'admin',
 ];
 
 /** Cómo se lee cada entrada del registro. */
@@ -300,6 +307,15 @@ const ADMIN_LOG_LABELS = [
     'sugerencia_estado'        => 'Cambiaste el estado de una sugerencia',
     'sugerencia_respondida'    => 'Respondiste una sugerencia',
     'desbloqueo'               => 'Quitaste un bloqueo',
+    'mantenimiento_activado'   => 'Activaste el mantenimiento',
+    'mantenimiento_desactivado' => 'Apagaste el mantenimiento',
+    'ajuste_cambiado'          => 'Cambiaste un interruptor',
+    'aviso_publicado'          => 'Publicaste un aviso',
+    'aviso_quitado'            => 'Quitaste un aviso',
+    'categoria_creada'         => 'Creaste una categoría global',
+    'categoria_renombrada'     => 'Cambiaste el nombre a una categoría global',
+    'categoria_activada'       => 'Activaste una categoría global',
+    'categoria_desactivada'    => 'Desactivaste una categoría global',
 ];
 
 /**
@@ -328,6 +344,10 @@ function admin_handle(PDO $pdo, string $action, array $post): array
     if (str_starts_with($action, 'test_')) {
         require_once __DIR__ . '/demo_data.php';
         return demo_handle($pdo, $who, $action, $post);
+    }
+    if (preg_match('/^(maintenance|setting|notice|category)_/', $action)) {
+        require_once __DIR__ . '/admin_product.php';
+        return admin_product_handle($pdo, $who, $action, $post);
     }
     require_once __DIR__ . '/admin_ops.php';
     return admin_ops_handle($pdo, $who, $action, $post);

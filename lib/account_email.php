@@ -212,6 +212,7 @@ function signup_confirm(PDO $pdo, string $token): array|string
     $invalid = 'Este enlace ya no es válido: caducó o ya se usó.';
     $p = signup_pending($pdo, $token);
     if (!$p) return $invalid;
+    if ($closed = registration_closed($pdo)) return $closed;          // el enlace no se gasta
 
     try {
         $pdo->beginTransaction();

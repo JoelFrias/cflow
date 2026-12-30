@@ -187,6 +187,13 @@ Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo.
 
 Errores y correos se borran a los 30 días y el registro del panel a los 12 meses, al abrir el panel (no hay cron).
 
+**Control** (con `database/migrations/012_admin_product.sql` corrida después de la 011):
+
+- **Modo mantenimiento:** la app muestra un aviso y no deja hacer nada (tampoco registrarse). El panel y las cuentas de prueba siguen funcionando.
+- **Interruptores:** registro de cuentas nuevas, registro por voz y «Errores y sugerencias».
+- **Avisos:** mensajes con fecha de inicio y fin que cada persona puede cerrar.
+- **Categorías globales:** añadir, cambiar el nombre o desactivar (no necesitan la 012). Las recurrentes que usan una desactivada siguen generándose.
+
 Si pierdes el teléfono **y** los códigos, o cambia `APP_KEY`: `UPDATE users SET totp_secret = NULL, totp_recovery = NULL, totp_last_step = 0 WHERE username = 'el_usuario_admin';` y vuelve al paso 5.
 
 ## Estructura del proyecto

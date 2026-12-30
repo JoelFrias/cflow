@@ -375,3 +375,10 @@ html body .acc-card-balance, html body .cf-stat b {
 .cf-viewing-as a { color: #1a1a2e; font-weight: 700; text-decoration: underline; white-space: nowrap; padding: 4px 0; }
 @media (max-width: 991px) { body:has(.cf-viewing-as) .main-content { padding-bottom: 150px; } }   /* que no tape el final */
 @media (min-width: 992px) { .cf-viewing-as { left: 272px; bottom: 20px; } }
+
+/* Avisos publicados desde el panel */
+.cf-notice { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(37, 99, 235, .35); background: rgba(37, 99, 235, .1); }
+.cf-notice-warning { border-color: rgba(217, 119, 6, .45); background: rgba(245, 158, 11, .14); }
+.cf-notice i { margin-top: 4px; }
+.cf-notice p { flex: 1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cf-notice-close { min-width: 32px; min-height: 32px; margin: -5px -6px -5px 0; border: 0; background: none; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }

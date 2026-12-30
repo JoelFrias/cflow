@@ -16,6 +16,9 @@ $csrf = csrf_token();
 try { $recurring_run = recurring_run_due($pdo, (int) $_SESSION['user_id']); }
 catch (Throwable $e) { app_log_exception($e); error_log('recurring_run_due: ' . $e->getMessage()); $recurring_run = ['created' => 0, 'failed' => 0]; }
 $user_id = $_SESSION['user_id'];
+// Interruptores del panel (lib/settings.php)
+cf_modules_hidden(app_setting_on($pdo, 'suggestions') ? [] : ['suggestions']);
+$voice = app_setting_on($pdo, 'voice');
 $current_module = cf_module_current();   // lib/view.php: registro único de módulos
 ?>
 <!DOCTYPE html>
@@ -68,7 +71,9 @@ site_preconnect(); ?>
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/cflow-ui.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/layout.css') ?>" rel="stylesheet">
+<?php if ($voice): ?>
     <link href="<?= asset('assets/css/voice.css') ?>" rel="stylesheet">
+<?php endif; ?>
 <?php if ($module_css = cf_module_css($current_module)): ?>
     <link href="<?= $module_css ?>" rel="stylesheet">
 <?php endif; ?>
@@ -159,6 +164,7 @@ site_preconnect(); ?>
     <main class="main-content" id="mainContent" tabindex="-1">
 
         <?php
+        include __DIR__ . '/announcements.php';
         if (empty(CF_MODULES[$current_module]['own_heading'])) echo cf_page_title($current_module);
 
         $module_path = cf_module_file($current_module);
@@ -224,12 +230,14 @@ site_preconnect(); ?>
         </form>
     </div>
 
-    <?php include __DIR__ . '/voice_modal.php'; ?>
+<?php if ($voice) include __DIR__ . '/voice_modal.php'; ?>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="<?= asset('assets/js/functions.js') ?>"></script>
+<?php if ($voice): ?>
     <script src="<?= asset('assets/js/voice-parser.js') ?>"></script>
     <script src="<?= asset('assets/js/voice-modal.js') ?>"></script>
+<?php endif; ?>
     <script src="<?= asset('assets/js/cflow-ui.js') ?>"></script>
 <?php if (!empty($recurring_run['created'])): ?>
     <script>window.addEventListener('load', function () { Swal.fire({ toast: true, position: 'top-start', icon: 'info', title: 'Se registraron <?= (int) $recurring_run['created'] ?> transacción(es) recurrente(s)', showConfirmButton: false, timer: 4000 }); });</script>

@@ -88,7 +88,7 @@ function recurring_run_due(PDO $pdo, int $user_id, ?string $today = null): array
                     'account_id' => $rule['account_id'], 'category_id' => $rule['category_id'],
                     'type' => $rule['type'], 'amount' => $rule['amount'], 'date' => $next,
                     'description' => trim(($rule['description'] ?: 'Recurrente') . ' (auto)'),
-                ]);
+                ], true);
                 tx_create($pdo, $user_id, $in);
                 $created++;
             } catch (Throwable $e) {

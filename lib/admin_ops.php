@@ -54,6 +54,8 @@ function admin_alerts(PDO $pdo): array
         'mail_failed' => $count('SELECT COUNT(*) FROM mail_log WHERE ok = 0 AND created_at > NOW() - INTERVAL 1 DAY'),
         'suggestions' => $count("SELECT COUNT(*) FROM suggestions WHERE status = 'nueva'"),
         'blocked'     => count(admin_blocks($pdo)['blocked']),
+        'maintenance' => app_setting_on($pdo, 'maintenance'),
+        'closed'      => !app_setting_on($pdo, 'registration'),
     ];
 }
 

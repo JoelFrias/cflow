@@ -42,11 +42,18 @@ function cf_module_valid(mixed $id): bool
     return is_string($id) && isset(CF_MODULES[$id]);
 }
 
-/** Módulo pedido en ?module=…; si no es válido, el Inicio. */
+/** Módulos apagados desde el panel: salen de los menús y no se abren. @return string[] */
+function cf_modules_hidden(?array $set = null): array
+{
+    static $hidden = [];
+    return $hidden = $set ?? $hidden;
+}
+
+/** Módulo pedido en ?module=…; si no es válido o está apagado, el Inicio. */
 function cf_module_current(): string
 {
     $m = $_GET['module'] ?? 'dashboard';
-    return cf_module_valid($m) ? $m : 'dashboard';
+    return cf_module_valid($m) && !in_array($m, cf_modules_hidden(), true) ? $m : 'dashboard';
 }
 
 /** Ruta (relativa a la raíz del sitio) del archivo del módulo. */
@@ -82,7 +89,7 @@ function cf_module_tab(string $id): string
 /** Módulos de la barra inferior móvil (bottom = true) o del cajón «Más» (bottom = false), en orden. */
 function cf_modules_zone(bool $bottom): array
 {
-    return array_filter(CF_MODULES, fn(array $m) => $m['bottom'] === $bottom);
+    return array_filter(array_diff_key(CF_MODULES, array_flip(cf_modules_hidden())), fn(array $m) => $m['bottom'] === $bottom);
 }
 
 /**

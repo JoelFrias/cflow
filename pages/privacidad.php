@@ -72,6 +72,7 @@ public_page_start([
                     <tr><td><code>PHPSESSID</code></td><td>Mantiene tu sesión iniciada.</td><td>Esencial</td><td>Hasta cerrar el navegador o 2 horas sin actividad</td></tr>
                     <tr><td><code>cf-remember</code></td><td>Solo si marcas «Mantener sesión iniciada»: te reconoce en ese dispositivo para no pedirte la contraseña.</td><td>Esencial</td><td>90 días desde la última vez que entras, o hasta que cierres sesión</td></tr>
                     <tr><td><code>cf-theme</code></td><td>Recuerda si prefieres tema claro u oscuro (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
+                    <tr><td><code>cf-avisos</code></td><td>Recuerda qué avisos de la app ya cerraste (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
                     <tr><td><code>cf-consent</code></td><td>Recuerda tu decisión sobre las cookies (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
 <?php if ($ga): ?>
                     <tr><td><code>_ga</code>, <code>_ga_*</code></td><td>Google Analytics: distingue visitas para medir el uso.</td><td>Analítica (opcional)</td><td>Hasta 2 años</td></tr>

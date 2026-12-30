@@ -3,6 +3,7 @@
 // Requiere que config/database.php ya se haya cargado ($pdo).
 // La sesión endurecida y la zona horaria no dependen del config del servidor: se cargan aquí (idempotente).
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/settings.php';
 
 function csrf_token(): string
 {
@@ -106,12 +107,16 @@ function password_policy_error(string $pw): ?string
 }
 
 // ── Propiedad de recursos ────────────────────────────────────────────────────
-/** La categoría debe ser del usuario o global (y estar activa). */
-function category_usable(PDO $pdo, ?int $category_id, int $user_id): bool
+/**
+ * La categoría debe ser del usuario o global (y estar activa). Con $retiredToo vale también una global desactivada desde
+ * el panel: las transacciones recurrentes que ya la usaban siguen generándose.
+ */
+function category_usable(PDO $pdo, ?int $category_id, int $user_id, bool $retiredToo = false): bool
 {
     if ($category_id === null) return true;
-    $st = $pdo->prepare("SELECT 1 FROM categories
-                         WHERE id = ? AND (user_id = ? OR is_global = 1) AND is_active = 1 LIMIT 1");
+    $st = $pdo->prepare("SELECT 1 FROM categories WHERE id = ? AND " . ($retiredToo
+        ? '((user_id = ? AND is_active = 1) OR is_global = 1)'
+        : '(user_id = ? OR is_global = 1) AND is_active = 1') . ' LIMIT 1');
     $st->execute([$category_id, $user_id]);
     return (bool) $st->fetchColumn();
 }

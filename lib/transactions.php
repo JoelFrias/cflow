@@ -274,7 +274,7 @@ function tx_delete(PDO $pdo, int $user_id, int $id): void
 }
 
 /** Valida y normaliza la entrada común de crear/editar. */
-function tx_read_input(PDO $pdo, int $user_id, array $post): array
+function tx_read_input(PDO $pdo, int $user_id, array $post, bool $fromRule = false): array
 {
     $in = [
         'account_id'       => (int) ($post['account_id'] ?? 0),
@@ -298,7 +298,7 @@ function tx_read_input(PDO $pdo, int $user_id, array $post): array
         $in['transfer_to'] = null;
         if (!$in['category_id'])                         throw new ApiException('La categoría es obligatoria para ingresos y gastos.');
     }
-    if (!category_usable($pdo, $in['category_id'], $user_id)) throw new ApiException('Categoría no válida.');
+    if (!category_usable($pdo, $in['category_id'], $user_id, $fromRule)) throw new ApiException('Categoría no válida.');
     return $in;
 }
 

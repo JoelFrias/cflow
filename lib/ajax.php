@@ -39,6 +39,7 @@ function ajax_boot(array $libs = [], array $opts = []): array
     header('X-Robots-Tag: noindex, nofollow');   // los endpoints JSON nunca se indexan
 
     if (!isLoggedIn()) json_fail('Sesión expirada.', [], 401);
+    if (maintenance_blocks($pdo)) json_fail(app_maintenance_text($pdo));
     require_once $root . '/lib/account_email.php';
     if (account_email_required($pdo, (int) $_SESSION['user_id'])) {
         json_fail('Confirma tu correo para continuar: recarga la página.', [], 403);

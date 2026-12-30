@@ -232,6 +232,12 @@
     border: 1px solid #bbf7d0;
 }
 
+.auth-alert-info {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
 /* ─── Currency note ─── */
 .auth-currency-note {
     display: flex;
