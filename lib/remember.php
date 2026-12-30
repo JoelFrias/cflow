@@ -20,8 +20,7 @@ function remember_ensure_table(PDO $pdo): void
         password_fp CHAR(64) NOT NULL,
         expires_at  DATETIME NOT NULL,
         created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        INDEX (user_id),
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        INDEX (user_id)
     ) ENGINE=InnoDB");
 }
 
