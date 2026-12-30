@@ -1,13 +1,15 @@
-/* assets/css/modules/voice.css — módulo «Registrar por voz». Prefijo «voz-». */
-.voz-box, .voz-item { max-width: 640px; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 16px; margin-bottom: 12px; }
-.voz-box textarea { resize: vertical; font-size: 16px; }
-.voz-hint { margin: 8px 0 12px; color: var(--cf-muted); font-size: 13px; }
-.voz-actions { display: flex; gap: 8px; }
+/* assets/css/voice.css — diálogo «Registrar por voz» (views/voice_modal.php). Prefijo «voz-». */
+#vozModal textarea { resize: vertical; font-size: 16px; }
+.voz-status { margin: 0 0 8px; color: var(--cf-muted); font-size: 13.5px; }
+.voz-status:empty { display: none; }
+.voz-status.is-listening { color: var(--cf-red-ink); font-weight: 600; }
+.voz-status.is-listening::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: currentColor; animation: voz-pulse 1.2s ease-in-out infinite; }
+@keyframes voz-pulse { 50% { opacity: .25; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .voz-status.is-listening::before { animation: none; } }
+.voz-actions { display: flex; gap: 8px; margin-top: 10px; }
 .voz-actions .btn { flex: 1; min-height: 44px; }
 .voz-actions .is-on { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
-.voz-help { margin-top: 12px; color: var(--cf-muted); font-size: 13px; }
-.voz-help summary { cursor: pointer; font-weight: 600; }
-.voz-help ul { margin: 8px 0; padding-left: 18px; }
+.voz-item { border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 14px; margin-top: 12px; }
 .voz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .voz-title { font-weight: 700; color: var(--cf-ink); }
 .voz-title i { margin-right: 6px; color: var(--cf-primary); }
@@ -23,5 +25,4 @@
 .voz-note.is-error { color: var(--cf-red-ink); }
 .voz-note.is-warn { color: var(--cf-ink-2); }
 .voz-item.is-skipped { border-style: dashed; }
-.voz-footer { max-width: 640px; }
-.voz-footer .btn { width: 100%; min-height: 48px; font-weight: 600; }
+#voz-footer .btn { width: 100%; min-height: 48px; font-weight: 600; }

@@ -24,7 +24,7 @@
   }
 
   // ── FAB ────────────────────────────────────────────────────────────────
-  if (mod !== 'profile' && mod !== 'voice') {
+  if (mod !== 'profile') {
     const fab = document.createElement('button');
     fab.type = 'button';
     fab.className = 'cf-fab';
@@ -33,12 +33,15 @@
     fab.addEventListener('click', openNewTransaction);
     document.body.appendChild(fab);
 
-    const voice = document.createElement('a');
-    voice.className = 'cf-fab cf-fab-voice';
-    voice.href = '?module=voice';
-    voice.setAttribute('aria-label', 'Registrar por voz');
-    voice.innerHTML = '<i class="fas fa-microphone" aria-hidden="true"></i><span class="cf-fab-tip">Registrar por voz</span>';
-    document.body.appendChild(voice);
+    if (window.CFVoiceModal) {                       // habla aquí mismo, sin salir de la pantalla
+      const voice = document.createElement('button');
+      voice.type = 'button';
+      voice.className = 'cf-fab cf-fab-voice';
+      voice.setAttribute('aria-label', 'Registrar por voz');
+      voice.innerHTML = '<i class="fas fa-microphone" aria-hidden="true"></i><span class="cf-fab-tip">Registrar por voz</span>';
+      voice.addEventListener('click', CFVoiceModal.open);
+      document.body.appendChild(voice);
+    }
   }
 
   // ── Atajos: N = nueva transacción · / = buscar ─────────────────────────

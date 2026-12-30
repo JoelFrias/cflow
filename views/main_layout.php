@@ -67,6 +67,7 @@ site_preconnect(); ?>
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/cflow-ui.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/layout.css') ?>" rel="stylesheet">
+    <link href="<?= asset('assets/css/voice.css') ?>" rel="stylesheet">
 <?php if ($module_css = cf_module_css($current_module)): ?>
     <link href="<?= $module_css ?>" rel="stylesheet">
 <?php endif; ?>
@@ -215,8 +216,12 @@ site_preconnect(); ?>
         </form>
     </div>
 
+    <?php include __DIR__ . '/voice_modal.php'; ?>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="<?= asset('assets/js/functions.js') ?>"></script>
+    <script src="<?= asset('assets/js/voice-parser.js') ?>"></script>
+    <script src="<?= asset('assets/js/voice-modal.js') ?>"></script>
     <script src="<?= asset('assets/js/cflow-ui.js') ?>"></script>
 <?php if (!empty($recurring_run['created'])): ?>
     <script>window.addEventListener('load', function () { Swal.fire({ toast: true, position: 'top-start', icon: 'info', title: 'Se registraron <?= (int) $recurring_run['created'] ?> transacción(es) recurrente(s)', showConfirmButton: false, timer: 4000 }); });</script>

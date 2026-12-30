@@ -1,50 +1,120 @@
-// assets/js/modules/voice.js — Registrar por voz (views/modules/voice.php). La nota la interpreta voice-parser.js; aquí
-// se revisa, se corrige y se guarda usando los mismos endpoints (y validaciones) que los formularios de siempre.
-(() => {
+// assets/js/voice-modal.js — Registrar por voz desde cualquier pantalla (views/voice_modal.php). El botón del micrófono
+// abre el diálogo y empieza a escuchar; la nota la interpreta voice-parser.js; aquí se revisa, se corrige y se guarda
+// usando los mismos endpoints (y validaciones) que los formularios de siempre. Nada se guarda sin confirmar.
+window.CFVoiceModal = (() => {
     const el = id => document.getElementById(id);
+    const root = el('vozModal');
+    if (!root) return null;
     const text = el('voz-text'), list = el('voz-list'), footer = el('voz-footer'), saveBtn = el('voz-save');
+    const input = el('voz-input'), status = el('voz-status'), mic = el('voz-mic');
 
     const KINDS = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia', card: 'Gasto tarjeta', card_credit: 'Devolución' };
     const ICONS = { expense: 'fa-arrow-down', income: 'fa-arrow-up', transfer: 'fa-exchange-alt', card: 'fa-credit-card', card_credit: 'fa-undo', card_payment: 'fa-credit-card' };
-    let data = null, items = [], saving = false;
+    let data = null, loading = null, items = [], removed = new Set(), saving = false, savedSomething = false;
 
-    // ── Dictado ─────────────────────────────────────────────────────────────
-    // En iPhone/iPad el reconocimiento de Safari falla en la app instalada: se usa el micrófono del teclado.
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // ── Escuchar ────────────────────────────────────────────────────────────
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const mic = el('voz-mic');
-    if (isIOS) {
-        el('voz-hint').textContent = 'Toca el cuadro, pulsa el micrófono del teclado y habla. Nada se guarda hasta que lo confirmes.';
-    } else if (Recognition) {
-        let rec = null;
-        const label = on => {
-            mic.classList.toggle('is-on', on);
-            mic.querySelector('span').textContent = on ? 'Detener' : 'Hablar';
-        };
-        mic.hidden = false;
-        mic.addEventListener('click', () => {
-            if (rec) { rec.stop(); return; }
-            const before = text.value.trim();
-            let heard = '', failed = false;
-            rec = new Recognition();
-            rec.lang = 'es-DO';
-            rec.continuous = true;
-            rec.interimResults = true;
-            rec.onresult = e => {
-                heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
-                text.value = [before, heard].filter(Boolean).join('. ');
-            };
-            rec.onerror = e => {
-                failed = true;
-                CF.error(e.error === 'not-allowed' ? 'Permite el micrófono en el navegador para poder hablar.'
-                    : e.error === 'no-speech' ? 'No se escuchó nada. Intenta otra vez.'
-                    : 'El navegador no pudo escuchar. Puedes escribirlo.', e.error, { tag: 'Voice' });
-            };
-            rec.onend = () => { rec = null; label(false); if (heard && !failed) review(); };
-            rec.start();
-            label(true);
-        });
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // Algunos teléfonos no dejan escuchar desde la app instalada: se recuerda y se va directo al teclado
+    const MISSES = 'cf_voz_sin_respuesta';
+    const misses = value => {
+        try {
+            if (value === undefined) return Number(localStorage.getItem(MISSES)) || 0;
+            localStorage.setItem(MISSES, String(value));
+        } catch (e) { /* sin almacenamiento: se intenta siempre */ }
+        return 0;
+    };
+    let session = null;
+
+    function say(message, listening = false) {
+        status.textContent = message;
+        status.classList.toggle('is-listening', listening);
+        mic.classList.toggle('is-on', listening);
+        mic.querySelector('span').textContent = listening ? 'Listo' : 'Hablar';
     }
+
+    function useKeyboard(why = '') {
+        say([why, isIOS ? 'Pulsa el micrófono del teclado, habla y toca «Revisar».' : 'Escríbelo y toca «Revisar».'].filter(Boolean).join(' '));
+        text.focus();
+    }
+
+    /** Debe llamarse dentro de un toque: el navegador no deja empezar a escuchar de otra forma. */
+    function listen() {
+        stopListening();
+        const rec = new Recognition();
+        const before = text.value.trim();
+        let heard = '', started = false, error = '', timer = null, ended = false;
+
+        const finish = () => {                       // una sola vez, aunque el navegador no llegue a avisar
+            if (ended) return;
+            ended = true;
+            clearTimeout(timer);
+            session = null;
+            if (heard) { misses(0); say('Revisa lo que entendí antes de registrarlo.'); review(); return; }
+            if (error === 'not-allowed') return useKeyboard('No hay permiso para usar el micrófono.');
+            if (error === 'service-not-allowed' || !started) { misses(2); return useKeyboard('Este teléfono no deja escuchar desde la app.'); }
+            misses(misses() + 1);
+            useKeyboard('No te escuché. Toca «Hablar» para intentarlo otra vez.');
+        };
+        const stop = () => {
+            try { rec.stop(); } catch (e) { /* ya estaba detenido */ }
+            clearTimeout(timer);
+            timer = setTimeout(() => { rec.abort?.(); finish(); }, 1500);
+        };
+        const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(stop, ms); };
+
+        rec.lang = 'es-DO';
+        rec.continuous = !isIOS;
+        rec.interimResults = true;
+        rec.onstart = rec.onaudiostart = () => { started = true; };
+        rec.onresult = e => {
+            started = true;
+            heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
+            text.value = [before, heard].filter(Boolean).join('. ');
+            stopAfter(2500);                         // una pausa: ya terminó de hablar
+        };
+        rec.onerror = e => { error = e.error; };
+        rec.onend = finish;
+        session = { stop, cancel: () => { ended = true; clearTimeout(timer); session = null; rec.abort?.(); } };
+        text.blur();
+        say('Escuchando… habla ahora. Haz una pausa o toca «Listo» al terminar.', true);
+        try {
+            rec.start();
+        } catch (e) {
+            console.error('[Voice]', e);
+            finish();
+            return;
+        }
+        stopAfter(9000);                             // no llegó nada
+    }
+
+    function stopListening() { session?.cancel(); }
+
+    mic.addEventListener('click', () => (session ? session.stop() : listen()));
+
+    // ── Abrir y cerrar ──────────────────────────────────────────────────────
+    function open() {
+        if (saving) return;
+        items = [];
+        removed = new Set();
+        savedSomething = false;
+        data = loading = null;                       // cuentas y categorías al día cada vez
+        text.value = '';
+        say('');
+        render();
+        bootstrap.Modal.getOrCreateInstance(root).show();
+        load().catch(e => CF.error(e.message, e, { tag: 'Voice' }));
+        mic.hidden = !Recognition;
+        if (Recognition && misses() < 2) listen();
+        else useKeyboard();
+    }
+
+    root.addEventListener('hide.bs.modal', e => {
+        if (saving) { e.preventDefault(); return; }
+        stopListening();
+    });
+    // lo que se ve detrás quedó viejo: se vuelve a cargar
+    root.addEventListener('hidden.bs.modal', () => { if (savedSomething) location.reload(); });
 
     // ── Datos de la persona ─────────────────────────────────────────────────
     async function getJSON(url, options) {
@@ -54,31 +124,34 @@
         return json;
     }
 
-    async function load() {
-        if (data) return data;
-        const [form, cards] = await Promise.all([
+    function load() {
+        loading ??= Promise.all([
             getJSON('ajax/transactions.php?action=get_form_data'),
             getJSON('ajax/cards.php', { method: 'POST', body: new URLSearchParams({ action: 'get_cards' }) }),
-        ]);
-        data = { accounts: form.accounts, cards: cards.cards, incomeCategories: form.income_categories, expenseCategories: form.expense_categories };
-        return data;
+        ]).then(([form, cards]) => {
+            data = { accounts: form.accounts, cards: cards.cards, incomeCategories: form.income_categories, expenseCategories: form.expense_categories };
+        }).catch(e => { loading = null; throw e; });
+        return loading;
     }
 
     // ── Revisión ────────────────────────────────────────────────────────────
     async function review() {
         const note = text.value.trim();
         if (!note) { CF.error('Di o escribe lo que quieres registrar.'); return; }
-        if (items.some(i => i.status === 'unknown')) { CF.error('Resuelve primero el movimiento que quedó sin confirmar.'); return; }
         try {
             await load();
         } catch (e) {
             CF.error(e.message, e, { tag: 'Voice' });
             return;
         }
-        items = CFVoice.parse(note, { today: CF.today(), ...data }).map(i => ({ ...i, equivalent: null, status: 'pending', message: '' }));
+        // lo que ya se corrigió o se quitó se respeta al añadir más
+        const kept = new Map(items.map(i => [i.phrase, i]));
+        items = CFVoice.parse(note, { today: CF.today(), ...data })
+            .filter(i => !removed.has(i.phrase))
+            .map(i => kept.get(i.phrase) ?? { ...i, equivalent: null, status: 'pending', message: '' });
         if (!items.length) CF.error('No encontré ningún movimiento. Di el monto y en qué fue, por ejemplo «gasté 500 en comida».');
         render();
-        list.firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        list.firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     const usesCard    = i => i.kind === 'card' || i.kind === 'card_credit';
@@ -171,10 +244,15 @@
 
     function render() {
         list.innerHTML = items.map(card).join('');
+        // Una vez que se intentó guardar ya no se vuelve a leer la nota: repetiría lo guardado
+        const tried = items.some(i => i.status !== 'pending');
+        input.hidden = saving || tried;
         const count = savable().length;
-        footer.hidden = count === 0;
+        const done = tried && !saving && count === 0;
+        footer.hidden = !(count || saving || done);
         saveBtn.disabled = saving;
         saveBtn.innerHTML = saving ? '<span class="spinner-border spinner-border-sm"></span> Guardando…'
+            : done ? 'Cerrar'
             : `<i class="fas fa-check" aria-hidden="true"></i> Registrar ${count === 1 ? '1 movimiento' : count + ' movimientos'}`;
     }
 
@@ -183,10 +261,10 @@
         if (key === undefined) return;
         const i = items[n];
         const value = e.target.value;
+        if (key === 'description') { i.description = value; return; }
         if (key === 'amount' || key === 'equivalent') i[key] = Number(value.replace(/,/g, '')) || null;
         else i[key] = value || null;
         if (key === 'categoryId') i.categoryGuessed = false;
-        if (key === 'description') { i.description = value; return; }
         if (key === 'kind') {                                   // otro tipo, otros campos
             if (!categories(i).some(c => String(c.id) === String(i.categoryId))) i.categoryId = null;
             if (usesCard(i)) i.currency ||= 'DOP';
@@ -196,7 +274,7 @@
 
     list.addEventListener('click', e => {
         const remove = e.target.closest('[data-remove]'), retry = e.target.closest('[data-retry]');
-        if (remove) items.splice(Number(remove.dataset.remove), 1);
+        if (remove) removed.add(items.splice(Number(remove.dataset.remove), 1)[0].phrase);
         else if (retry) items[retry.dataset.retry].status = 'pending';
         else return;
         render();
@@ -215,6 +293,8 @@
 
     saveBtn.addEventListener('click', async () => {
         const todo = savable();
+        if (!todo.length) { bootstrap.Modal.getOrCreateInstance(root).hide(); return; }
+        stopListening();
         todo.forEach(i => { i.showMissing = true; });
         if (todo.some(i => missing(i).length)) {
             render();
@@ -231,17 +311,21 @@
                 const json = await res.json();
                 i.status = json.success ? 'saved' : 'error';
                 i.message = json.message || (json.success ? 'Guardado.' : 'No se pudo guardar.');
+                if (json.success) savedSomething = true;
             } catch (e) {
                 console.error('[Voice]', e);
                 i.status = 'unknown';
+                savedSomething = true;                           // puede que sí: al cerrar se vuelve a cargar
             }
         }
         saving = false;
         render();
         const left = items.filter(i => i.kind !== 'card_payment' && i.status !== 'saved').length;
         if (left) CF.error(left === 1 ? 'Quedó 1 movimiento sin guardar.' : `Quedaron ${left} movimientos sin guardar.`);
-        else { CF.success('¡Listo! Todo quedó registrado.'); text.value = ''; }
+        else CF.success('¡Listo! Todo quedó registrado.');
     });
 
-    el('voz-review').addEventListener('click', review);
+    el('voz-review').addEventListener('click', () => { stopListening(); say(''); review(); });
+
+    return { open };
 })();

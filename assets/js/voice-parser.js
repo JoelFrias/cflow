@@ -1,5 +1,5 @@
 // assets/js/voice-parser.js — Convierte una nota dictada en movimientos propuestos. Sin IA ni servicios externos: son
-// reglas para el español (RD). Aquí no se guarda nada: la persona revisa y confirma (assets/js/modules/voice.js).
+// reglas para el español (RD). Aquí no se guarda nada: la persona revisa y confirma (assets/js/voice-modal.js).
 (function (root) {
     'use strict';
 
