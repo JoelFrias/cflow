@@ -56,6 +56,14 @@ function cf_module_current(): string
     return cf_module_valid($m) && !in_array($m, cf_modules_hidden(), true) ? $m : 'dashboard';
 }
 
+/** Id de la cuenta o tarjeta cuando se abre su detalle (?module=accounts&id=3); null en la lista y en los demás módulos. */
+function cf_detail_id(string $module): ?int
+{
+    $id = $_GET['id'] ?? null;
+    if (!in_array($module, ['accounts', 'cards'], true) || !is_string($id) || !ctype_digit($id)) return null;
+    return (int) $id > 0 ? (int) $id : null;
+}
+
 /** Ruta (relativa a la raíz del sitio) del archivo del módulo. */
 function cf_module_file(string $id): string
 {

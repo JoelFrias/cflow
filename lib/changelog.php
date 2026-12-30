@@ -5,6 +5,19 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 2,
+        'date'  => '2026-12-30',
+        'title' => 'Mira cómo se mueve cada cuenta',
+        'new'   => [
+            'Cada cuenta y cada tarjeta tiene su propia pantalla: toca «Movimientos y gráficas» para abrirla.',
+            'Ahí ves los ingresos y gastos por mes, cómo se ha movido el saldo o la deuda y en qué categorías se te va más.',
+            'Todos sus movimientos juntos, con el saldo que quedó después de cada uno.',
+            'Elige el período (desde este mes hasta 12 meses) y, en las tarjetas, la deuda en pesos o en dólares.',
+        ],
+        'improved' => [],
+        'fixed' => [],
+    ],
+    [
         'n'     => 1,
         'date'  => '2026-12-30',
         'title' => 'CFlow, más ordenado y a tu gusto',

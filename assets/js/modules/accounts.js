@@ -45,6 +45,10 @@ function renderAccountCard(acc) {
         </div>
         <div class="acc-card-balance">${accEsc(acc.symbol)} ${balance}</div>
         <div class="acc-card-balance-label">Saldo actual</div>
+        <a class="acc-card-more" href="?module=accounts&id=${Number(acc.id)}">
+            <span><i class="fas fa-chart-column" aria-hidden="true"></i> Movimientos y gráficas</span>
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </a>
     </div>`;
 }
 

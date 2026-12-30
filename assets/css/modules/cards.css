@@ -719,3 +719,7 @@
 .hpag-btn:hover { background: var(--cf-surface-3); color: var(--cf-ink); }
 .hpag-btn.active { background: var(--cf-btn-dark); color: #fff; border-color: var(--cf-ink-2); }
 .hpag-btn.disabled { opacity: 0.4; pointer-events: none; cursor: default; }
+
+/* Entrada al detalle de la tarjeta */
+.cc-report-link { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--cf-border); border-radius: 10px; background: var(--cf-surface); font-size: 12px; font-weight: 600; color: var(--cf-primary); text-decoration: none; }
+.cc-report-link:hover { background: var(--cf-surface-2); }

@@ -167,7 +167,11 @@ function buildCardActions(card) {
         ${button('btn-credit', 'fa-tag', 'Crédito', `openCreditModal(${card.id})`)}
         ${button('', 'fa-history', 'Historial', `openHistoryModal(${card.id},${jsArg(card.name)})`)}
         ${canDelete ? button('btn-remove', 'fa-trash', 'Eliminar', `confirmDelete(${card.id},${jsArg(card.name)})`) : ''}
-    </div>`;
+    </div>
+    <a class="cc-report-link" href="?module=cards&id=${Number(card.id)}">
+        <span><i class="fas fa-chart-column" aria-hidden="true"></i> Movimientos y gráficas</span>
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    </a>`;
 }
 
 /* Selector de día: una cuadrícula como un calendario, solo con números */

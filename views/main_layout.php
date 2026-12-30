@@ -22,6 +22,7 @@ $user_id = $_SESSION['user_id'];
 cf_modules_hidden(app_setting_on($pdo, 'suggestions') ? [] : ['suggestions']);
 $voice = app_setting_on($pdo, 'voice');
 $current_module = cf_module_current();   // lib/view.php: registro único de módulos
+$detail_id      = cf_detail_id($current_module);   // detalle de una cuenta o tarjeta (views/account_detail.php)
 $prefs = prefs_get($pdo, (int) $user_id);             // null sin la migración 015: las guarda el navegador
 $news  = changelog_for($pdo, (int) $user_id, $prefs); // novedades que aún no ha visto
 ?>
@@ -71,7 +72,7 @@ site_preconnect(); ?>
     <script src="<?= asset('assets/js/core.js') ?>"></script>
     <script>window.CFUSER = <?= cf_json(['id' => (int) $user_id, 'prefs' => $prefs === null ? null : (object) $prefs]) ?>;</script>
     <script src="<?= asset('assets/js/prefs.js') ?>"></script>
-<?php if (cf_module_uses_chart($current_module)): ?>
+<?php if (cf_module_uses_chart($current_module) || $detail_id): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <?php endif; ?>
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
@@ -82,6 +83,9 @@ site_preconnect(); ?>
 <?php endif; ?>
 <?php if ($module_css = cf_module_css($current_module)): ?>
     <link href="<?= $module_css ?>" rel="stylesheet">
+<?php endif; ?>
+<?php if ($detail_id): ?>
+    <link href="<?= asset('assets/css/account-detail.css') ?>" rel="stylesheet">
 <?php endif; ?>
 
 </head>
@@ -176,9 +180,9 @@ site_preconnect(); ?>
 
         <?php
         include __DIR__ . '/announcements.php';
-        if (empty(CF_MODULES[$current_module]['own_heading'])) echo cf_page_title($current_module);
+        if (empty(CF_MODULES[$current_module]['own_heading']) && !$detail_id) echo cf_page_title($current_module);
 
-        $module_path = cf_module_file($current_module);
+        $module_path = $detail_id ? 'views/account_detail.php' : cf_module_file($current_module);
 
         if (file_exists($module_path)) {
             include $module_path;

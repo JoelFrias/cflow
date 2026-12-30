@@ -492,3 +492,7 @@
 }
 .stmt-btn-generate:hover { background: #162d4a; }
 .stmt-btn-generate:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Entrada al detalle de la cuenta */
+.acc-card-more { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--acc-border); font-size: 12px; font-weight: 600; color: var(--cf-primary); text-decoration: none; }
+.acc-card-more:hover { text-decoration: underline; }

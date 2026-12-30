@@ -64,6 +64,7 @@ require __DIR__ . '/../lib/suggestions.php';
 require __DIR__ . '/../lib/admin.php';
 require __DIR__ . '/../lib/categories.php';
 require __DIR__ . '/../lib/dashboard.php';
+require __DIR__ . '/../lib/account_report.php';
 require __DIR__ . '/../lib/reminders.php';
 require __DIR__ . '/../lib/statement_pdf.php';   // + lib/statements.php y FPDF
 require __DIR__ . '/DbTestCase.php';
