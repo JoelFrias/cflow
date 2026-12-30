@@ -14,12 +14,14 @@ require_once __DIR__ . '/lib/security.php';   // y con ello reabre la sesión re
 require_once __DIR__ . '/lib/view.php';       // asset(): enlaces con ?v=filemtime
 require_once __DIR__ . '/lib/site.php';       // SEO, iconos, aviso de cookies y analítica
 require_once __DIR__ . '/lib/antispam.php';   // marca de tiempo del formulario de registro
+require_once __DIR__ . '/lib/account_email.php';
 
 if (isLoggedIn()) {
     include 'views/main_layout.php';
     exit();
 }
 antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de envío, lib/antispam.php)
+$canRecover = account_email_available($pdo);   // sin correo configurado no se ofrece recuperar la contraseña
 
 // Iconos del botón «mostrar contraseña» (ojo, y ojo tachado)
 $eye = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -92,6 +94,9 @@ $eyeIcons = '<svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true">' . $eye
                         <input type="checkbox" id="login-remember" name="remember" value="1">
                         <label for="login-remember">Mantener sesión iniciada</label>
                     </div>
+<?php if ($canRecover): ?>
+                    <p class="auth-forgot"><button type="button" class="auth-link" onclick="switchTab('forgot')">¿Olvidaste tu contraseña?</button></p>
+<?php endif; ?>
                     <button type="submit" class="auth-btn" id="login-btn" onclick="doLogin()">
                         <span class="btn-label">Ingresar</span>
                         <div class="btn-spinner"></div>
@@ -103,6 +108,32 @@ $eyeIcons = '<svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true">' . $eye
                     <span onclick="switchTab('register')">Regístrate gratis</span>
                 </p>
             </div>
+
+<?php if ($canRecover): ?>
+            <!-- ══════════════════ RECUPERAR CONTRASEÑA ══════════════════ -->
+            <div class="auth-panel" id="panel-forgot">
+
+                <div class="auth-alert auth-alert-success" id="forgot-success" role="status" style="display:none;"></div>
+                <div class="auth-alert auth-alert-danger"  id="forgot-error"   role="alert"  style="display:none;"></div>
+                <p class="auth-forgot-text">Escribe tu usuario o tu email y te enviaremos un enlace para elegir una contraseña nueva.</p>
+
+                <form onsubmit="return false;">
+                    <div class="auth-field">
+                        <label for="forgot-who">Usuario o email</label>
+                        <input type="text" id="forgot-who" name="who" placeholder="juanperez" autocomplete="username"
+                               maxlength="150" autocapitalize="none" spellcheck="false" required>
+                    </div>
+                    <button type="submit" class="auth-btn" id="forgot-btn" onclick="doForgot()">
+                        <span class="btn-label">Enviar enlace</span>
+                        <div class="btn-spinner"></div>
+                    </button>
+                </form>
+
+                <p class="auth-hint">
+                    <span onclick="switchTab('login')">Volver a iniciar sesión</span>
+                </p>
+            </div>
+<?php endif; ?>
 
             <!-- ══════════════════ REGISTER ══════════════════ -->
             <div class="auth-panel" id="panel-register">

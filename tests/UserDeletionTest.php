@@ -49,8 +49,10 @@ class UserDeletionTest extends DbTestCase
 
         $this->sql("INSERT INTO remember_tokens (selector, user_id, token_hash, password_fp, expires_at) VALUES (?, ?, ?, ?, NOW() + INTERVAL 1 DAY)", [bin2hex(random_bytes(16)), $uid, str_repeat('0', 64), str_repeat('0', 64)]);
 
+        $this->sql("INSERT INTO email_tokens (token_hash, user_id, purpose, email, expires_at) VALUES (?, ?, 'verify', ?, NOW() + INTERVAL 1 DAY)", [hash('sha256', $tag . $uid), $uid, $u['email']]);
+
         // contadores de seguridad que contienen a la persona
-        foreach (['login:user:' . mb_strtolower($u['username']), 'login:user:' . mb_strtolower($u['email']), 'chpw:user:' . $uid, 'delacc:user:' . $uid] as $b) {
+        foreach (['login:user:' . mb_strtolower($u['username']), 'login:user:' . mb_strtolower($u['email']), 'chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid] as $b) {
             $this->sql('INSERT INTO rate_limits (bucket) VALUES (?)', [$b]);
         }
         return ['uid' => $uid, 'username' => $u['username'], 'email' => $u['email'], 'ids' => compact('bank', 'card', 'parent', 'child', 'debt', 'goal', 'tx1')];
@@ -146,7 +148,7 @@ class UserDeletionTest extends DbTestCase
         user_delete($this->pdo, $a['uid'], self::PASSWORD, 'ELIMINAR');
 
         $buckets = $this->pdo->query('SELECT bucket FROM rate_limits')->fetchAll(PDO::FETCH_COLUMN);
-        $this->assertSame($before - 4, count($buckets), 'se borran exactamente los 4 contadores de la persona');
+        $this->assertSame($before - 6, count($buckets), 'se borran exactamente los 6 contadores de la persona');
         foreach ($buckets as $bk) {
             $this->assertStringNotContainsString(mb_strtolower($a['username']), $bk);
             $this->assertStringNotContainsString(mb_strtolower($a['email']), $bk);
@@ -336,7 +338,7 @@ class UserDeletionTest extends DbTestCase
         foreach ($check as $row) $this->assertSame(0, (int) $row['filas'], "la comprobación final de «{$row['tabla']}» debe dar 0");
         $this->assertSame([], array_filter($this->rowsOf($a['uid'])), 'quedan datos tras el script manual');
         $this->assertSame($bBefore, $this->rowsOf($b['uid']));
-        $this->assertSame($buckets - 4, (int) $this->pdo->query('SELECT COUNT(*) FROM rate_limits')->fetchColumn(), 'borra los 4 contadores de la persona');
+        $this->assertSame($buckets - 6, (int) $this->pdo->query('SELECT COUNT(*) FROM rate_limits')->fetchColumn(), 'borra los 6 contadores de la persona');
         $this->assertSame($globalCats, (int) $this->pdo->query('SELECT COUNT(*) FROM categories WHERE is_global = 1')->fetchColumn());
     }
 
@@ -357,7 +359,7 @@ class UserDeletionTest extends DbTestCase
     {
         $src = (string) file_get_contents(dirname(__DIR__) . '/ajax/profile.php');
         $this->assertStringContainsString("case 'delete_my_account':", $src);
-        $this->assertStringContainsString("ajax_boot(['user_deletion'])", $src);
+        $this->assertStringContainsString("ajax_boot(['user_deletion'", $src);
         $this->assertMatchesRegularExpression("/user_delete\\(\\\$pdo, \\\$user_id, .*current_password.*confirm_text/s", $src);
         $this->assertLessThan(strpos($src, "json_ok('Tu cuenta y todos tus datos"), strpos($src, 'session_end();'), 'la sesión se cierra antes de responder');
         $this->assertStringContainsString("function session_end()", (string) file_get_contents(dirname(__DIR__) . '/lib/session.php'));

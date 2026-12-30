@@ -40,6 +40,7 @@ public_page_start([
             <ul>
                 <li>Prestarte el servicio: mostrar tus cuentas, calcular saldos, generar estados de cuenta y avisos.</li>
                 <li>Mantener la seguridad: autenticarte, proteger tu cuenta y frenar abusos y spam.</li>
+                <li>Escribirte sobre tu cuenta: confirmar tu correo y ayudarte a recuperar la contraseña.</li>
 <?php if ($ga): ?>
                 <li>Mejorar CFlow, entendiendo qué secciones se usan más (únicamente si aceptas la analítica).</li>
 <?php endif; ?>
@@ -50,6 +51,7 @@ public_page_start([
             <p>Solo con los proveedores técnicos necesarios para que CFlow funcione:</p>
             <ul>
                 <li><strong>Alojamiento:</strong> InfinityFree (iFastNet), donde se almacenan la aplicación y la base de datos.</li>
+                <li><strong>Correo (Google, Gmail):</strong> envía los correos para confirmar tu dirección y recuperar la contraseña. Recibe tu dirección de correo y el contenido de esos mensajes (nunca tus datos financieros).</li>
                 <li><strong>Redes de distribución de contenido (jsDelivr, cdnjs, jQuery CDN):</strong> entregan las librerías de la interfaz (Bootstrap, iconos, gráficos). Al descargarlas reciben tu IP y datos básicos del navegador, como en cualquier sitio web.</li>
 <?php if ($ga): ?>
                 <li><strong>Google Analytics:</strong> solo si aceptas la analítica. Google puede tratar los datos en servidores fuera de la República Dominicana.</li>

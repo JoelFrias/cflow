@@ -45,7 +45,7 @@ function togglePassword(btn) {
 function switchTab(name) {
     document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
-    $('tab-'   + name).classList.add('active');
+    $('tab-' + name)?.classList.add('active');      // «forgot» no tiene pestaña
     $('panel-' + name).classList.add('active');
 }
 
@@ -153,6 +153,29 @@ async function doLogin() {
         showMsg('login-error', 'Error de conexión. Intenta de nuevo.');
     } finally {
         setBusy('login-btn', false);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RECUPERAR CONTRASEÑA → AJAX
+// ═══════════════════════════════════════════════════════════════
+async function doForgot() {
+    hideMsg('forgot-error', 'forgot-success');
+    const who = $('forgot-who').value.trim();
+    if (!who) { showMsg('forgot-error', 'Escribe tu usuario o tu email.'); return; }
+
+    setBusy('forgot-btn', true);
+    try {
+        const fd = new FormData();
+        fd.append('action', 'forgot');
+        fd.append('who', who);
+        const res  = await fetch(API, { method: 'POST', body: fd });
+        const data = await res.json();
+        showMsg(data.success ? 'forgot-success' : 'forgot-error', data.message);
+    } catch {
+        showMsg('forgot-error', 'Error de conexión. Intenta de nuevo.');
+    } finally {
+        setBusy('forgot-btn', false);
     }
 }
 
@@ -339,4 +362,5 @@ document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.closest('button, a')) return;   // un botón ya responde a Enter por sí mismo
     if ($('panel-login').classList.contains('active'))    doLogin();
     if ($('panel-register').classList.contains('active')) doRegister();
+    if ($('panel-forgot')?.classList.contains('active'))  doForgot();
 });

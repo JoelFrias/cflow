@@ -149,6 +149,19 @@ BASE=http://127.0.0.1:8000 E2E_USER=usuario E2E_PASS=clave node tests/e2e/smoke.
 
 ---
 
+## Correo (confirmar email y recuperar contraseña)
+
+InfinityFree desactiva `mail()`, así que se envía por SMTP con PHPMailer (`third_party/phpmailer`). Con Gmail:
+
+1. Crea una cuenta de Gmail solo para la app y activa la **verificación en dos pasos**.
+2. En <https://myaccount.google.com/apppasswords> crea una **contraseña de aplicación** (16 letras).
+3. En el `.env` del servidor: `MAIL_USERNAME=…@gmail.com` y `MAIL_PASSWORD=…`.
+4. En phpMyAdmin corre una vez `database/migrations/008_account_email.sql`.
+
+Sin esas variables o sin la migración, la app funciona igual y no muestra nada de correo.
+
+---
+
 ## Estructura del proyecto
 
 ```
@@ -172,6 +185,7 @@ cflow/                        # La raíz es la carpeta pública del hosting: sol
 │   ├── ajax.php, api.php     # Arranque común de los endpoints; json_ok/json_data/json_fail, ApiException, validaciones
 │   ├── session.php, security.php   # Sesión endurecida, cabeceras, redirección a HTTPS; CSRF, límite de intentos, contraseñas, propiedad
 │   ├── remember.php          # «Mantener sesión iniciada»: cookie de 90 días (su tabla se crea sola)
+│   ├── mailer.php, account_email.php   # Envío de correo (SMTP) y enlaces de recuperar contraseña / confirmar email
 │   ├── site.php, public_page.php   # SEO (título, canonical, Open Graph, iconos), aviso de cookies/analítica, plantilla de páginas públicas
 │   ├── antispam.php          # Registro: campo trampa + tiempo mínimo (sin CAPTCHA de terceros)
 │   ├── user_deletion.php     # «Eliminar mi cuenta»: borra a la persona y TODOS sus datos en una transacción (ver Privacidad)

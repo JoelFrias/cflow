@@ -48,12 +48,12 @@ RedirectMatch 403 ^/(config|database|lib|libs|third_party|views|docs|bin|tests|v
     RewriteCond %{THE_REQUEST} ^(GET|HEAD)\ /index\.php[?\ ]
     RewriteRule ^ https://%{HTTP_HOST}/ [R=301,L]
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
-    RewriteCond %{THE_REQUEST} ^(GET|HEAD)\ /(privacidad|terminos|logout|deploy-check)\.php[?\ ]
+    RewriteCond %{THE_REQUEST} ^(GET|HEAD)\ /(privacidad|terminos|logout|deploy-check|restablecer|verificar)\.php[?\ ]
     RewriteRule ^ https://%{HTTP_HOST}/%2 [R=301,L]
 
     # Páginas sueltas: el archivo está en pages/ (misma lista que CF_PAGE_URLS). Con «.php» se sigue atendiendo, para
     # los formularios de pestañas que ya estaban abiertas.
-    RewriteRule ^(privacidad|terminos|logout|deploy-check)(\.php)?$ /pages/$1.php [L]
+    RewriteRule ^(privacidad|terminos|logout|deploy-check|restablecer|verificar)(\.php)?$ /pages/$1.php [L]
 </IfModule>
 
 # ── Páginas de error propias (pages/errors/) ─────────────────────────────────────────────────

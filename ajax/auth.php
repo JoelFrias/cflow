@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../lib/security.php';
 require_once __DIR__ . '/../lib/antispam.php';
+require_once __DIR__ . '/../lib/account_email.php';
 
 header('Content-Type: application/json');
 header('X-Robots-Tag: noindex, nofollow');
@@ -130,6 +131,34 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ─────────────────────────────────────────────────────────────
+// FORGOT — pide el enlace para cambiar la contraseña
+// POST ajax/auth.php   action=forgot   who=usuario o email
+// ─────────────────────────────────────────────────────────────
+if ($action === 'forgot' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $who = trim($_POST['who'] ?? '');
+    if ($who === '' || mb_strlen($who) > 150) json_out(false, 'Escribe tu usuario o tu email.');
+    if (!account_email_available($pdo)) json_out(false, 'La recuperación por correo no está disponible ahora.');
+
+    rl_guard($pdo, 'forgot:ip:' . client_ip(), 5, 3600);
+    rl_hit($pdo, 'forgot:ip:' . client_ip());
+
+    $stmt = $pdo->prepare("SELECT id, username, email FROM users WHERE username = ? OR email = ?");
+    $stmt->execute([$who, $who]);
+    if ($user = $stmt->fetch()) {
+        // como mucho 3 correos por hora a la misma persona, pida quien pida
+        $bucket = 'forgot:user:' . $user['id'];
+        if (!rl_blocked($pdo, $bucket, 3, 3600)) {
+            rl_hit($pdo, $bucket);
+            account_send_reset($pdo, $user);
+        }
+    }
+
+    // La misma respuesta exista o no la cuenta
+    json_out(true, 'Si existe una cuenta con esos datos, te enviamos un correo con un enlace para cambiar la contraseña. Revisa también la carpeta de spam.');
+}
+
+// ─────────────────────────────────────────────────────────────
 // REGISTER
 // POST ajax/auth.php   action=register
 // ─────────────────────────────────────────────────────────────
@@ -217,7 +246,14 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     remember_forget($pdo);
     $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
     $stmt->execute([$newId]);
-    session_login_user($stmt->fetch());
+    $newUser = $stmt->fetch();
+    session_login_user($newUser);
+    // la cuenta ya está creada: un fallo con el correo no debe parecer un registro fallido
+    try {
+        if (account_email_available($pdo)) account_send_verification($pdo, $newUser);
+    } catch (Throwable $e) {
+        error_log('verificación al registrar: ' . $e->getMessage());
+    }
     json_out(true, 'Cuenta creada.', ['redirect' => './', 'csrf_token' => $_SESSION['csrf_token']]);
 }
 

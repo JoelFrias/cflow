@@ -2,7 +2,7 @@
 // ajax/profile.php - Maneja operaciones del perfil del usuario: obtener datos, actualizar perfil, cambiar contraseña y eliminar la cuenta.
 
 require_once __DIR__ . '/../lib/ajax.php';
-[$pdo, $user_id, $action] = ajax_boot(['user_deletion']);
+[$pdo, $user_id, $action] = ajax_boot(['user_deletion', 'account_email']);
 
 try {
 
@@ -23,7 +23,28 @@ try {
 
             if (!$user) throw new ApiException('Usuario no encontrado.');
 
+            // null = la confirmación de correo no está disponible (sin configurar el envío o sin la migración 008)
+            $user['email_verified'] = null;
+            if (account_email_available($pdo)) {
+                $st = $pdo->prepare('SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?');
+                $st->execute([$user_id]);
+                $user['email_verified'] = (bool) $st->fetchColumn();
+            }
+
             json_ok('', ['user' => $user]);
+
+        // ============================================================
+        // ENVIAR EL ENLACE PARA CONFIRMAR EL CORREO
+        // ============================================================
+        case 'send_verification':
+            if (!account_email_available($pdo)) throw new ApiException('El envío de correos no está disponible ahora.');
+            $bucket = 'verify:user:' . $user_id;
+            if (rl_blocked($pdo, $bucket, 3, 3600)) throw new ApiException('Ya te enviamos varios correos. Espera una hora e intenta de nuevo.');
+            rl_hit($pdo, $bucket);
+            $st = $pdo->prepare('SELECT id, email FROM users WHERE id = ?');
+            $st->execute([$user_id]);
+            if (!account_send_verification($pdo, $st->fetch(PDO::FETCH_ASSOC))) throw new ApiException('No se pudo enviar el correo. Intenta más tarde.');
+            json_ok('Te enviamos un correo con el enlace de confirmación. Revisa también la carpeta de spam.');
 
         // ============================================================
         // ACTUALIZAR PERFIL
@@ -53,9 +74,10 @@ try {
             $pdo->beginTransaction();
 
             // Verificar que el usuario existe y bloquear la fila
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE id = ? LIMIT 1 FOR UPDATE");
+            $stmt = $pdo->prepare("SELECT email FROM users WHERE id = ? LIMIT 1 FOR UPDATE");
             $stmt->execute([$user_id]);
-            if (!$stmt->fetch()) throw new ApiException('Usuario no encontrado.');
+            $oldEmail = $stmt->fetchColumn();
+            if ($oldEmail === false) throw new ApiException('Usuario no encontrado.');
 
             // Username duplicado
             $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1");
@@ -70,6 +92,12 @@ try {
             $pdo->prepare("
                 UPDATE users SET name = ?, username = ?, email = ? WHERE id = ?
             ")->execute([$name, $username, $email, $user_id]);
+
+            // Un correo nuevo está sin confirmar
+            $emailChanged = strcasecmp((string) $oldEmail, $email) !== 0;
+            if ($emailChanged && account_email_schema($pdo)) {
+                $pdo->prepare('UPDATE users SET email_verified_at = NULL WHERE id = ?')->execute([$user_id]);
+            }
 
             $pdo->commit();
 

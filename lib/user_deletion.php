@@ -13,8 +13,6 @@
 // recorre information_schema y FALLA si encuentra una tabla con user_id (o una clave foránea hacia las tablas del
 // plan) que el plan no cubra.
 
-require_once __DIR__ . '/remember.php';
-
 const USER_DELETE_WORD = 'ELIMINAR';
 
 /** Contraseña incorrecta al pedir el borrado (se distingue para contar el intento DESPUÉS de deshacer la transacción). */
@@ -47,8 +45,26 @@ function user_deletion_plan(): array
         ['categories',             'c', 'categories c WHERE c.user_id = :u'],
         ['accounts',               'a', 'accounts a WHERE a.user_id = :u'],
         ['remember_tokens',        't', 'remember_tokens t WHERE t.user_id = :u'],
+        ['email_tokens',           't', 'email_tokens t WHERE t.user_id = :u'],
         ['users',                  'u', 'users u WHERE u.id = :u'],
     ];
+}
+
+/** Tablas de funciones que el hosting puede no tener todavía: si no existen, no hay nada que borrar en ellas. */
+const USER_DELETE_OPTIONAL = ['remember_tokens', 'email_tokens'];
+
+/** El plan sin las tablas opcionales que no existan en esta base. */
+function user_deletion_plan_for(PDO $pdo): array
+{
+    return array_values(array_filter(user_deletion_plan(), function (array $step) use ($pdo) {
+        if (!in_array($step[0], USER_DELETE_OPTIONAL, true)) return true;
+        try {
+            $pdo->query("SELECT 1 FROM {$step[0]} LIMIT 0");
+            return true;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }));
 }
 
 /** Nombres de las tablas que cubre el plan (para las pruebas). @return string[] */
@@ -64,7 +80,7 @@ function user_deletion_tables(): array
  */
 function user_deletion_buckets(int $uid, string $username, string $email): array
 {
-    $keys = ['chpw:user:' . $uid, 'delacc:user:' . $uid];
+    $keys = ['chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid];
     foreach (array_unique([mb_strtolower($username), mb_strtolower($email)]) as $who) {
         if ($who !== '') $keys[] = 'login:user:' . $who;
     }
@@ -75,7 +91,7 @@ function user_deletion_buckets(int $uid, string $username, string $email): array
 function user_deletion_leftovers(PDO $pdo, int $uid): array
 {
     $left = [];
-    foreach (user_deletion_plan() as [$table, , $from]) {
+    foreach (user_deletion_plan_for($pdo) as [$table, , $from]) {
         $st = $pdo->prepare("SELECT COUNT(*) FROM $from");
         $st->execute([':u' => $uid]);
         if ($n = (int) $st->fetchColumn()) $left[$table] = $n;
@@ -96,7 +112,6 @@ function user_delete(PDO $pdo, int $uid, string $password, string $confirm): voi
     if ($password === '') throw new ApiException('Escribe tu contraseña para confirmar.');
 
     rl_ensure_table($pdo);                                   // es DDL: debe ir antes de abrir la transacción
-    remember_ensure_table($pdo);
     $bucket = rl_key('delacc:user:' . $uid);
     if ($wait = rl_blocked($pdo, $bucket, 5, 900)) {
         throw new ApiException("Demasiados intentos. Espera {$wait} segundos.");
@@ -116,7 +131,6 @@ function user_delete(PDO $pdo, int $uid, string $password, string $confirm): voi
 function user_purge(PDO $pdo, int $uid): bool
 {
     rl_ensure_table($pdo);
-    remember_ensure_table($pdo);
     try {
         user_run($pdo, $uid, null);
     } catch (ApiException $e) {
@@ -137,7 +151,7 @@ function user_run(PDO $pdo, int $uid, ?callable $check): void
         if (!$user) throw new ApiException('Usuario no encontrado.');
         if ($check) $check($user);
 
-        foreach (user_deletion_plan() as [, $alias, $from]) {
+        foreach (user_deletion_plan_for($pdo) as [, $alias, $from]) {
             $pdo->prepare("DELETE $alias FROM $from")->execute([':u' => $uid]);
         }
         if ($left = user_deletion_leftovers($pdo, $uid)) {
