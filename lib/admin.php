@@ -12,11 +12,11 @@ const ADMIN_RECOVERY = 8;       // códigos de recuperación
 const ADMIN_SUDO     = 300;     // tras escribir la contraseña, 5 minutos sin volver a pedirla
 const ADMIN_IMPERSONATION = 1800;   // «Entrar como» vuelve solo al panel a los 30 minutos
 
-/** ¿Está corrida la migración 010? */
+/** ¿Están corridas las migraciones que usa el panel (008 y 010)? */
 function admin_available(PDO $pdo): bool
 {
     try {
-        $pdo->query('SELECT role, totp_secret FROM users LIMIT 0');
+        $pdo->query('SELECT role, totp_secret, email_verified_at FROM users LIMIT 0');
         $pdo->query('SELECT 1 FROM admin_audit LIMIT 0');
         return true;
     } catch (PDOException $e) {
@@ -262,6 +262,34 @@ const ADMIN_ACTIONS = [
     'test_delete'     => 'sudo',
     'test_delete_all' => 'sudo',
     'test_enter'      => 'sudo',
+    'user_sessions'   => 'admin',
+    'user_reset'      => 'admin',
+    'user_resend'     => 'admin',
+    'user_suspend'    => 'sudo',
+    'user_activate'   => 'sudo',
+    'user_verify'     => 'sudo',
+    'user_delete'     => 'sudo',
+];
+
+/** Cómo se lee cada entrada del registro. */
+const ADMIN_LOG_LABELS = [
+    'entrada'                  => 'Entraste al panel',
+    'codigo_activado'          => 'Autenticador activado',
+    'codigo_incorrecto'        => 'Código incorrecto',
+    'recuperacion_usada'       => 'Usaste un código de recuperación',
+    'clave_incorrecta'         => 'Contraseña incorrecta al confirmar',
+    'prueba_creada'            => 'Creaste una cuenta de prueba',
+    'prueba_reiniciada'        => 'Reiniciaste una cuenta de prueba',
+    'prueba_borrada'           => 'Borraste una cuenta de prueba',
+    'pruebas_borradas'         => 'Borraste las cuentas de prueba',
+    'entro_como'               => 'Entraste como',
+    'usuario_suspendido'       => 'Suspendiste una cuenta',
+    'usuario_reactivado'       => 'Reactivaste una cuenta',
+    'sesiones_cerradas'        => 'Cerraste sus sesiones',
+    'restablecimiento_enviado' => 'Enviaste el cambio de contraseña',
+    'confirmacion_enviada'     => 'Reenviaste la confirmación',
+    'correo_confirmado'        => 'Marcaste el correo como confirmado',
+    'usuario_borrado'          => 'Borraste una cuenta',
 ];
 
 /**
@@ -283,6 +311,10 @@ function admin_handle(PDO $pdo, string $action, array $post): array
     }
     if ($level === 'sudo') admin_require_password($pdo, $who, is_string($post['password'] ?? null) ? $post['password'] : '');
 
+    if (str_starts_with($action, 'user_')) {
+        require_once __DIR__ . '/admin_users.php';
+        return admin_users_handle($pdo, $who, $action, $post);
+    }
     require_once __DIR__ . '/demo_data.php';
     return demo_handle($pdo, $who, $action, $post);
 }

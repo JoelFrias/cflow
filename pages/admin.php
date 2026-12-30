@@ -27,19 +27,46 @@ $csrf    = csrf_token();
 $exitUrl = '/logout?t=' . logout_token();
 
 if ($admin) {
-    $sections = ['panel' => 'Panel', 'pruebas' => 'Cuentas de prueba'];
-    $section  = is_string($_GET['s'] ?? null) && isset($sections[$_GET['s']]) ? $_GET['s'] : 'panel';
+    $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Pruebas', 'seguridad' => 'Seguridad'];
+    $param    = fn(string $key): string => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
+    $section  = isset($sections[$param('s')]) ? $param('s') : 'resumen';
     $title    = $sections[$section];
-    if ($section === 'pruebas') {
-        require_once __DIR__ . '/../lib/demo_data.php';
-        $view     = 'tests';
-        $accounts = test_account_list($pdo);
-        $flash    = $_SESSION['admin']['flash'] ?? '';
-        unset($_SESSION['admin']['flash']);                  // se muestra una vez (puede llevar una contraseña)
-    } else {
-        $view     = 'panel';
-        $actions  = admin_recent_actions($pdo);
-        $recovery = count(json_decode((string) $admin['totp_recovery'], true) ?: []);
+    $flash    = $_SESSION['admin']['flash'] ?? '';
+    unset($_SESSION['admin']['flash']);                      // se muestra una vez (puede llevar una contraseña)
+    require_once __DIR__ . '/../lib/admin_users.php';        // carga también las cuentas de prueba
+
+    switch ($section) {
+        case 'usuarios':
+            if ($param('u') !== '') {
+                try {
+                    $user = admin_user_row($pdo, (int) $param('u'));
+                } catch (ApiException $e) {
+                    header('Location: /admin?s=usuarios');   // se borró o no existe
+                    exit;
+                }
+                $view   = 'user';
+                $title  = $user['username'];
+                $detail = admin_user_detail($pdo, (int) $user['id']);
+            } else {
+                $view   = 'users';
+                $search = $param('q');
+                $filter = isset(ADMIN_USER_FILTERS[$param('f')]) ? $param('f') : 'todos';
+                $list   = admin_users($pdo, $search, $filter, (int) $param('p'));
+            }
+            break;
+        case 'pruebas':
+            $view     = 'tests';
+            $title    = 'Cuentas de prueba';
+            $accounts = test_account_list($pdo);
+            break;
+        case 'seguridad':
+            $view     = 'security';
+            $actions  = admin_recent_actions($pdo);
+            $recovery = count(json_decode((string) $admin['totp_recovery'], true) ?: []);
+            break;
+        default:
+            $view    = 'summary';
+            $summary = admin_summary($pdo);
     }
 } elseif (app_key() === null) {
     $view  = 'setup';

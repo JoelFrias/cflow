@@ -1,7 +1,7 @@
-// assets/js/admin/tests.js — Sección «Cuentas de prueba» del panel.
+// assets/js/admin/actions.js — Acciones del panel (usuarios y cuentas de prueba) y la gráfica del resumen.
 (() => {
     const token  = document.querySelector('meta[name="csrf-token"]').content;
-    const status = document.getElementById('test-status');
+    const status = document.getElementById('action-status');
     const dialog = document.getElementById('password-dialog');
     const field  = document.getElementById('password-input');
 
@@ -40,7 +40,7 @@
     }
 
     function busy(on) {
-        for (const el of document.querySelectorAll('[data-act], #test-form button')) el.disabled = on;
+        for (const el of document.querySelectorAll('[data-act], .adm-form button')) el.disabled = on;
     }
 
     async function run(action, fields) {
@@ -51,7 +51,7 @@
             if (data) {
                 if (data.redirect) { location.assign(data.redirect); return; }
                 if (data.fill) await fill(data.id);
-                location.reload();                       // el aviso de lo que pasó lo pone el servidor
+                location.assign(location.pathname + location.search);   // arriba del todo, donde sale el aviso del servidor
                 return;
             }
             status.textContent = '';
@@ -62,7 +62,34 @@
         busy(false);
     }
 
-    document.getElementById('test-form').addEventListener('submit', e => {
+    document.getElementById('delete-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const form  = e.target;
+        const typed = form.elements.confirm.value.trim();
+        if (typed !== form.dataset.user) {
+            status.textContent = `Escribe exactamente «${form.dataset.user}» para borrarla.`;
+            status.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        run('user_delete', { id: form.dataset.id, confirm: typed });
+    });
+
+    // Gráfica: el valor de la barra tocada, enfocada o bajo el puntero
+    const tip = document.getElementById('chart-tip');
+    for (const bar of document.querySelectorAll('.adm-bar')) {
+        const show = () => {
+            const value = document.createElement('strong');
+            value.textContent = bar.dataset.value;
+            tip.replaceChildren(value, ` · ${bar.dataset.day}`);
+            tip.hidden = false;
+            const room = bar.parentElement.clientWidth - tip.offsetWidth;
+            tip.style.left = `${Math.max(0, Math.min(room, bar.offsetLeft + bar.offsetWidth / 2 - tip.offsetWidth / 2))}px`;
+        };
+        for (const type of ['pointerenter', 'focus', 'click']) bar.addEventListener(type, show);
+        for (const type of ['pointerleave', 'blur']) bar.addEventListener(type, () => { tip.hidden = true; });
+    }
+
+    document.getElementById('test-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const form = e.target;
         if (!form.elements.username.value.trim()) { form.elements.username.focus(); return; }

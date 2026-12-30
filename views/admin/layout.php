@@ -19,6 +19,10 @@
 <body class="<?= $admin ? 'adm' : 'adm adm-center' ?>">
 <?php if ($admin) require __DIR__ . '/header.php'; ?>
 <?php require __DIR__ . "/$view.php"; ?>
-<script src="/<?= asset($view === 'tests' ? 'assets/js/admin/tests.js' : 'assets/js/admin/admin.js') ?>"></script>
+<?php if ($admin): require __DIR__ . '/password.php'; ?>
+<script src="/<?= asset('assets/js/admin/actions.js') ?>"></script>
+<?php else: ?>
+<script src="/<?= asset('assets/js/admin/admin.js') ?>"></script>
+<?php endif; ?>
 </body>
 </html>

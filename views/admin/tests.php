@@ -1,11 +1,6 @@
-<?php /* Cuentas de prueba. Recibe $accounts y $flash (lib/demo_data.php). */ ?>
+<?php /* Cuentas de prueba. Recibe $accounts (lib/demo_data.php). */ ?>
 <main class="adm-main">
     <h1>Cuentas de prueba</h1>
-<?php if ($flash): ?>
-    <p class="adm-flash" role="status"><?= htmlspecialchars($flash) ?></p>
-<?php endif; ?>
-    <p class="adm-status" id="test-status" role="status"></p>
-
     <section class="adm-card">
         <h2>Nueva cuenta</h2>
         <form id="test-form" class="adm-form" novalidate>
@@ -52,13 +47,4 @@
         <button type="button" class="adm-small adm-danger" data-act="test_delete_all" data-confirm="¿Borrar TODAS las cuentas de prueba?">Borrar todas</button>
 <?php endif; ?>
     </section>
-
-    <dialog id="password-dialog" class="adm-dialog">
-        <form method="dialog" id="password-form">
-            <label for="password-input" id="password-message">Escribe tu contraseña para continuar.</label>
-            <input type="password" id="password-input" autocomplete="current-password" required>
-            <button type="submit" class="adm-btn" value="ok">Continuar</button>
-            <button type="submit" class="adm-link" value="cancel" formnovalidate>Cancelar</button>
-        </form>
-    </dialog>
 </main>

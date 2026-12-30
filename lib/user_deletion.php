@@ -152,6 +152,10 @@ function user_run(PDO $pdo, int $uid, ?callable $check): void
         if (!$user) throw new ApiException('Usuario no encontrado.');
         if ($check) $check($user);
 
+        // Lo que el administrador hizo con esta cuenta sigue en su registro, pero ya sin decir con quién
+        if (in_array('admin_audit', array_column(user_deletion_plan_for($pdo), 0), true)) {
+            $pdo->prepare("UPDATE admin_audit SET target_user_id = NULL, details = '' WHERE target_user_id = ?")->execute([$uid]);
+        }
         foreach (user_deletion_plan_for($pdo) as [, $alias, $from]) {
             $pdo->prepare("DELETE $alias FROM $from")->execute([':u' => $uid]);
         }

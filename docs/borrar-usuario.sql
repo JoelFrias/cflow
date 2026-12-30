@@ -21,6 +21,9 @@ SET @umail = (SELECT LOWER(email) FROM users WHERE id = @uid);
 
 START TRANSACTION;
 
+-- El registro del panel conserva lo que se hizo, sin decir con quién (quita esta línea si no existe admin_audit).
+UPDATE admin_audit SET target_user_id = NULL, details = '' WHERE target_user_id = @uid;
+
 DELETE t FROM transactions t WHERE t.user_id = @uid;
 DELETE c FROM debt_charges c JOIN debts d ON d.id = c.debt_id WHERE d.user_id = @uid;
 DELETE p FROM debt_payments p JOIN debts d ON d.id = p.debt_id WHERE d.user_id = @uid;

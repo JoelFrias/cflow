@@ -170,14 +170,9 @@ function test_account_create(PDO $pdo, string $username, string $password, strin
     $st->execute([$username, $email]);
     if ($st->fetchColumn()) throw new ApiException('Ese usuario ya existe.');
 
-    $pdo->prepare('INSERT INTO users (name, username, email, password, is_test) VALUES (?, ?, ?, ?, 1)')
+    $pdo->prepare('INSERT INTO users (name, username, email, password, is_test, email_verified_at) VALUES (?, ?, ?, ?, 1, NOW())')
         ->execute(['Prueba ' . DEMO_PROFILES[$profile], $username, $email, password_hash($password, PASSWORD_DEFAULT)]);
     $id = (int) $pdo->lastInsertId();
-    try {
-        $pdo->prepare('UPDATE users SET email_verified_at = NOW() WHERE id = ?')->execute([$id]);
-    } catch (PDOException $e) {
-        // sin la migración 008 no hay confirmación de correo
-    }
     demo_seed($pdo, $id, $profile);
     return ['id' => $id, 'password' => $password];
 }

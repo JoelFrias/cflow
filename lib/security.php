@@ -146,7 +146,7 @@ function session_enforce_password_version(PDO $pdo): void
     // Cuenta suspendida, convertida en administradora (entra por el segundo paso) o con las sesiones cerradas
     $version = (int) ($row['session_version'] ?? 0);
     if (($row['status'] ?? 'active') !== 'active' || ($row['role'] ?? 'user') === 'admin'
-        || ($_SESSION['session_version'] ?? $version) !== $version) {
+        || ($_SESSION['session_version'] ?? 0) !== $version) {
         $_SESSION = [];
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) session_regenerate_id(true);
         return;

@@ -1,4 +1,4 @@
-<?php /* Cabecera y secciones del panel. Recibe $admin, $section, $sections y $exitUrl. */ ?>
+<?php /* Cabecera, secciones y avisos. Recibe $admin, $section, $sections, $flash y $exitUrl. */ ?>
 <header class="adm-top">
     <img src="/assets/img/icon.svg" width="30" height="30" alt="">
     <strong>CFlow · Admin</strong>
@@ -10,3 +10,9 @@
     <a href="/admin?s=<?= $key ?>"<?= $key === $section ? ' aria-current="page"' : '' ?>><?= $label ?></a>
 <?php endforeach; ?>
 </nav>
+<div class="adm-notices">
+<?php if ($flash): ?>
+    <p class="adm-flash" role="status"><?= htmlspecialchars($flash) ?></p>
+<?php endif; ?>
+    <p class="adm-status" id="action-status" role="status"></p>
+</div>
