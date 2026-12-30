@@ -126,6 +126,10 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     rl_hit($pdo, $ipBucket);
     rl_hit($pdo, $userBucket);
 
+    if (!$user && signup_awaiting($pdo, $username, $password)) {
+        json_out(false, 'Falta confirmar tu correo: abre el enlace que te enviamos (revisa también el spam).');
+    }
+
     // Respuesta genérica: no revelar si el usuario existe
     json_out(false, 'Usuario o contraseña incorrectos.');
 }
@@ -171,7 +175,7 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // Antispam: campo trampa y tiempo mínimo (lib/antispam.php). A un robot evidente se le finge éxito.
     $verdict = antispam_verdict($_POST, $_SESSION, time());
     if ($verdict === 'bot') {
-        json_out(true, 'Cuenta creada.', ['redirect' => './']);
+        json_out(true, 'Cuenta creada.', signup_confirm_available($pdo) ? ['pending' => true] : ['redirect' => './']);
     }
     if ($verdict !== 'ok') {
         json_out(false, antispam_message($verdict));
@@ -202,7 +206,27 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         json_out(false, 'Debes aceptar los Términos y la Política de privacidad para crear tu cuenta.');
     }
 
-    // — Registro dentro de transacción para garantizar atomicidad —
+    // — Con el correo configurado, la cuenta se crea al confirmar el email (lib/account_email.php) —
+    if (signup_confirm_available($pdo)) {
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        if ($stmt->fetch()) json_out(false, 'Ese nombre de usuario ya está en uso.');
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
+        $stmt->execute([$email]);
+        if ($stmt->fetch()) json_out(false, 'Ese email ya está registrado.');
+
+        // como mucho 3 correos por hora a la misma dirección, para que nadie la llene de mensajes
+        $bucket = 'signup:' . sha1(mb_strtolower($email));
+        rl_guard($pdo, $bucket, 3, 3600);
+        rl_hit($pdo, $bucket);
+
+        if (!signup_send($pdo, $name, $username, $email, password_hash($password, PASSWORD_DEFAULT))) {
+            json_out(false, 'No pudimos enviarte el correo de confirmación. Intenta de nuevo en unos minutos.');
+        }
+        json_out(true, 'Revisa tu correo.', ['pending' => true]);
+    }
+
+    // — Sin correo configurado se crea directamente. Registro en transacción para garantizar atomicidad —
     try {
         $pdo->beginTransaction();
 

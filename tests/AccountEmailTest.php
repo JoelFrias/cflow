@@ -97,7 +97,78 @@ class AccountEmailTest extends DbTestCase
         $this->pdo->exec("UPDATE users SET name = 'Visita spam.example' WHERE id = {$u['id']}");
         account_send_verification($this->pdo, $u);
         account_send_reset($this->pdo, $u);
+        signup_send($this->pdo, 'Visita spam.example', 'otra.persona', 'x@t.test', 'hash');
         foreach ($this->sent as $mail) $this->assertStringNotContainsString('spam.example', $mail['html'] . $mail['text']);
+    }
+
+    private function signup(string $username = 'nueva', string $email = 'nueva@t.test', string $password = 'Secreta123'): string
+    {
+        $this->assertTrue(signup_send($this->pdo, 'Persona Nueva', $username, $email, password_hash($password, PASSWORD_DEFAULT)));
+        return $this->token();
+    }
+
+    private function countUsers(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+    }
+
+    public function testTheAccountIsCreatedOnlyWhenTheEmailIsConfirmed(): void
+    {
+        $token = $this->signup();
+        $this->assertSame(0, $this->countUsers(), 'registrarse todavía no crea la cuenta');
+        $this->assertStringContainsString('/verificar?token=', $this->sent[0]['text']);
+        $this->assertNotNull(signup_pending($this->pdo, $token));
+
+        $user = signup_confirm($this->pdo, $token);
+        $this->assertIsArray($user);
+        $this->assertSame('nueva', $user['username']);
+        $this->assertNotNull($user['email_verified_at']);
+        $this->assertTrue(password_verify('Secreta123', $user['password']));
+        $this->assertIsString(signup_confirm($this->pdo, $token), 'el enlace sirve una sola vez');
+        $this->assertSame(1, $this->countUsers());
+    }
+
+    public function testASecondSignupDoesNotCancelTheFirstLinkAndConfirmingRemovesBoth(): void
+    {
+        $mine  = $this->signup('mia', 'nueva@t.test');
+        $other = $this->signup('ajena', 'nueva@t.test');
+        $this->assertNotNull(signup_pending($this->pdo, $mine), 'otro registro no cambia el mío por el suyo');
+        $this->assertSame('mia', signup_confirm($this->pdo, $mine)['username']);
+        $this->assertNull(signup_pending($this->pdo, $other));
+    }
+
+    public function testExpiredOrTakenSignupsCreateNothing(): void
+    {
+        $token = $this->signup();
+        $this->pdo->exec('UPDATE pending_signups SET expires_at = NOW() - INTERVAL 1 MINUTE');
+        $this->assertIsString(signup_confirm($this->pdo, $token));
+        $this->assertSame(0, $this->countUsers());
+
+        $token = $this->signup('repetida', 'a@t.test');
+        $this->pdo->exec("INSERT INTO users (name, username, email, password) VALUES ('Antes', 'repetida', 'b@t.test', 'x')");
+        $this->assertIsString(signup_confirm($this->pdo, $token));
+        $this->assertSame(1, $this->countUsers());
+    }
+
+    public function testOnlyTheRightPasswordLearnsThatTheSignupIsPending(): void
+    {
+        $this->signup();
+        $this->assertTrue(signup_awaiting($this->pdo, 'nueva', 'Secreta123'));
+        $this->assertTrue(signup_awaiting($this->pdo, 'nueva@t.test', 'Secreta123'));
+        $this->assertFalse(signup_awaiting($this->pdo, 'nueva', 'Otra12345'));
+    }
+
+    public function testWithoutTheSignupMigrationRegistrationStaysAsBefore(): void
+    {
+        $this->assertTrue(signup_confirm_available($this->pdo));
+        $this->pdo->exec('DROP TABLE pending_signups');
+        try {
+            $this->assertFalse(signup_confirm_available($this->pdo));
+            $this->assertNull(signup_pending($this->pdo, str_repeat('a', 64)));
+        } finally {
+            $sql = (string) file_get_contents(__DIR__ . '/../database/migrations/009_pending_signups.sql');
+            $this->pdo->exec(rtrim(trim(preg_replace('/^--.*$/m', '', $sql)), ';'));
+        }
     }
 
     /** Sin la migración 008 (o sin las tablas de sesión recordada) no se ofrece nada y borrar la cuenta sigue funcionando. */

@@ -339,7 +339,11 @@ async function doRegister() {
         const res  = await fetch(API, { method: 'POST', body: fd });
         const data = await res.json();
 
-        if (data.success) {
+        if (data.success && data.pending) {
+            // la cuenta todavía no existe: se crea al confirmar el correo (sin cooldown, para poder corregirlo)
+            $('check-email-address').textContent = email;
+            switchTab('check-email');
+        } else if (data.success) {
             localStorage.setItem(LS_LAST_REG, Date.now());
             localStorage.removeItem(LS_ATTEMPTS);
             localStorage.removeItem(LS_LOCKOUT);

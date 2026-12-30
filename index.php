@@ -203,6 +203,17 @@ $eyeIcons = '<svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true">' . $eye
                 </p>
             </div>
 
+            <!-- ══════════════════ FALTA CONFIRMAR EL CORREO ══════════════════ -->
+            <div class="auth-panel" id="panel-check-email">
+                <h2 class="auth-title">Revisa tu correo</h2>
+                <p class="auth-forgot-text" role="status">Te enviamos un enlace a <strong id="check-email-address"></strong>.
+                    Ábrelo y pulsa «Crear mi cuenta» para terminar. Vale 24 horas; si no lo ves, mira en spam.</p>
+                <p class="auth-hint">
+                    ¿No llegó o escribiste mal el correo?
+                    <span onclick="switchTab('register')">Volver</span>
+                </p>
+            </div>
+
         </div><!-- /auth-body-inner -->
         <?= site_legal_links('cf-legal auth-legal') ?>
     </div><!-- /auth-card -->
