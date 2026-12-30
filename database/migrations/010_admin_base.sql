@@ -22,4 +22,4 @@ CREATE TABLE IF NOT EXISTS admin_audit (
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (created_at),
   INDEX (target_user_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
