@@ -9,9 +9,17 @@ if (PHP_VERSION_ID < 80100) {
     exit('CFlow necesita PHP 8.1 o superior. Versión actual del servidor: ' . PHP_VERSION . '. Cámbiala en el panel del hosting (PHP version / PHP Config).');
 }
 
+// Las direcciones limpias (/logout, /verificar…) las resuelve .htaccess en el hosting y bin/router.php en local. Con un
+// «php -S» sin router llegan aquí: se sirve la página pedida, no la portada (si no, «Salir» no cerraba la sesión).
+require_once __DIR__ . '/lib/view.php';       // asset() y CF_PAGE_URLS
+$page = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
+if (in_array($page, CF_PAGE_URLS, true)) {
+    require __DIR__ . "/pages/$page.php";
+    exit();
+}
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/lib/security.php';   // y con ello reabre la sesión recordada («Mantener sesión iniciada»)
-require_once __DIR__ . '/lib/view.php';       // asset(): enlaces con ?v=filemtime
 require_once __DIR__ . '/lib/site.php';       // SEO, iconos, aviso de cookies y analítica
 require_once __DIR__ . '/lib/antispam.php';   // marca de tiempo del formulario de registro
 require_once __DIR__ . '/lib/account_email.php';
