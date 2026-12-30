@@ -52,101 +52,130 @@ function ajaxPost(body) {
 /* ============================================
    HTML INTERNO COMPARTIDO (slider + grid)
    ============================================ */
-function buildCardInnerHTML(card) {
-    const pctUsd = card.credit_limit_usd ? Math.min(100,(card.balance_usd/card.credit_limit_usd)*100) : 0;
-    const pctDop = card.credit_limit_dop ? Math.min(100,(card.balance_dop/card.credit_limit_dop)*100) : 0;
-    const classUsd = pctUsd>90?'bar-danger':pctUsd>70?'bar-warn':'bar-ok';
-    const classDop = pctDop>90?'bar-danger':pctDop>70?'bar-warn':'bar-ok';
-    const typeBadge = card.type==='credit_card'?'badge-credit':'badge-debit';
-    const typeLabel = card.type==='credit_card'?'Crédito':'Débito';
+let _cycleReady = false;   // false mientras no esté corrida la migración de las fechas
 
-    let alertHtml = '';
-    if (card.credit_limit_usd && pctUsd>=100)
-        alertHtml += `<div class="card-limit-alert alert-over"><i class="fas fa-exclamation-circle"></i> Límite USD excedido</div>`;
-    else if (card.credit_limit_usd && pctUsd>=80)
-        alertHtml += `<div class="card-limit-alert alert-near"><i class="fas fa-exclamation-triangle"></i> Cerca del límite USD (${Math.round(pctUsd)}%)</div>`;
-    if (card.credit_limit_dop && pctDop>=100)
-        alertHtml += `<div class="card-limit-alert alert-over"><i class="fas fa-exclamation-circle"></i> Límite DOP excedido</div>`;
-    else if (card.credit_limit_dop && pctDop>=80)
-        alertHtml += `<div class="card-limit-alert alert-near"><i class="fas fa-exclamation-triangle"></i> Cerca del límite DOP (${Math.round(pctDop)}%)</div>`;
+const STATUS = {
+    danger: { cls:'danger', icon:'fa-circle-exclamation' },
+    warn:   { cls:'warn',   icon:'fa-clock' },
+    info:   { cls:'info',   icon:'fa-scissors' },
+    ok:     { cls:'ok',     icon:'fa-circle-check' },
+};
+const MONTHS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtDay = d => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+const inDays = n => n === 0 ? 'hoy' : n === 1 ? 'mañana' : n > 1 ? `en ${n} días` : n === -1 ? 'ayer' : `hace ${-n} días`;
+function amounts(a) {
+    const parts = [];
+    if (a.DOP > 0) parts.push('RD$ ' + fmt(a.DOP));
+    if (a.USD > 0) parts.push('US$ ' + fmt(a.USD));
+    return parts.join(' · ') || 'RD$ ' + fmt(0);
+}
 
-    const usdExtra = card.credit_limit_usd
-        ? `<div class="mini-progress"><div class="mini-bar ${classUsd}" style="width:${pctUsd}%"></div></div>
-           <div class="card-limit-hint">Lím: $${fmt(card.credit_limit_usd)} &middot; Disp: $${fmt(card.credit_limit_usd-card.balance_usd)}</div>`
-        : '';
-    const dopExtra = card.credit_limit_dop
-        ? `<div class="mini-progress"><div class="mini-bar ${classDop}" style="width:${pctDop}%"></div></div>
-           <div class="card-limit-hint">Lím: RD$${fmt(card.credit_limit_dop)} &middot; Disp: RD$${fmt(card.credit_limit_dop-card.balance_dop)}</div>`
-        : '';
+function buildUsage(card, cur, symbol) {
+    const limit = parseFloat(card['credit_limit_' + cur]) || 0;
+    if (!limit) return '';
+    const debt = parseFloat(card['balance_' + cur]);
+    const pct  = Math.max(0, Math.min(100, debt / limit * 100));
+    const cls  = pct > 90 ? 'is-full' : pct > 70 ? 'is-high' : '';
+    return `<div class="cc-usage">
+        <div class="cc-usage-text"><span>Disponible ${symbol} ${fmt(limit - debt)}</span><span>de ${fmt(limit)}</span></div>
+        <div class="cc-track"><div class="cc-fill ${cls}" style="width:${pct}%"></div></div>
+    </div>`;
+}
 
-    const canDelete = parseFloat(card.balance_usd)===0 && parseFloat(card.balance_dop)===0;
-    const deleteBtn = canDelete
-        ? `<button class="card-action-btn" style="flex:0 0 36px;" title="Eliminar tarjeta"
-               onclick="confirmDelete(${card.id},${jsArg(card.name)})">
-               <i class="fas fa-trash" style="font-size:11px;color:var(--cf-danger);"></i>
-           </button>`
-        : '';
-
-    return `
-        ${alertHtml}
-        <div class="card-header-row">
-            <span class="card-type-badge ${typeBadge}">${typeLabel}</span>
-            <button class="card-edit-btn" onclick="openEditModal(${card.id})" title="Editar tarjeta">
-                <i class="fas fa-pencil-alt"></i>
+/* La «tarjeta plástica»: nombre, deuda y disponible */
+function buildCardFace(card) {
+    const credit = card.type === 'credit_card';
+    return `<div class="cc-face cc-face-${card.id % 5}">
+        <div class="cc-face-top">
+            <span class="cc-chip" aria-hidden="true"></span>
+            <span class="cc-kind">${credit ? 'Crédito' : 'Débito'}</span>
+            <button class="cc-edit" onclick="openEditModal(${card.id})" title="Editar tarjeta" aria-label="Editar ${escapeHtml(card.name)}">
+                <i class="fas fa-pencil-alt" aria-hidden="true"></i>
             </button>
         </div>
-        <div class="card-name">${escapeHtml(card.name)}</div>
-        <div class="balances-row">
-            <div class="balance-box">
-                <div class="bal-label">USD</div>
-                <div class="bal-amount ${parseFloat(card.balance_usd)>0?'bal-debt':'bal-zero'}">
-                    $${fmt(card.balance_usd)}
-                </div>
-                ${usdExtra}
-            </div>
-            <div class="balance-box">
-                <div class="bal-label">DOP</div>
-                <div class="bal-amount ${parseFloat(card.balance_dop)>0?'bal-debt':'bal-zero'}">
-                    RD$${fmt(card.balance_dop)}
-                </div>
-                ${dopExtra}
-            </div>
+        <div class="cc-name">${escapeHtml(card.name)}</div>
+        <div class="cc-debts">
+            <div><small>Debes en pesos</small><b>RD$ ${fmt(card.balance_dop)}</b></div>
+            <div><small>Debes en dólares</small><b>US$ ${fmt(card.balance_usd)}</b></div>
         </div>
-        <div class="card-actions-row">
-            <button class="card-action-btn btn-expense" onclick="openExpenseModal(${card.id})">
-                <i class="fas fa-plus" style="font-size:10px;"></i> Gasto
-            </button>
-            <button class="card-action-btn btn-credit" onclick="openCreditModal(${card.id})">
-                <i class="fas fa-tag" style="font-size:10px;"></i> Crédito
-            </button>
-            <button class="card-action-btn btn-pay" onclick="openPayModal(${card.id})">
-                <i class="fas fa-money-bill-wave" style="font-size:10px;"></i> Pagar
-            </button>
-            <button class="card-action-btn" onclick="openHistoryModal(${card.id},${jsArg(card.name)})" aria-label="Ver historial de ${escapeHtml(card.name)}" title="Historial">
-                <i class="fas fa-history" style="font-size:10px;" aria-hidden="true"></i>
-            </button>
-            ${deleteBtn}
+        ${buildUsage(card, 'dop', 'RD$')}${buildUsage(card, 'usd', 'US$')}
+    </div>`;
+}
+
+/* Lo más urgente de la tarjeta, en una línea (o varias si también está por cortar) */
+function buildCardStatus(card) {
+    const line = (level, text) => `<div class="cc-status cc-status-${STATUS[level].cls}">
+        <i class="fas ${STATUS[level].icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></div>`;
+    const cycle = card.cycle;
+    if (!cycle) return '';
+    let html = cycle.messages.map(m => line(m.level, m.text)).join('');
+    if (cycle.status === 'pending') html = line('info', `Paga ${amounts(cycle.statement.pending)} antes del ${fmtDay(cycle.pay_by)}.`) + html;
+    if (cycle.status === 'ok') html = line('ok', 'Al día: no hay nada pendiente del último corte.') + html;
+    return html;
+}
+
+/* Fechas y balance al corte */
+function buildCardCycle(card) {
+    if (card.type !== 'credit_card' || !_cycleReady) return '';
+    const c = card.cycle;
+    if (!c) {
+        return `<div class="cc-nodates">
+            <p>Agrega el día de corte y el de pago para ver el balance al corte y recibir avisos.</p>
+            <button class="card-action-btn" onclick="openEditModal(${card.id})"><i class="fas fa-calendar-plus"></i> Agregar fechas</button>
+        </div>`;
+    }
+    const date = (label, day, days, urgent) => `<div class="cc-date ${urgent}">
+        <small>${label}</small><b>${fmtDay(day)}</b><span>${inDays(days)}</span></div>`;
+    const row = (label, value, strong) => `<div class="cc-row ${strong || ''}"><span>${label}</span><b>${value}</b></div>`;
+    const s = c.statement;
+    const owes = s && (s.pending.DOP > 0 || s.pending.USD > 0);
+    return `<div class="cc-dates">
+            ${date('Próximo corte', c.next_cut, c.days_to_cut, c.days_to_cut <= 3 ? 'is-near' : '')}
+            ${date('Fecha límite de pago', c.pay_by, c.days_to_pay, c.status === 'overdue' ? 'is-late' : c.status === 'due_soon' ? 'is-near' : '')}
         </div>
-    `;
+        <div class="cc-statement">
+            ${s ? row(`Balance al corte del ${fmtDay(s.cut)}`, amounts(s.balance))
+                + row('Pagado y devuelto desde el corte', amounts(s.paid))
+                + row('Pendiente del corte', amounts(s.pending), owes ? 'is-owed' : 'is-clear')
+              : row('Balance al corte', `Se calcula el ${fmtDay(c.next_cut)}`)}
+            ${row('Consumo desde el último corte', amounts(c.spent))}
+        </div>`;
+}
+
+function buildCardActions(card) {
+    const canDelete = parseFloat(card.balance_usd) === 0 && parseFloat(card.balance_dop) === 0;
+    const button = (cls, icon, label, call) => `<button class="card-action-btn ${cls}" onclick="${call}">
+        <i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
+    return `<div class="card-actions-row">
+        ${button('btn-pay', 'fa-money-bill-wave', 'Pagar', `openPayModal(${card.id})`)}
+        ${button('btn-expense', 'fa-plus', 'Gasto', `openExpenseModal(${card.id})`)}
+        ${button('btn-credit', 'fa-tag', 'Crédito', `openCreditModal(${card.id})`)}
+        ${button('', 'fa-history', 'Historial', `openHistoryModal(${card.id},${jsArg(card.name)})`)}
+        ${canDelete ? button('btn-remove', 'fa-trash', 'Eliminar', `confirmDelete(${card.id},${jsArg(card.name)})`) : ''}
+    </div>`;
 }
 
 /* ============================================
    SUMMARY STRIP
    ============================================ */
 function renderSummaryStrip(data) {
-    const credito = data.cards.filter(c=>c.type==='credit_card').length;
-    const debito  = data.cards.filter(c=>c.type==='debit_card').length;
+    // la fecha de pago más cercana entre las tarjetas que tienen algo pendiente
+    const next = data.cards.map(c => c.cycle).filter(c => c && c.status !== 'ok').map(c => c.pay_by).sort()[0];
     document.getElementById('sum-count').textContent = data.cards.length;
     document.getElementById('sum-dop').textContent   = 'RD$ ' + fmt(data.total_balance_dop);
     document.getElementById('sum-usd').textContent   = '$ '   + fmt(data.total_balance_usd);
-    document.getElementById('sum-types').textContent = `${credito} / ${debito}`;
+    const nextEl = document.getElementById('sum-next');
+    nextEl.textContent = next ? fmtDay(next) : '—';
+    nextEl.classList.toggle('is-danger', data.cards.some(c => c.cycle?.status === 'overdue'));
 }
 
 /* ============================================
    ALERTAS GLOBALES
    ============================================ */
 function renderAlerts(data) {
-    let html = '';
+    // pagos vencidos o por vencer de cualquier tarjeta (los de cada una salen también en ella)
+    let html = data.cards.flatMap(c => (c.cycle?.messages || []).filter(m => m.level === 'danger')
+        .map(m => `<div class="alert alert-danger py-2" role="alert"><i class="fas fa-circle-exclamation"></i> <strong>${escapeHtml(c.name)}:</strong> ${escapeHtml(m.text)}</div>`)).join('');
     if (data.cards_over_limit && data.cards_over_limit.length > 0) {
         const items = data.cards_over_limit.map(a=>`<li>${escapeHtml(a.name)} — ${a.percent}% (${a.currency})</li>`).join('');
         html += `<div class="alert alert-danger py-2"><i class="fas fa-exclamation-circle"></i> <strong>Límite excedido:</strong><ul class="mb-0 mt-1">${items}</ul></div>`;
@@ -193,7 +222,7 @@ function renderMobileSlider(cards, initialIdx = 0) {
 
     slider.innerHTML = cards.map((card, idx) =>
         `<div class="card-slide ${idx === initialIdx ? 'is-active' : ''}" data-idx="${idx}">
-            ${buildCardInnerHTML(card)}
+            ${buildCardFace(card)}${buildCardStatus(card)}${buildCardActions(card)}
         </div>`
     ).join('');
 
@@ -243,7 +272,7 @@ function renderDesktopGrid(cards) {
     }
     grid.innerHTML = cards.map(card =>
         `<div class="card-desktop-item" id="card-item-${card.id}">
-            ${buildCardInnerHTML(card)}
+            ${buildCardFace(card)}${buildCardStatus(card)}${buildCardCycle(card)}${buildCardActions(card)}
         </div>`
     ).join('');
 }
@@ -252,26 +281,9 @@ function renderDesktopGrid(cards) {
    PANEL DETALLE MÓVIL
    ============================================ */
 function renderMobileDetailPanel(card) {
-    const pctUsd = card.credit_limit_usd ? Math.min(100,(card.balance_usd/card.credit_limit_usd)*100) : null;
-    const pctDop = card.credit_limit_dop ? Math.min(100,(card.balance_dop/card.credit_limit_dop)*100) : null;
-
-    let limHtml = '';
-    if (pctUsd !== null) {
-        limHtml += `
-            <div class="detail-row"><span class="dl">Límite USD</span><span class="dr">$${fmt(card.credit_limit_usd)}</span></div>
-            <div class="detail-row"><span class="dl">Utilizado USD</span>
-                <span class="dr ${pctUsd>90?'text-danger':pctUsd>70?'text-warning':'text-success'}">${Math.round(pctUsd)}%</span></div>
-            <div class="detail-row"><span class="dl">Disponible USD</span><span class="dr">$${fmt(card.credit_limit_usd-card.balance_usd)}</span></div>`;
-    }
-    if (pctDop !== null) {
-        limHtml += `
-            <div class="detail-row"><span class="dl">Límite DOP</span><span class="dr">RD$${fmt(card.credit_limit_dop)}</span></div>
-            <div class="detail-row"><span class="dl">Utilizado DOP</span>
-                <span class="dr ${pctDop>90?'text-danger':pctDop>70?'text-warning':'text-success'}">${Math.round(pctDop)}%</span></div>
-            <div class="detail-row"><span class="dl">Disponible DOP</span><span class="dr">RD$${fmt(card.credit_limit_dop-card.balance_dop)}</span></div>`;
-    }
-    if (!limHtml) limHtml = `<div class="detail-row"><span class="dl">Sin límites definidos</span></div>`;
-    document.getElementById('tab-limits').innerHTML = limHtml;
+    document.getElementById('tab-cycle').innerHTML = buildCardCycle(card)
+        || `<div class="detail-row"><span class="dl">${card.type === 'debit_card'
+            ? 'Las tarjetas de débito no tienen corte ni fecha de pago.' : 'Las fechas de corte y pago estarán disponibles pronto.'}</span></div>`;
 
     document.getElementById('tab-history').innerHTML =
         `<div class="detail-row"><div class="spinner-border spinner-border-sm text-primary me-2"></div> Cargando...</div>`;
@@ -321,7 +333,7 @@ function renderMobileDetailPanel(card) {
 function switchTab(event, panelId) {
     document.querySelectorAll('.detail-tab').forEach(t => t.classList.remove('active'));
     event.target.classList.add('active');
-    ['tab-limits','tab-history'].forEach(id => {
+    ['tab-cycle','tab-history'].forEach(id => {
         document.getElementById(id).style.display = id===panelId ? 'block' : 'none';
     });
 }
@@ -346,6 +358,8 @@ function loadCards() {
             _incomeCategories = data.income_categories || [];
             _payAccounts      = data.pay_accounts || [];
             _allCards         = data.cards;
+            _cycleReady       = !!data.cycle_ready;
+            document.querySelectorAll('.cc-dates-fields').forEach(el => el.classList.toggle('d-none', !_cycleReady));
 
             // Buscar el índice de la tarjeta que estaba activa antes del reload
             let targetIdx = 0;
@@ -371,7 +385,9 @@ function loadCards() {
    ============================================ */
 document.getElementById('btn-create-card').addEventListener('click', function () {
     const name     = document.getElementById('card-name').value.trim();
-    const type     = document.getElementById('card-type').value;
+    const type     = 'credit_card';
+    const cutDay   = document.getElementById('card-cut-day').value;
+    const dueDay   = document.getElementById('card-due-day').value;
     const limitUsd = document.getElementById('card-limit-usd').value;
     const limitDop = document.getElementById('card-limit-dop').value;
     const iniUsd   = document.getElementById('card-initial-usd').value;
@@ -379,8 +395,10 @@ document.getElementById('btn-create-card').addEventListener('click', function ()
     if (!name) { showError('El nombre de la tarjeta es obligatorio.'); return; }
     if (parseFloat(iniUsd) < 0 || parseFloat(iniDop) < 0) { showError('La deuda actual no puede ser negativa.'); return; }
 
+    if (!cutDay !== !dueDay) { showError('Indica las dos fechas (corte y pago), o deja ambas vacías.'); return; }
+
     setLoading('btn-create-card','btn-create-card-text','btn-create-card-spinner',true);
-    ajaxPost({ action:'create_card', name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, initial_usd:iniUsd, initial_dop:iniDop })
+    ajaxPost({ action:'create_card', name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, initial_usd:iniUsd, initial_dop:iniDop, cut_day:cutDay, due_day:dueDay })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             showSuccess(data.message);
@@ -390,6 +408,8 @@ document.getElementById('btn-create-card').addEventListener('click', function ()
             document.getElementById('card-limit-dop').value = '';
             document.getElementById('card-initial-usd').value = '';
             document.getElementById('card-initial-dop').value = '';
+            document.getElementById('card-cut-day').value = '';
+            document.getElementById('card-due-day').value = '';
             loadCards();
         })
         .catch(err => showError('Error de red al crear la tarjeta.', err.message))
@@ -406,6 +426,15 @@ function openEditModal(cardId) {
     document.getElementById('edit-card-id').value         = card.id;
     document.getElementById('edit-card-name').value       = card.name;
     document.getElementById('edit-card-type').value       = card.type;
+    const isDebit = card.type === 'debit_card';
+    document.getElementById('edit-type-wrap').classList.toggle('d-none', !isDebit);
+    document.getElementById('edit-card-cut-day').value    = card.cut_day || '';
+    document.getElementById('edit-card-due-day').value    = card.due_day || '';
+    document.querySelector('#editCardModal .cc-dates-fields').classList.toggle('d-none', isDebit || !_cycleReady);
+
+    // al pasar una de débito a crédito aparecen las fechas
+    document.getElementById('edit-card-type').onchange = e =>
+        document.querySelector('#editCardModal .cc-dates-fields').classList.toggle('d-none', e.target.value !== 'credit_card' || !_cycleReady);
     document.getElementById('edit-card-limit-usd').value  = card.credit_limit_usd || '';
     document.getElementById('edit-card-limit-dop').value  = card.credit_limit_dop || '';
 
@@ -418,11 +447,14 @@ document.getElementById('btn-save-edit-card').addEventListener('click', function
     const type     = document.getElementById('edit-card-type').value;
     const limitUsd = document.getElementById('edit-card-limit-usd').value;
     const limitDop = document.getElementById('edit-card-limit-dop').value;
+    const cutDay   = document.getElementById('edit-card-cut-day').value;
+    const dueDay   = document.getElementById('edit-card-due-day').value;
 
+    if (type === 'credit_card' && !cutDay !== !dueDay) { showError('Indica las dos fechas (corte y pago), o deja ambas vacías.'); return; }
     if (!name) { showError('El nombre de la tarjeta es obligatorio.'); return; }
 
     setLoading('btn-save-edit-card','btn-edit-card-text','btn-edit-card-spinner',true);
-    ajaxPost({ action:'edit_card', card_id:cardId, name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop })
+    ajaxPost({ action:'edit_card', card_id:cardId, name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, cut_day:cutDay, due_day:dueDay })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             showSuccess(data.message);
@@ -915,4 +947,8 @@ function confirmDeleteTransaction(txId, cardId) {
 /* ============================================
    INICIO
    ============================================ */
+document.querySelectorAll('.cc-day').forEach(sel => {
+    sel.innerHTML = '<option value="">Sin definir</option>'
+        + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">Día ${i + 1}</option>`).join('');
+});
 loadCards();

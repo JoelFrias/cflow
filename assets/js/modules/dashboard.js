@@ -369,6 +369,15 @@ function renderOnboarding(o) {
     </ol></section>`;
 }
 
+/* Pagos de tarjeta vencidos (rojo) o por vencer y cortes cercanos */
+function renderCardAlerts(list) {
+  const style = { danger: ['danger', 'fa-circle-exclamation'], warn: ['warning', 'fa-clock'], info: ['info', 'fa-scissors'] };
+  $('db-card-alert').innerHTML = (list || []).map(a =>
+    `<div class="alert alert-${style[a.level][0]} d-flex align-items-start gap-2" role="${a.level === 'danger' ? 'alert' : 'status'}">
+       <i class="fas ${style[a.level][1]} mt-1" aria-hidden="true"></i><div><strong>${esc(a.name)}:</strong> ${esc(a.text)} <a href="?module=cards">Ver tarjetas</a></div></div>`
+  ).join('');
+}
+
 function renderBudgetAlerts(hot) {
   $('db-budget-alert').innerHTML = !hot.length ? '' :
     `<div class="alert alert-warning d-flex align-items-start gap-2" role="status">
@@ -462,6 +471,7 @@ function load({ quiet = false } = {}) {
     renderGoals(d.goals);
     renderOnboarding(d.onboarding);
     renderBudgetAlerts(d.budget_alerts);
+    renderCardAlerts(d.card_alerts);
     renderReminderNotif(d.reminders.reminders);
   }).catch(e => {
     if (seq !== loadSeq) return;

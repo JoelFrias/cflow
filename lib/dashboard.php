@@ -4,6 +4,7 @@
 require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/adjustments.php';
 require_once __DIR__ . '/recurring.php';   // budgets_status()
+require_once __DIR__ . '/card_cycle.php';  // card_alerts()
 
 /** Saldo por moneda de cuentas reales (sin tarjetas, que viven en `accounts` sin moneda). ['DOP' => 1200.0, 'USD' => 50.0] */
 function dash_balances_by_currency(PDO $pdo, int $uid): array
@@ -128,6 +129,7 @@ function dash_summary(PDO $pdo, int $user_id, string $date_from, string $date_to
         'budgets'       => dash_budgets_card($budgets),
         'goals'         => dash_savings_goals($pdo, $user_id),
         'budget_alerts' => array_values(array_filter($budgets, fn($b) => $b['status'] !== 'ok')),
+        'card_alerts'   => card_alerts($pdo, $user_id),
         'onboarding'    => dash_onboarding($pdo, $user_id),
     ];
 }

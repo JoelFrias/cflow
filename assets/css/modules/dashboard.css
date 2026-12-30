@@ -16,6 +16,7 @@
 .db-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .db-greeting { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
 .db-head .cf-page-title { margin: 0; }
+#db-card-alert > .alert,
 #db-budget-alert > .alert { padding: .55rem .85rem; font-size: .82rem; border-radius: 10px; margin-bottom: 12px; }
 .period-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .period-sel, .date-in {

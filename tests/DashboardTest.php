@@ -7,7 +7,7 @@ class DashboardTest extends DbTestCase
         account_create($this->pdo, $u, 'Banco', 'bank', 'DOP', 1000);
         account_create($this->pdo, $u, 'Caja', 'cash', 'DOP', 250);
         account_create($this->pdo, $u, 'Dólares', 'bank', 'USD', 40);
-        card_create($this->pdo, $u, 'Débito', 'debit_card', null, null);   // vive en accounts con currency_code NULL
+        $this->makeDebitCard($u);   // vive en accounts con currency_code NULL
         card_create($this->pdo, $u, 'Visa', 'credit_card', '1000', '50000');
 
         $by = dash_balances_by_currency($this->pdo, $u);

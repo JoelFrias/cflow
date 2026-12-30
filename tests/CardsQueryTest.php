@@ -17,7 +17,7 @@ class CardsQueryTest extends DbTestCase
         $u = $this->makeUser();
         $visa  = (int) card_create($this->pdo, $u, 'Visa', 'credit_card', '1000', '1000')['id'];
         $mc    = (int) card_create($this->pdo, $u, 'MC', 'credit_card', null, '1000')['id'];
-        $debit = (int) card_create($this->pdo, $u, 'Débito', 'debit_card', null, null)['id'];
+        $debit = $this->makeDebitCard($u);
         $this->setBalances($visa, 1000, 850);    // US$ al 100 % (aviso y sobre el límite), RD$ al 85 % (aviso)
         $this->setBalances($mc, 0, 500);         // 50 %: sin aviso
         $this->setBalances($debit, 0, 400);      // sin límites: nunca avisa

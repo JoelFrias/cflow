@@ -42,7 +42,7 @@ class AccountsCardsDebtsTest extends DbTestCase
         $rows = $this->pdo->query("SELECT type, kind, excluded_from_reports, original_currency, amount, converted_amount_dop FROM transactions ORDER BY original_currency")->fetchAll(PDO::FETCH_NUM);
         $this->assertSame([['expense', 'opening_balance', 1, 'DOP', '67656.75', '67656.75'], ['expense', 'opening_balance', 1, 'USD', '29.99', null]], $rows);
         // un balance inicial mayor al límite no bloquea, y sin balance inicial no se crean movimientos
-        $z = (int) card_create($this->pdo, $u, 'Vacía', 'debit_card', null, null)['id'];
+        $z = (int) card_create($this->pdo, $u, 'Vacía', 'credit_card', null, null)['id'];
         $this->assertSame(['0.00', '0.00'], array_values($this->cardRow($z)));
         $this->assertSame(2, (int) $this->pdo->query("SELECT COUNT(*) FROM transactions")->fetchColumn());
         try { card_create($this->pdo, $u, 'Mala', 'credit_card', null, null, '-5', 0); $this->fail('aceptó negativo'); } catch (ApiException $e) { $this->assertStringContainsString('negativa', $e->getMessage()); }

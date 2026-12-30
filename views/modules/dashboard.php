@@ -41,6 +41,7 @@
   </div>
 
   <div id="db-onboard"></div>
+  <div id="db-card-alert"></div>
   <div id="db-budget-alert"></div>
 
   <!-- ── Resumen: balance + indicadores del período ── -->

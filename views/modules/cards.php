@@ -1,5 +1,5 @@
 <?php
-// views/modules/cards.php - Módulo para gestión de tarjetas de crédito y débito
+// views/modules/cards.php - Tarjetas de crédito (las de débito antiguas se siguen mostrando)
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (!isset($_SESSION['user_id'])) {
@@ -14,10 +14,19 @@ if (!isset($_SESSION['user_id'])) {
             <div class="cf-stat"><small>Tarjetas</small><b id="sum-count">—</b></div>
             <div class="cf-stat"><small>Deuda DOP</small><b class="is-danger" id="sum-dop">—</b></div>
             <div class="cf-stat"><small>Deuda USD</small><b class="is-danger" id="sum-usd">—</b></div>
-            <div class="cf-stat"><small>Crédito / Débito</small><b id="sum-types">—</b></div>
+            <div class="cf-stat"><small>Próximo pago</small><b id="sum-next">—</b></div>
         </div>
     </div>
     <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createCardModal"><i class="fas fa-plus"></i> Nueva tarjeta</button>
+</div>
+
+<div class="cc-note">
+    <span class="cc-note-icon"><i class="fas fa-circle-info" aria-hidden="true"></i></span>
+    <div>
+        <strong>¿Tu tarjeta es de débito?</strong>
+        No hace falta agregarla aquí, porque el dinero sale de tu cuenta. Agrega en <a href="?module=accounts">Cuentas</a>
+        la cuenta a la que está asociada y registra ahí sus movimientos.
+    </div>
 </div>
 
 <div id="limit-alerts" class="mb-2"></div>
@@ -35,10 +44,10 @@ if (!isset($_SESSION['user_id'])) {
 <!-- Panel detalle / historial (solo móvil) -->
 <div class="card-detail-panel" id="card-detail-panel" style="display:none;">
     <div class="detail-tabs">
-        <button class="detail-tab active" onclick="switchTab(event,'tab-limits')">Límites</button>
+        <button class="detail-tab active" onclick="switchTab(event,'tab-cycle')">Corte y pago</button>
         <button class="detail-tab" onclick="switchTab(event,'tab-history')">Últimos movimientos</button>
     </div>
-    <div id="tab-limits">
+    <div id="tab-cycle">
         <div class="detail-row"><span class="dl">Selecciona una tarjeta</span></div>
     </div>
     <div id="tab-history" style="display:none;">
@@ -61,7 +70,7 @@ if (!isset($_SESSION['user_id'])) {
     <div class="modal-dialog">
         <div class="modal-content cf-modal">
             <div class="modal-header">
-                <h2 class="modal-title h5"><i class="fas fa-plus-circle"></i> Nueva Tarjeta</h2>
+                <h2 class="modal-title h5"><i class="fas fa-plus-circle"></i> Nueva tarjeta de crédito</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -69,13 +78,7 @@ if (!isset($_SESSION['user_id'])) {
                     <label class="form-label" for="card-name">Nombre de la tarjeta</label>
                     <input type="text" id="card-name" maxlength="100" class="form-control" placeholder="Ej: Visa Platinum" required>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label" for="card-type">Tipo</label>
-                    <select id="card-type" class="form-control" required>
-                        <option value="debit_card">Tarjeta de Débito</option>
-                        <option value="credit_card">Tarjeta de Crédito</option>
-                    </select>
-                </div>
+                <p class="cc-hint">Solo de crédito. Las compras con débito se registran en la cuenta asociada a esa tarjeta.</p>
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label" for="card-limit-usd">Límite (USD)</label>
@@ -85,6 +88,17 @@ if (!isset($_SESSION['user_id'])) {
                         <label class="form-label" for="card-limit-dop">Límite (DOP)</label>
                         <input type="number" step="0.01" id="card-limit-dop" class="form-control" placeholder="Opcional">
                     </div>
+                </div>
+                <div class="row cc-dates-fields d-none">
+                    <div class="col-6 mb-3">
+                        <label class="form-label" for="card-cut-day">Día de corte</label>
+                        <select id="card-cut-day" class="form-control cc-day"></select>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label" for="card-due-day">Día límite de pago</label>
+                        <select id="card-due-day" class="form-control cc-day"></select>
+                    </div>
+                    <div class="col-12"><p class="cc-hint">Salen en tu estado de cuenta. Con ellas ves el balance al corte y recibes avisos.</p></div>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
@@ -128,10 +142,10 @@ if (!isset($_SESSION['user_id'])) {
                     <label class="form-label" for="edit-card-name">Nombre de la tarjeta</label>
                     <input type="text" id="edit-card-name" maxlength="100" class="form-control" placeholder="Ej: Visa Platinum" required>
                 </div>
-                <div class="mb-3">
+                <div class="mb-3 d-none" id="edit-type-wrap">
                     <label class="form-label" for="edit-card-type">Tipo</label>
                     <select id="edit-card-type" class="form-control" required>
-                        <option value="debit_card">Tarjeta de Débito</option>
+                        <option value="debit_card">Débito (como está)</option>
                         <option value="credit_card">Tarjeta de Crédito</option>
                     </select>
                 </div>
@@ -144,6 +158,17 @@ if (!isset($_SESSION['user_id'])) {
                         <label class="form-label" for="edit-card-limit-dop">Límite (DOP)</label>
                         <input type="number" step="0.01" id="edit-card-limit-dop" class="form-control" placeholder="Opcional">
                     </div>
+                </div>
+                <div class="row cc-dates-fields d-none">
+                    <div class="col-6 mb-3">
+                        <label class="form-label" for="edit-card-cut-day">Día de corte</label>
+                        <select id="edit-card-cut-day" class="form-control cc-day"></select>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label" for="edit-card-due-day">Día límite de pago</label>
+                        <select id="edit-card-due-day" class="form-control cc-day"></select>
+                    </div>
+                    <div class="col-12"><p class="cc-hint">Salen en tu estado de cuenta. Con ellas ves el balance al corte y recibes avisos.</p></div>
                 </div>
                 <div class="alert alert-warning">
                     <i class="fas fa-info-circle"></i>

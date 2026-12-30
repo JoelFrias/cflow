@@ -41,105 +41,158 @@
 
 
 /* =============================================
-   SHARED CARD INTERNALS
+   AVISO DE DÉBITO
    ============================================= */
-.card-header-row {
+.cc-note {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--cf-blue-bg);
+    border: 1px solid var(--cf-blue-bd);
+    color: var(--cf-ink-2);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.45;
 }
-.card-type-badge {
-    font-size: 10px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 20px;
-    display: inline-block;
-    letter-spacing: 0.03em;
-}
-.badge-credit { background: var(--danger-light); color: var(--danger-mid); }
-.badge-debit  { background: var(--info-light);   color: var(--info-mid); }
+.cc-note strong { display: block; color: var(--cf-blue-ink); }
+.cc-note a { color: var(--cf-blue-ink); font-weight: 600; text-decoration: underline; }
+.cc-note-icon { color: var(--cf-blue-ink); font-size: 18px; line-height: 1.3; }
+.cc-hint { font-size: 12px; color: var(--cf-faint); margin: -4px 0 14px; }
 
-.card-edit-btn {
-    width: 28px;
-    height: 28px;
+/* =============================================
+   LA TARJETA (texto blanco sobre degradados oscuros, igual en claro y oscuro)
+   ============================================= */
+.cc-face {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    border-radius: 16px;
+    padding: 16px 16px 14px;
+    background: linear-gradient(135deg, #172554, #1d4ed8);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .18);
+    margin-bottom: 12px;
+}
+.cc-face-1 { background: linear-gradient(135deg, #042f2e, #0f766e); }
+.cc-face-2 { background: linear-gradient(135deg, #2e1065, #6d28d9); }
+.cc-face-3 { background: linear-gradient(135deg, #0f172a, #475569); }
+.cc-face-4 { background: linear-gradient(135deg, #4c0519, #9d174d); }
+.cc-face::after {                       /* brillo decorativo */
+    content: '';
+    position: absolute;
+    width: 220px; height: 220px;
+    right: -80px; top: -110px;
     border-radius: 50%;
-    border: 1px solid var(--cf-border);
-    background: var(--cf-surface-2);
-    color: var(--cf-faint);
-    font-size: 11px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    background: rgba(255, 255, 255, .09);
+    pointer-events: none;
+}
+.cc-face-top { display: flex; align-items: center; gap: 10px; }
+.cc-chip {
+    width: 34px; height: 25px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #fde68a, #d4a017);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+}
+.cc-kind { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.cc-edit {
+    position: relative; z-index: 1;
+    margin-left: auto;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font-size: 12px;
     cursor: pointer;
-    transition: all 0.18s;
-    flex-shrink: 0;
 }
-.card-edit-btn:hover {
-    background: var(--info-light);
-    border-color: var(--info-mid);
-    color: var(--info-mid);
-}
+.cc-edit:hover { background: rgba(255, 255, 255, .28); }
+.cc-name { font-size: 17px; font-weight: 700; margin: 14px 0 10px; overflow-wrap: anywhere; }
+.cc-debts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; }
+.cc-debts > div { flex: 1 1 auto; }
+.cc-debts small { display: block; font-size: 10px; opacity: .8; text-transform: uppercase; letter-spacing: .05em; }
+.cc-debts b { font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-usage { margin-top: 10px; }
+.cc-usage-text { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; opacity: .9; }
+.cc-track { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); margin-top: 4px; overflow: hidden; }
+.cc-fill { height: 100%; border-radius: 3px; background: #fff; }
+.cc-fill.is-high { background: #fcd34d; }
+.cc-fill.is-full { background: #fca5a5; }
 
-.card-name { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--cf-ink); }
-
-.balances-row { display: flex; gap: 10px; margin-bottom: 12px; }
-.balance-box {
-    flex: 1;
-    background: var(--cf-surface-2);
+/* =============================================
+   ESTADO, FECHAS Y BALANCE AL CORTE
+   ============================================= */
+.cc-status {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
     border-radius: 10px;
     padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
 }
-.bal-label { font-size: 10px; color: var(--muted); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
-.bal-amount { font-size: 15px; font-weight: 700; }
-.bal-zero   { color: var(--cf-faint); }
-.bal-debt   { color: var(--danger-mid); }
+.cc-status i { margin-top: 2px; }
+.cc-status-danger { background: var(--cf-red-bg);   color: var(--cf-red-ink); border: 1px solid var(--cf-red-bd); }
+.cc-status-warn   { background: var(--cf-amber-bg); color: var(--cf-amber-ink); }
+.cc-status-info   { background: var(--cf-blue-bg);  color: var(--cf-blue-ink); }
+.cc-status-ok     { background: var(--cf-green-bg); color: var(--cf-green-ink); }
 
-.mini-progress {
-    height: 3px;
-    background: var(--cf-border);
-    border-radius: 2px;
-    overflow: hidden;
-    margin-top: 5px;
+.cc-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.cc-date { background: var(--cf-surface-2); border: 1px solid var(--cf-border); border-radius: 10px; padding: 9px 11px; }
+.cc-date small { display: block; font-size: 10px; color: var(--cf-faint); text-transform: uppercase; letter-spacing: .04em; }
+.cc-date b { display: block; font-size: 17px; color: var(--cf-ink); }
+.cc-date span { font-size: 11px; color: var(--cf-muted); }
+.cc-date.is-near { background: var(--cf-amber-bg); }
+.cc-date.is-near b, .cc-date.is-near span { color: var(--cf-amber-ink); }
+.cc-date.is-late { background: var(--cf-red-bg); border-color: var(--cf-red-bd); }
+.cc-date.is-late b, .cc-date.is-late span { color: var(--cf-red-ink); }
+
+.cc-statement { border: 1px solid var(--cf-border); border-radius: 10px; margin-bottom: 12px; }
+.cc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--cf-border);
 }
-.mini-bar { height: 100%; border-radius: 2px; }
-.bar-ok     { background: var(--success-mid); }
-.bar-warn   { background: var(--warn-mid); }
-.bar-danger { background: var(--danger-mid); }
+.cc-row:last-child { border-bottom: 0; }
+.cc-row span { color: var(--cf-muted); }
+.cc-row b { color: var(--cf-ink); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.cc-row.is-owed b  { color: var(--cf-red-ink); font-size: 13.5px; }
+.cc-row.is-clear b { color: var(--cf-green-ink); }
+.cc-nodates { text-align: center; border: 1px dashed var(--cf-border-2); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.cc-nodates p { font-size: 12px; color: var(--cf-muted); margin-bottom: 8px; }
+.cc-nodates .card-action-btn { flex: none; padding: 8px 14px; gap: 7px; }
 
-.card-limit-hint { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-.card-actions-row { display: flex; gap: 7px; margin-top: 2px; }
+.card-actions-row { display: flex; gap: 6px; margin-top: auto; }
 .card-action-btn {
     flex: 1;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 7px 4px;
-    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 9px 2px 7px;
+    border-radius: 10px;
     border: 1px solid var(--cf-border);
     background: var(--cf-surface);
     color: var(--cf-ink);
     cursor: pointer;
-    text-align: center;
+    min-width: 0;
     transition: background 0.15s;
-    white-space: nowrap;
 }
+.card-action-btn i { font-size: 14px; }
 .card-action-btn:hover { background: var(--cf-surface-2); }
 .card-action-btn.btn-expense { background: var(--info-light);   border-color: transparent; color: var(--info-mid); }
 .card-action-btn.btn-pay    { background: var(--success-light); border-color: transparent; color: var(--success-mid); }
 .card-action-btn.btn-credit { background: var(--credit-light);  border-color: transparent; color: var(--credit-mid); }
-
-.card-limit-alert {
-    font-size: 11px;
-    padding: 5px 9px;
-    border-radius: 7px;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-.alert-over { background: var(--danger-light); color: var(--danger-mid); }
-.alert-near { background: var(--warn-light);   color: var(--warn-mid); }
+.card-action-btn.btn-remove { color: var(--cf-danger); }
+.cc-nodates .card-action-btn { display: inline-flex; flex-direction: row; font-size: 12px; }
 
 /* =============================================
    MOBILE: SLIDER (max 767px)
@@ -167,8 +220,10 @@
         scroll-snap-stop: always;
         background: var(--cf-surface);
         border: var(--soft-border);
-        border-radius: var(--card-radius);
-        padding: 16px;
+        border-radius: 20px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
         transition: border-color 0.2s;
     }
     .card-slide.is-active { border-color: var(--cf-blue-ink); border-width: 1.5px; }
@@ -220,6 +275,8 @@
     .detail-row:last-child { border-bottom: none; }
     .detail-row .dl { color: var(--muted); }
     .detail-row .dr { font-weight: 500; }
+    #tab-cycle { padding: 12px 12px 0; }
+    #tab-cycle .detail-row { padding: 0 2px 12px; }
     .tx-row {
         display: flex;
         align-items: center;
@@ -250,12 +307,15 @@
         display: grid !important;
         grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
         gap: 16px;
+        align-items: start;
     }
     .card-desktop-item {
         background: var(--cf-surface);
         border: var(--soft-border);
-        border-radius: var(--card-radius);
-        padding: 18px;
+        border-radius: 20px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
     }
 }
 

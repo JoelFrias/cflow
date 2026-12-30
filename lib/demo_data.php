@@ -21,7 +21,9 @@ function demo_basic(PDO $pdo, int $uid): array
     return [
         'cash' => (int) account_create($pdo, $uid, 'Efectivo', 'cash', 'DOP', 5000)['id'],
         'bank' => (int) account_create($pdo, $uid, 'Banco Popular', 'bank', 'DOP', 40000)['id'],
-        'card' => (int) card_create($pdo, $uid, 'Visa Clásica', 'credit_card', 1000, 50000)['id'],
+        // corte hace ~17 días y pago en 4: así se ven el balance al corte y el aviso de vencimiento
+        'card' => (int) card_create($pdo, $uid, 'Visa Clásica', 'credit_card', 1000, 50000, 0, 0,
+            date('j', strtotime('-17 days')), date('j', strtotime('+4 days')))['id'],
     ];
 }
 

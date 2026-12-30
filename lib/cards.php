@@ -2,8 +2,11 @@
 // lib/cards.php — Tarjetas (débito/crédito): saldo separado por moneda en balance_usd / balance_dop.
 
 require_once __DIR__ . '/adjustments.php';
+require_once __DIR__ . '/card_cycle.php';
 
 const CARD_KINDS = ['debit_card', 'credit_card'];
+// Las de débito ya no se crean (el dinero sale de una cuenta); las que existían siguen funcionando.
+const CARD_DEBIT_HELP = 'Aquí solo se registran tarjetas de crédito. Si es de débito, agrega en Cuentas la cuenta a la que está asociada y registra ahí sus movimientos.';
 
 function card_lock(PDO $pdo, int $uid, int $id): array
 {
@@ -30,10 +33,13 @@ function card_validate(string $name, string $type): void
  * Crea la tarjeta. $initial_usd / $initial_dop = balance (deuda) con el que ya viene la tarjeta.
  * Igual que el saldo inicial de las cuentas: queda como movimiento "Saldo inicial" auditable,
  * fuera de reportes (no cuenta como gasto del mes ni afecta presupuestos/dashboard).
+ * $cut_day / $due_day: días de corte y de pago (opcionales; sin la migración 013 se ignoran).
  */
-function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limit_usd, mixed $limit_dop, mixed $initial_usd = 0, mixed $initial_dop = 0): array
+function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limit_usd, mixed $limit_dop, mixed $initial_usd = 0, mixed $initial_dop = 0, mixed $cut_day = null, mixed $due_day = null): array
 {
     card_validate($name, $type);
+    if ($type !== 'credit_card') throw new ApiException(CARD_DEBIT_HELP);
+    [$cut, $due] = card_days($cut_day, $due_day);
     $limit_usd = card_limit($limit_usd);
     $limit_dop = card_limit($limit_dop);
     $ini = ['USD' => round(money_in($initial_usd ?: 0), 2), 'DOP' => round(money_in($initial_dop ?: 0), 2)];
@@ -44,6 +50,9 @@ function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limi
         $pdo->prepare("INSERT INTO accounts (user_id, name, type, credit_limit_usd, credit_limit_dop, balance_usd, balance_dop)
                        VALUES (?,?,?,?,?,?,?)")->execute([$uid, $name, $type, $limit_usd, $limit_dop, $ini['USD'], $ini['DOP']]);
         $id = (int) $pdo->lastInsertId();
+        if ($cut !== null && card_cycle_ready($pdo)) {
+            $pdo->prepare("UPDATE accounts SET cut_day = ?, due_day = ? WHERE id = ?")->execute([$cut, $due, $id]);
+        }
         foreach ($ini as $cur => $amount) {
             if ($amount <= 0) continue;
             $pdo->prepare("INSERT INTO transactions (user_id, account_id, category_id, type, kind, excluded_from_reports, amount,
@@ -59,15 +68,20 @@ function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limi
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
-function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mixed $limit_usd, mixed $limit_dop): void
+function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mixed $limit_usd, mixed $limit_dop, mixed $cut_day = null, mixed $due_day = null): void
 {
     if ($id <= 0) throw new ApiException('ID de tarjeta inválido.');
     card_validate($name, $type);
+    $days = $cut_day === null && $due_day === null ? null : card_days($cut_day, $due_day);   // null: no se tocan
     $pdo->beginTransaction();
     try {
-        card_lock($pdo, $uid, $id);
+        if (card_lock($pdo, $uid, $id)['type'] !== 'debit_card' && $type === 'debit_card') throw new ApiException(CARD_DEBIT_HELP);
         $pdo->prepare("UPDATE accounts SET name = ?, type = ?, credit_limit_usd = ?, credit_limit_dop = ? WHERE id = ? AND user_id = ?")
             ->execute([$name, $type, card_limit($limit_usd), card_limit($limit_dop), $id, $uid]);
+        if ($days !== null && card_cycle_ready($pdo)) {
+            $pdo->prepare("UPDATE accounts SET cut_day = ?, due_day = ? WHERE id = ?")
+                ->execute([...($type === 'credit_card' ? $days : [null, null]), $id]);
+        }
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
@@ -246,6 +260,7 @@ function card_delete_transaction(PDO $pdo, int $uid, int $card_id, int $tx_id): 
  * Tarjetas del usuario con sus totales y avisos de límite, más lo que necesitan los formularios:
  * cuentas desde las que se puede pagar y categorías de gasto/ingreso (sin las internas de ajuste).
  * cards_near_limit: uso > 80 % del límite; cards_over_limit: ≥ 100 % (por moneda).
+ * Cada tarjeta de crédito con fechas lleva 'cycle' (ver card_cycle()).
  */
 function card_list(PDO $pdo, int $user_id): array
 {
@@ -309,7 +324,12 @@ function card_list(PDO $pdo, int $user_id): array
         }
     }
 
+    $cycles = card_cycles($pdo, $user_id, $cards);
+    foreach ($cards as &$card) $card['cycle'] = $cycles[(int) $card['id']] ?? null;
+    unset($card);
+
     return [
+        'cycle_ready'       => card_cycle_ready($pdo),
         'cards'             => $cards,
         'pay_accounts'      => $dop_accounts,
         'categories'        => $categories,

@@ -334,7 +334,7 @@ class DashboardQueriesTest extends DbTestCase
         account_create($this->pdo, $u, 'Dólares', 'bank', 'USD', 900);
         $off = account_create($this->pdo, $u, 'Cerrada', 'cash', 'DOP', 5000)['id'];
         $this->pdo->prepare("UPDATE accounts SET is_active = 0 WHERE id = ?")->execute([$off]);
-        card_create($this->pdo, $u, 'Débito', 'debit_card', null, null);
+        $this->makeDebitCard($u);
         card_create($this->pdo, $u, 'Visa', 'credit_card', '1000', '50000');
 
         $r = dash_accounts($this->pdo, $u);

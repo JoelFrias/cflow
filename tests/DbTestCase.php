@@ -38,6 +38,13 @@ abstract class DbTestCase extends TestCase
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** Tarjeta de débito de las que ya existían: card_create() ya no las crea. */
+    protected function makeDebitCard(int $uid, string $name = 'Débito'): int
+    {
+        $this->pdo->prepare("INSERT INTO accounts (user_id, name, type) VALUES (?, ?, 'debit_card')")->execute([$uid, $name]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
     protected function balance(int $accountId): float
     {
         $st = $this->pdo->prepare('SELECT balance FROM accounts WHERE id = ?');
