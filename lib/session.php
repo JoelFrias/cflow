@@ -50,7 +50,7 @@ if (session_status() === PHP_SESSION_NONE) {
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
-        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
         // CSP mínima: el proyecto usa scripts inline, por eso no se restringe script-src todavía.
         header("Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'");
         if ($isHttps) header('Strict-Transport-Security: max-age=31536000');

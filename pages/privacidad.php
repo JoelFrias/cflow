@@ -51,6 +51,7 @@ public_page_start([
             <p>Solo con los proveedores técnicos necesarios para que CFlow funcione:</p>
             <ul>
                 <li><strong>Alojamiento:</strong> InfinityFree (iFastNet), donde se almacenan la aplicación y la base de datos.</li>
+                <li><strong>Dictado por voz:</strong> en «Registrar por voz», lo que hablas lo convierte a texto tu teclado o tu navegador (Apple, Google u otro, según el dispositivo), con sus propias condiciones. CFlow no recibe ni guarda el audio: solo los movimientos que confirmes.</li>
                 <li><strong>Correo (Google, Gmail):</strong> envía los correos para confirmar tu dirección y recuperar la contraseña, y nos entrega los errores y sugerencias que envíes desde la app (tu mensaje, nombre, usuario, correo y tipo de navegador). La app no adjunta tus datos financieros.</li>
                 <li><strong>Redes de distribución de contenido (jsDelivr, cdnjs, jQuery CDN):</strong> entregan las librerías de la interfaz (Bootstrap, iconos, gráficos). Al descargarlas reciben tu IP y datos básicos del navegador, como en cualquier sitio web.</li>
 <?php if ($ga): ?>

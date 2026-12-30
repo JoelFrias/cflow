@@ -30,6 +30,7 @@ const CF_MODULES = [
     'reminders'    => ['title' => 'Recordatorios',     'icon' => 'fa-bell',             'bottom' => false],
     'budgets'      => ['title' => 'Presupuestos',      'icon' => 'fa-chart-pie',        'bottom' => false],
     'recurring'    => ['title' => 'Recurrentes',       'icon' => 'fa-redo-alt',         'bottom' => false],
+    'voice'        => ['title' => 'Registrar por voz', 'icon' => 'fa-microphone',     'bottom' => false, 'drawer' => 'Registrar<br>por voz', 'tool' => true],
     'adjustments'  => ['title' => 'Ajustes de saldos', 'icon' => 'fa-sliders-h',        'bottom' => false, 'drawer' => 'Ajustes de<br>saldos', 'tab' => 'Ajustes de saldos', 'tool' => true],
     'categories'   => ['title' => 'Categorías',        'icon' => 'fa-tags',             'bottom' => false, 'tool' => true],
     'suggestions'  => ['title' => 'Errores y sugerencias', 'icon' => 'fa-comment-dots', 'bottom' => false, 'drawer' => 'Errores y<br>sugerencias', 'tool' => true],

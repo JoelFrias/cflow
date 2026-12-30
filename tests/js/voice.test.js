@@ -1,0 +1,89 @@
+// tests/js/voice.test.js — lo que se dicta → movimientos propuestos (assets/js/voice-parser.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { parse } = require('../../assets/js/voice-parser.js');
+
+const ctx = {
+  today: '2026-12-30',   // miércoles
+  accounts: [
+    { id: 1, name: 'Efectivo', type: 'cash', currency_code: 'DOP' },
+    { id: 2, name: 'Cuenta Popular', type: 'bank', currency_code: 'DOP' },
+    { id: 3, name: 'Banreservas', type: 'bank', currency_code: 'DOP' },
+  ],
+  cards: [
+    { id: 7, name: 'Visa Popular', type: 'credit_card' },
+    { id: 8, name: 'Mastercard BHD', type: 'credit_card' },
+  ],
+  incomeCategories: [{ id: 20, name: 'Salario' }, { id: 21, name: 'Otros ingresos' }, { id: 22, name: 'Ajuste a favor', is_adjustment: 1 }],
+  expenseCategories: [
+    { id: 30, name: 'Alimentación' }, { id: 31, name: 'Transporte' }, { id: 32, name: 'Salud' }, { id: 33, name: 'Entretenimiento' },
+    { id: 34, name: 'Vivienda' }, { id: 35, name: 'Pago de deuda' }, { id: 36, name: 'Otros gastos' },
+  ],
+};
+const one = text => { const r = parse(text, ctx); assert.equal(r.length, 1, `${text} → ${JSON.stringify(r)}`); return r[0]; };
+const has = (item, expected) => Object.entries(expected).forEach(([k, v]) => assert.equal(item[k], v, `${k} en ${JSON.stringify(item)}`));
+
+test('gasto con tarjeta nombrada', () => {
+  has(one('Gasté 500 en comida con la Visa Popular'), { kind: 'card', amount: 500, cardId: 7, currency: 'DOP', categoryId: 30, description: 'Comida', date: '2026-12-30' });
+});
+
+test('dos gastos: la fecha y el efectivo valen para ambos', () => {
+  const r = parse('Ayer gasté 1,200 en gasolina y 300 en taxi, todo en efectivo', ctx);
+  assert.equal(r.length, 2);
+  has(r[0], { kind: 'expense', amount: 1200, accountId: 1, categoryId: 31, date: '2026-12-29', description: 'Gasolina' });
+  has(r[1], { kind: 'expense', amount: 300, accountId: 1, categoryId: 31, date: '2026-12-29', description: 'Taxi' });
+});
+
+test('ingreso con montos en palabras', () => {
+  has(one('Me pagaron veinticinco mil pesos de sueldo en la cuenta Popular'), { kind: 'income', amount: 25000, accountId: 2, categoryId: 20, description: 'Sueldo' });
+  has(one('recibí 3 mil quinientos en efectivo'), { kind: 'income', amount: 3500, accountId: 1, categoryId: 21, categoryGuessed: true });
+});
+
+test('transferencias, retiros y depósitos', () => {
+  has(one('Pasé dos mil quinientos de Banreservas a efectivo'), { kind: 'transfer', amount: 2500, accountId: 3, toAccountId: 1 });
+  has(one('Retiré 3000 del Popular'), { kind: 'transfer', amount: 3000, accountId: 2, toAccountId: 1 });
+  has(one('Deposité 1500 en Banreservas'), { kind: 'transfer', amount: 1500, accountId: 1, toAccountId: 3 });
+});
+
+test('una cantidad no es un monto', () => {
+  has(one('Compré 12 huevos por 150 pesos en efectivo'), { amount: 150, description: '12 huevos', categoryId: 30, accountId: 1 });
+  has(one('compré 2 panes de 50'), { amount: 50 });
+});
+
+test('pagar la tarjeta no es un gasto con la tarjeta', () => {
+  has(one('Pagué 5000 de la tarjeta Visa'), { kind: 'card_payment', amount: 5000 });
+  has(one('pagué la Visa Popular, 2000'), { kind: 'card_payment' });
+  has(one('pagué 500 de gasolina con la tarjeta BHD'), { kind: 'card', cardId: 8, categoryId: 31 });
+});
+
+test('dólares, fechas y categorías habituales', () => {
+  has(one('Pagué US$20 de Netflix con la mastercard'), { kind: 'card', cardId: 8, currency: 'USD', amount: 20, categoryId: 33, description: 'Netflix' });
+  has(one('el 15 gasté quinientos en la farmacia'), { date: '2026-12-15', amount: 500, categoryId: 32, description: 'Farmacia' });
+  has(one('el lunes pagué 12,000 de alquiler'), { date: '2026-12-28', amount: 12000, categoryId: 34 });
+  has(one('hace tres días gasté 75 en el colmado'), { date: '2026-12-27', amount: 75 });
+  has(one('el 3 de enero gasté 100'), { date: '2026-01-03', amount: 100 });
+});
+
+test('lo que falta queda vacío para completarlo', () => {
+  has(one('gasté 500 en comida con la tarjeta'), { kind: 'card', cardId: null });
+  has(one('gasté 500 en comida'), { accountId: null });
+  const r = parse('gasté 500 en comida y compré ropa', ctx);
+  assert.equal(r.length, 2);
+  has(r[1], { amount: null, description: 'Ropa' });
+});
+
+test('varias acciones seguidas, con y sin conectores', () => {
+  assert.deepEqual(parse('gasté 500 en taxi 300 en comida', ctx).map(i => i.amount), [500, 300]);
+  assert.deepEqual(parse('gasté 500 en pan y queso', ctx).map(i => [i.amount, i.description]), [[500, 'Pan queso']]);
+  assert.deepEqual(parse('Ayer gasté 200 en el colmado. Hoy 90 en el metro', ctx).map(i => i.date), ['2026-12-29', '2026-12-30']);
+});
+
+test('las órdenes al teléfono no entran en la descripción', () => {
+  has(one('Anota 800 de gasolina con la visa'), { kind: 'card', description: 'Gasolina' });
+  has(one('Ponme un gasto de 1500 en el supermercado'), { amount: 1500, description: 'Supermercado' });
+});
+
+test('sin ningún movimiento no propone nada', () => {
+  assert.deepEqual(parse('hola, probando el micrófono', ctx), []);
+  assert.deepEqual(parse('', ctx), []);
+});

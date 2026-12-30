@@ -1,0 +1,27 @@
+/* assets/css/modules/voice.css — módulo «Registrar por voz». Prefijo «voz-». */
+.voz-box, .voz-item { max-width: 640px; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 16px; margin-bottom: 12px; }
+.voz-box textarea { resize: vertical; font-size: 16px; }
+.voz-hint { margin: 8px 0 12px; color: var(--cf-muted); font-size: 13px; }
+.voz-actions { display: flex; gap: 8px; }
+.voz-actions .btn { flex: 1; min-height: 44px; }
+.voz-actions .is-on { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
+.voz-help { margin-top: 12px; color: var(--cf-muted); font-size: 13px; }
+.voz-help summary { cursor: pointer; font-weight: 600; }
+.voz-help ul { margin: 8px 0; padding-left: 18px; }
+.voz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.voz-title { font-weight: 700; color: var(--cf-ink); }
+.voz-title i { margin-right: 6px; color: var(--cf-primary); }
+.voz-remove { width: 36px; height: 36px; border: 0; border-radius: 8px; background: var(--cf-surface-2); color: var(--cf-muted); cursor: pointer; }
+.voz-ok { color: var(--cf-green-ink); font-weight: 600; font-size: 13px; }
+.voz-phrase { margin: 4px 0 10px; color: var(--cf-faint); font-size: 12.5px; overflow-wrap: anywhere; }
+.voz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.voz-field.is-wide { grid-column: 1 / -1; }
+.voz-field .form-label { margin-bottom: 2px; font-size: 12px; }
+.voz-field.is-missing .form-control, .voz-field.is-missing .form-select { border-color: var(--cf-red-bd); background-color: var(--cf-red-bg); }
+.voz-guess { color: var(--cf-faint); font-weight: 500; }
+.voz-note { margin: 10px 0 0; font-size: 13px; color: var(--cf-muted); }
+.voz-note.is-error { color: var(--cf-red-ink); }
+.voz-note.is-warn { color: var(--cf-ink-2); }
+.voz-item.is-skipped { border-style: dashed; }
+.voz-footer { max-width: 640px; }
+.voz-footer .btn { width: 100%; min-height: 48px; font-weight: 600; }

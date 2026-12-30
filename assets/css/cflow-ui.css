@@ -73,6 +73,9 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:fo
   box-shadow: 0 8px 24px rgba(37,99,235,.4); cursor: pointer;
   transition: transform .15s, box-shadow .15s;
 }
+.cf-fab-voice { bottom: 90px; right: 25px; width: 46px; height: 46px; font-size: 18px; background: var(--cf-surface); color: var(--cf-primary); border: 1px solid var(--cf-border); text-decoration: none; }
+.cf-fab-voice:hover { color: var(--cf-primary); }
+@media (max-width: 991px) { .cf-fab.cf-fab-voice { bottom: 162px; right: 21px; } }
 .cf-fab:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 12px 28px rgba(37,99,235,.5); }
 .cf-fab .cf-fab-tip {
   position: absolute; right: 66px; white-space: nowrap; background: #18181b; color: #fff;
