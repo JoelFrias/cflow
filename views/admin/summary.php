@@ -1,5 +1,5 @@
 <?php
-/* Resumen. Recibe $summary (lib/admin_users.php). */
+/* Resumen. Recibe $summary (lib/admin_users.php) y $alerts (lib/admin_ops.php). */
 $days  = $summary['days'];
 $max   = max(1, ...array_values($days));
 $power = 10 ** (int) floor(log10($max));
@@ -10,6 +10,10 @@ $short = fn(string $d) => (int) substr($d, 8) . ' ' . $months[substr($d, 5, 2)];
 $labels = array_keys($days);
 
 $pending = [];
+if ($alerts['suggestions']) $pending[] = [$alerts['suggestions'] . ' sugerencia(s) o error(es) sin leer', '/admin?s=sugerencias'];
+if ($alerts['errors'])      $pending[] = [$alerts['errors'] . ' error(es) de la app en las últimas 24 h', '/admin?s=errores'];
+if ($alerts['mail_failed']) $pending[] = [$alerts['mail_failed'] . ' correo(s) que no salieron en las últimas 24 h', '/admin?s=correo'];
+if ($alerts['blocked'])     $pending[] = [$alerts['blocked'] . ' bloqueo(s) por demasiados intentos', '/admin?s=seguridad'];
 if ($summary['unconfirmed']) $pending[] = [$summary['unconfirmed'] . ' con el correo sin confirmar', '/admin?s=usuarios&f=sin_confirmar'];
 if ($summary['suspended'])   $pending[] = [$summary['suspended'] . ' suspendida(s)', '/admin?s=usuarios&f=suspendidos'];
 if ($summary['signups'])     $pending[] = [$summary['signups'] . ' registro(s) esperando que confirmen el correo (todavía no son cuentas)', null];

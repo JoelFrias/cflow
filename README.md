@@ -178,6 +178,15 @@ Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo.
 
 **Cuentas de prueba** (sección del panel): se crean con datos de ejemplo (vacía, básica, completa o 3,000 movimientos), se reinician, se borran y puedes «Entrar como» ellas, o usar su usuario y contraseña en otro dispositivo. No envían correos y nada de esto puede tocar la cuenta de una persona real.
 
+**Operación** (con `database/migrations/011_admin_ops.sql` corrida después de la 010):
+
+- **Sugerencias:** lo enviado desde «Errores y sugerencias» queda guardado además de llegar por correo; se marca como nueva, en curso o hecha y se responde desde ahí.
+- **Errores:** fallos de PHP y de JavaScript agrupados, con cuántas veces y cuándo. No se guardan cifras, correos ni textos entre comillas.
+- **Correo:** si está configurado, envíos recientes (dirección oculta en parte) y correo de prueba.
+- **Seguridad:** quién está bloqueado por demasiados intentos, con botón para desbloquear.
+
+Errores y correos se borran a los 30 días y el registro del panel a los 12 meses, al abrir el panel (no hay cron).
+
 Si pierdes el teléfono **y** los códigos, o cambia `APP_KEY`: `UPDATE users SET totp_secret = NULL, totp_recovery = NULL, totp_last_step = 0 WHERE username = 'el_usuario_admin';` y vuelve al paso 5.
 
 ## Estructura del proyecto

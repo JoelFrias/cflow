@@ -275,6 +275,7 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        if ($e->getCode() !== '23000') app_log_exception($e);        // un duplicado no es un fallo
         // Fallback ante violación de unique constraint por race condition
         if (str_contains($e->getMessage(), 'username')) json_out(false, 'El nombre de usuario ya existe.');
         if (str_contains($e->getMessage(), 'email'))    json_out(false, 'El email ya existe.');

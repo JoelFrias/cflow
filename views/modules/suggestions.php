@@ -1,9 +1,9 @@
 <?php
-// views/modules/suggestions.php — Errores y sugerencias: llegan por correo (ajax/suggestions.php)
+// views/modules/suggestions.php — Errores y sugerencias (ajax/suggestions.php): llegan al panel y por correo
 ?>
 
 <div class="rep-card">
-    <p class="rep-intro">¿Algo falló o se te ocurre una mejora? Escríbelo aquí. Nos llega por correo y podemos responderte.</p>
+    <p class="rep-intro">¿Algo falló o se te ocurre una mejora? Escríbelo aquí. Lo leemos y podemos responderte por correo.</p>
 
     <fieldset class="rep-types">
         <legend class="form-label">¿Qué quieres enviar?</legend>

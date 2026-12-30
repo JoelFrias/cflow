@@ -221,12 +221,7 @@ class TestAccountsTest extends DbTestCase
         $this->assertTrue(account_send_verification($this->pdo, $user));
         $this->assertFalse(account_email_required($this->pdo, $id), 'y no se queda fuera por no confirmar');
         $this->assertTrue(mail_send('quien@prueba.invalid', 'x', 'x', 'x'));
-        try {
-            suggestion_send($this->pdo, $id, 'bug', 'Un mensaje de prueba bastante largo', 'ua');
-            $this->fail('envió la sugerencia');
-        } catch (ApiException $e) {
-            $this->assertStringContainsString('Cuenta de prueba', $e->getMessage());
-        }
+        suggestion_send($this->pdo, $id, 'bug', 'Un mensaje de prueba bastante largo', 'ua');   // queda en el panel
         $this->assertSame([], $sent);
     }
 

@@ -6,7 +6,10 @@
 // MAIL_FEEDBACK_TO, a quién llegan las sugerencias). Sin ellos la
 // app funciona igual y no ofrece nada que dependa del correo.
 //
-// Para un correo nuevo: [$html, $texto] = mail_body(…); mail_send($para, $asunto, $html, $texto);
+// Para un correo nuevo: [$html, $texto] = mail_body(…); mail_send($para, $asunto, $html, $texto, '', $tipo, $idUsuario);
+// Cada envío queda anotado para el panel (lib/app_log.php), con la dirección oculta en parte.
+
+require_once __DIR__ . '/app_log.php';
 
 const MAIL_KEYS = ['MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_NAME', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_FEEDBACK_TO'];
 
@@ -52,10 +55,14 @@ function mail_body(string $title, string $intro, string $button, string $url, st
 }
 
 /** Envía un correo. Devuelve false (y lo anota en el log) si no se pudo; nunca lanza. */
-function mail_send(string $to, string $subject, string $html, string $text, string $replyTo = ''): bool
+function mail_send(string $to, string $subject, string $html, string $text, string $replyTo = '', string $kind = 'otro', ?int $userId = null): bool
 {
     if (str_ends_with(strtolower($to), '@prueba.invalid')) return true;   // cuentas de prueba del panel: no existen
-    if (isset($GLOBALS['CF_MAIL_TRANSPORT'])) return (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text, $replyTo);
+    if (isset($GLOBALS['CF_MAIL_TRANSPORT'])) {
+        $ok = (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text, $replyTo);
+        app_mail_record($kind, $to, $ok, $ok ? '' : 'El envío falló', $userId);
+        return $ok;
+    }
     if (!mail_enabled()) return false;
 
     require_once __DIR__ . '/../third_party/phpmailer/Exception.php';
@@ -83,9 +90,12 @@ function mail_send(string $to, string $subject, string $html, string $text, stri
         $m->isHTML(true);
         $m->Body    = $html;
         $m->AltBody = $text;
-        return $m->send();
+        $ok = $m->send();
+        app_mail_record($kind, $to, $ok, '', $userId);
+        return $ok;
     } catch (Throwable $e) {
         error_log('mail_send: ' . $e->getMessage());
+        app_mail_record($kind, $to, false, $e->getMessage(), $userId);
         return false;
     }
 }

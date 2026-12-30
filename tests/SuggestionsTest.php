@@ -53,11 +53,23 @@ class SuggestionsTest extends DbTestCase
         $this->assertSame([], $this->sent);
     }
 
-    public function testAtMostFivePerHourAndAFailureIsReported(): void
+    public function testWithoutThePanelTablesAMailFailureIsReported(): void
+    {
+        $uid = $this->makeUser('sug');
+        $this->pdo->exec('RENAME TABLE suggestions TO suggestions_aparte');
+        try {
+            $this->delivers = false;
+            $this->assertTrue($this->fails($uid, 'idea', 'Este envío no sale del servidor'));
+        } finally {
+            $this->pdo->exec('RENAME TABLE suggestions_aparte TO suggestions');
+        }
+    }
+
+    public function testAtMostFivePerHour(): void
     {
         $uid = $this->makeUser('sug');
         $this->delivers = false;
-        $this->assertTrue($this->fails($uid, 'idea', 'Este envío no sale del servidor'));
+        $this->assertFalse($this->fails($uid, 'idea', 'No sale por correo, pero queda guardada'));
         $this->delivers = true;
         for ($i = 0; $i < 4; $i++) $this->assertFalse($this->fails($uid, 'idea', "Sugerencia número $i"));
         $this->assertTrue($this->fails($uid, 'idea', 'La sexta ya no pasa'));

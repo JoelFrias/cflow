@@ -14,7 +14,7 @@ $csrf = csrf_token();
 
 // Genera las transacciones recurrentes vencidas (sin cron en hosting compartido)
 try { $recurring_run = recurring_run_due($pdo, (int) $_SESSION['user_id']); }
-catch (Throwable $e) { error_log('recurring_run_due: ' . $e->getMessage()); $recurring_run = ['created' => 0, 'failed' => 0]; }
+catch (Throwable $e) { app_log_exception($e); error_log('recurring_run_due: ' . $e->getMessage()); $recurring_run = ['created' => 0, 'failed' => 0]; }
 $user_id = $_SESSION['user_id'];
 $current_module = cf_module_current();   // lib/view.php: registro único de módulos
 ?>
@@ -34,6 +34,7 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
     </script>
     <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
     <script src="<?= asset('assets/js/host-challenge.js') ?>"></script>
+    <script src="<?= asset('assets/js/error-report.js') ?>"></script>
 <?php // La aplicación es privada: no se indexa ni se comparte; solo lleva título, iconos y color del navegador.
 site_head(['title' => 'CFlow - ' . cf_module_tab($current_module), 'description' => SITE_DESCRIPTION, 'robots' => 'noindex,nofollow', 'path' => null]);
 site_preconnect(); ?>

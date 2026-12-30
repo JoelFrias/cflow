@@ -83,7 +83,7 @@ function account_send_reset(PDO $pdo, array $user): bool
         account_link('restablecer?token=' . $token),
         'El enlace vale 1 hora y sirve una sola vez. Si no lo pediste, ignora este correo: tu contraseña no cambia.'
     );
-    return mail_send($user['email'], 'Cambia tu contraseña de CFlow', $html, $text);
+    return mail_send($user['email'], 'Cambia tu contraseña de CFlow', $html, $text, '', 'restablecer', (int) $user['id']);
 }
 
 /** @param array{id:int|string,email:string} $user */
@@ -98,7 +98,7 @@ function account_send_verification(PDO $pdo, array $user): bool
         account_link('verificar?token=' . $token),
         'El enlace vale 48 horas. Si no creaste una cuenta en CFlow, ignora este correo.'
     );
-    return mail_send($user['email'], 'Confirma tu correo en CFlow', $html, $text);
+    return mail_send($user['email'], 'Confirma tu correo en CFlow', $html, $text, '', 'confirmar', (int) $user['id']);
 }
 
 /** Cambia la contraseña con un enlace de recuperación. Devuelve el mensaje de error, o null si se cambió. */
@@ -190,7 +190,7 @@ function signup_send(PDO $pdo, string $name, string $username, string $email, st
         account_link('verificar?token=' . $token),
         'El enlace vale 24 horas. Si no pediste una cuenta en CFlow, ignora este correo: no se creará nada.'
     );
-    return mail_send($email, 'Confirma tu correo para crear tu cuenta de CFlow', $html, $text);
+    return mail_send($email, 'Confirma tu correo para crear tu cuenta de CFlow', $html, $text, '', 'registro');
 }
 
 /** El registro pendiente de ese enlace si todavía vale, o null. */

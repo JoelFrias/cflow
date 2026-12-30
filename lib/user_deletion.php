@@ -47,12 +47,14 @@ function user_deletion_plan(): array
         ['remember_tokens',        't', 'remember_tokens t WHERE t.user_id = :u'],
         ['email_tokens',           't', 'email_tokens t WHERE t.user_id = :u'],
         ['admin_audit',            'l', 'admin_audit l WHERE :u IN (l.target_user_id, l.admin_id)'],
+        ['mail_log',               'm', 'mail_log m WHERE m.user_id = :u'],
+        ['suggestions',            's', 'suggestions s WHERE s.user_id = :u'],
         ['users',                  'u', 'users u WHERE u.id = :u'],
     ];
 }
 
 /** Tablas de funciones que el hosting puede no tener todavía: si no existen, no hay nada que borrar en ellas. */
-const USER_DELETE_OPTIONAL = ['remember_tokens', 'email_tokens', 'admin_audit'];
+const USER_DELETE_OPTIONAL = ['remember_tokens', 'email_tokens', 'admin_audit', 'mail_log', 'suggestions'];
 
 /** El plan sin las tablas opcionales que no existan en esta base. */
 function user_deletion_plan_for(PDO $pdo): array

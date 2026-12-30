@@ -1,4 +1,4 @@
-// assets/js/admin/actions.js — Acciones del panel (usuarios y cuentas de prueba) y la gráfica del resumen.
+// assets/js/admin/actions.js — Acciones del panel y la gráfica del resumen.
 (() => {
     const token  = document.querySelector('meta[name="csrf-token"]').content;
     const status = document.getElementById('action-status');
@@ -96,11 +96,20 @@
         run('test_create', Object.fromEntries(new FormData(form)));
     });
 
+    // respuesta a una sugerencia; si falla, lo escrito se queda ahí
+    document.addEventListener('submit', e => {
+        const form = e.target.closest('[data-reply]');
+        if (!form) return;
+        e.preventDefault();
+        run('suggestion_reply', { id: form.dataset.reply, message: form.elements.message.value });
+    });
+
     document.addEventListener('click', e => {
         const button = e.target.closest('[data-act]');
         if (!button || (button.dataset.confirm && !confirm(button.dataset.confirm))) return;
         const fields = {};
         if (button.dataset.id) fields.id = button.dataset.id;
+        if (button.dataset.status) fields.status = button.dataset.status;
         if (button.dataset.act === 'test_reset') fields.profile = button.parentElement.querySelector('select').value;
         run(button.dataset.act, fields);
     });

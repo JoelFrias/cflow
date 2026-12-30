@@ -269,6 +269,11 @@ const ADMIN_ACTIONS = [
     'user_activate'   => 'sudo',
     'user_verify'     => 'sudo',
     'user_delete'     => 'sudo',
+    'error_resolve'     => 'admin',
+    'mail_test'         => 'admin',
+    'suggestion_status' => 'admin',
+    'suggestion_reply'  => 'admin',
+    'unblock'           => 'admin',
 ];
 
 /** Cómo se lee cada entrada del registro. */
@@ -290,6 +295,11 @@ const ADMIN_LOG_LABELS = [
     'confirmacion_enviada'     => 'Reenviaste la confirmación',
     'correo_confirmado'        => 'Marcaste el correo como confirmado',
     'usuario_borrado'          => 'Borraste una cuenta',
+    'error_resuelto'           => 'Marcaste un error como resuelto',
+    'correo_de_prueba'         => 'Enviaste un correo de prueba',
+    'sugerencia_estado'        => 'Cambiaste el estado de una sugerencia',
+    'sugerencia_respondida'    => 'Respondiste una sugerencia',
+    'desbloqueo'               => 'Quitaste un bloqueo',
 ];
 
 /**
@@ -315,8 +325,12 @@ function admin_handle(PDO $pdo, string $action, array $post): array
         require_once __DIR__ . '/admin_users.php';
         return admin_users_handle($pdo, $who, $action, $post);
     }
-    require_once __DIR__ . '/demo_data.php';
-    return demo_handle($pdo, $who, $action, $post);
+    if (str_starts_with($action, 'test_')) {
+        require_once __DIR__ . '/demo_data.php';
+        return demo_handle($pdo, $who, $action, $post);
+    }
+    require_once __DIR__ . '/admin_ops.php';
+    return admin_ops_handle($pdo, $who, $action, $post);
 }
 
 /** El segundo paso del login: activar el autenticador la primera vez, o comprobar el código. */

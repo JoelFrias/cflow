@@ -52,6 +52,7 @@ function in_list(string $v, array $allowed): bool
 function api_handle_exception(PDO $pdo, Throwable $e, string $context = ''): never
 {
     if ($pdo->inTransaction()) $pdo->rollBack();
+    if (function_exists('app_log_exception')) app_log_exception($e);       // los fallos quedan a la vista en el panel
 
     if ($e instanceof PDOException) {
         error_log("PDOException [{$context}]: " . $e->getMessage() . ' | ' . $e->getFile() . ':' . $e->getLine());

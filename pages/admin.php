@@ -27,13 +27,17 @@ $csrf    = csrf_token();
 $exitUrl = '/logout?t=' . logout_token();
 
 if ($admin) {
-    $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Pruebas', 'seguridad' => 'Seguridad'];
+    $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Pruebas', 'sugerencias' => 'Sugerencias',
+                 'errores' => 'Errores', 'correo' => 'Correo', 'seguridad' => 'Seguridad'];
     $param    = fn(string $key): string => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
     $section  = isset($sections[$param('s')]) ? $param('s') : 'resumen';
     $title    = $sections[$section];
     $flash    = $_SESSION['admin']['flash'] ?? '';
     unset($_SESSION['admin']['flash']);                      // se muestra una vez (puede llevar una contraseña)
     require_once __DIR__ . '/../lib/admin_users.php';        // carga también las cuentas de prueba
+    require_once __DIR__ . '/../lib/admin_ops.php';
+    app_log_cleanup($pdo);                                   // sin cron: lo viejo se borra al abrir el panel
+    $hasOps = admin_ops_available($pdo);
 
     switch ($section) {
         case 'usuarios':
@@ -59,14 +63,33 @@ if ($admin) {
             $title    = 'Cuentas de prueba';
             $accounts = test_account_list($pdo);
             break;
+        case 'sugerencias':
+        case 'errores':
+        case 'correo':
+            if (!$hasOps) { $view = 'missing'; break; }
+            if ($section === 'sugerencias') {
+                $view   = 'suggestions';
+                $filter = isset(ADMIN_SUGGESTION_FILTERS[$param('f')]) ? $param('f') : 'pendientes';
+                $items  = admin_suggestions($pdo, $filter);
+            } elseif ($section === 'errores') {
+                $view   = 'errors';
+                $errors = admin_errors($pdo);
+            } else {
+                $view  = 'mail';
+                $mails = admin_mail_recent($pdo);
+                $mail  = admin_mail_config();
+            }
+            break;
         case 'seguridad':
             $view     = 'security';
+            $blocks   = admin_blocks($pdo);
             $actions  = admin_recent_actions($pdo);
             $recovery = count(json_decode((string) $admin['totp_recovery'], true) ?: []);
             break;
         default:
             $view    = 'summary';
             $summary = admin_summary($pdo);
+            $alerts  = admin_alerts($pdo);
     }
 } elseif (app_key() === null) {
     $view  = 'setup';

@@ -172,6 +172,8 @@ function session_enforce_password_version(PDO $pdo): void
 // en session.php porque aquí $pdo existe seguro: config/database.php del hosting es propio y puede cargar session.php
 // antes de conectar.
 if (isset($pdo) && $pdo instanceof PDO) {
+    require_once __DIR__ . '/app_log.php';
+    app_log_install($pdo);                               // errores a la vista en el panel
     if (!empty($_SESSION['impersonator'])) {
         require_once __DIR__ . '/admin.php';
         admin_impersonation_check($pdo);

@@ -53,6 +53,8 @@ class UserDeletionTest extends DbTestCase
 
         // contadores de seguridad que contienen a la persona
         $this->sql("INSERT INTO admin_audit (admin_id, action, target_user_id) VALUES (999999, 'prueba', ?)", [$uid]);
+        $this->sql("INSERT INTO mail_log (user_id, kind, recipient, ok, created_at) VALUES (?, 'confirmar', 'xx***@x', 1, NOW())", [$uid]);
+        $this->sql("INSERT INTO suggestions (user_id, type, message, created_at) VALUES (?, 'idea', 'una idea privada', NOW())", [$uid]);
         foreach (['login:user:' . mb_strtolower($u['username']), 'login:user:' . mb_strtolower($u['email']), 'chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid, 'suggestion:user:' . $uid, 'totp:user:' . $uid, 'sudo:user:' . $uid] as $b) {
             $this->sql('INSERT INTO rate_limits (bucket) VALUES (?)', [$b]);
         }

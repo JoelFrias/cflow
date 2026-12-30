@@ -38,7 +38,7 @@
 .adm-table th { color: var(--muted); font-weight: 600; }
 .adm-muted { color: var(--muted); font-size: 14px; }
 
-.adm-nav { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+.adm-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
 .adm .adm-nav a { padding: 8px 12px; border-radius: 9px; color: var(--muted); font-weight: 600; white-space: nowrap; text-decoration: none; }
 .adm .adm-nav a[aria-current] { background: var(--brand); color: var(--on-brand); }
 
@@ -101,3 +101,10 @@ ul.adm-list.adm-card { padding: 4px 16px; }
 .adm-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0; }
 .adm-counts dt { font-size: 13px; }
 .adm-counts dd { margin: 0; font-size: 20px; font-weight: 700; }
+.adm textarea { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.adm-badge-first { margin: 0 6px 0 0; }
+.adm-message { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.adm-trace { overflow-x: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 12px/1.5 ui-monospace, Menlo, monospace; }
+.adm-filters { display: flex; gap: 6px; margin-bottom: 12px; }
+.adm .adm-filters a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 20px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.adm .adm-filters a[aria-current] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }

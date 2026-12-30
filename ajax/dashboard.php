@@ -32,10 +32,12 @@ try {
     }
 
 } catch (PDOException $e) {
+    app_log_exception($e);
     error_log('PDOException [dashboard.php / ' . $action . ']: ' . $e->getMessage() . ' | ' . $e->getFile() . ':' . $e->getLine());
     json_fail('Error interno en la base de datos. Inténtalo de nuevo.', [], 500);
 
 } catch (Throwable $e) {
+    app_log_exception($e);
     error_log('Exception [dashboard.php / ' . $action . ']: ' . $e->getMessage());
     json_fail('No se pudieron cargar los datos. Inténtalo de nuevo.', [], 500);
 }
