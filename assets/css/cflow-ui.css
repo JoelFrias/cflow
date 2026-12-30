@@ -365,3 +365,13 @@ html body .acc-card-balance, html body .cf-stat b {
   /* Enlaces de texto sueltos («Ver todo →»): se agranda el área táctil sin mover el diseño */
   .sec-link, .notif-text a { display: inline-block; padding: 9px 6px; margin: -9px -6px; }
 }
+
+/* Panel de administración, «Entrar como»: barra fija para saber dónde estás y volver. Abajo a la izquierda, sin tapar los botones flotantes. */
+.cf-viewing-as {
+  position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 1035;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; max-width: calc(100vw - 110px);
+  padding: 8px 14px; border-radius: 12px; background: #fbbf24; color: #1a1a2e; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.3);
+}
+.cf-viewing-as a { color: #1a1a2e; font-weight: 700; text-decoration: underline; white-space: nowrap; padding: 4px 0; }
+@media (max-width: 991px) { body:has(.cf-viewing-as) .main-content { padding-bottom: 150px; } }   /* que no tape el final */
+@media (min-width: 992px) { .cf-viewing-as { left: 272px; bottom: 20px; } }

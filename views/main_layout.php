@@ -92,6 +92,13 @@ site_preconnect(); ?>
         </div>
     </div>
 
+<?php if (!empty($_SESSION['impersonator'])): ?>
+    <div class="cf-viewing-as" role="status">
+        <span>Viendo como <strong><?= htmlspecialchars((string) $_SESSION['user_username']) ?></strong></span>
+        <a href="logout?t=<?= logout_token() ?>">Volver al panel</a>
+    </div>
+<?php endif; ?>
+
     <!-- ══════════════════════════════════════════ -->
     <!-- SIDEBAR — Solo visible en desktop          -->
     <!-- ══════════════════════════════════════════ -->

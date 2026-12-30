@@ -174,6 +174,8 @@ Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo.
 4. Conviértela en administradora desde phpMyAdmin: `UPDATE users SET role = 'admin' WHERE username = 'el_usuario_admin';`
 5. Entra enseguida con esa cuenta, configura el autenticador y guarda los códigos de recuperación.
 
+**Cuentas de prueba** (sección del panel): se crean con datos de ejemplo (vacía, básica, completa o 3,000 movimientos), se reinician, se borran y puedes «Entrar como» ellas, o usar su usuario y contraseña en otro dispositivo. No envían correos y nada de esto puede tocar la cuenta de una persona real.
+
 Si pierdes el teléfono **y** los códigos, o cambia `APP_KEY`: `UPDATE users SET totp_secret = NULL, totp_recovery = NULL, totp_last_step = 0 WHERE username = 'el_usuario_admin';` y vuelve al paso 5.
 
 ## Estructura del proyecto

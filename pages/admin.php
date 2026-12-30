@@ -6,6 +6,8 @@ require_once __DIR__ . '/../lib/security.php';
 require_once __DIR__ . '/../lib/view.php';
 require_once __DIR__ . '/../lib/admin.php';
 
+if (!empty($_SESSION['impersonator'])) { header('Location: /'); exit; }   // se vuelve con «Volver al panel»
+
 $cameIn  = !empty($_SESSION['admin']) || !empty($_SESSION['admin_pending']);
 $admin   = admin_current($pdo);
 $pending = $admin ? null : admin_pending($pdo);
@@ -25,10 +27,20 @@ $csrf    = csrf_token();
 $exitUrl = '/logout?t=' . logout_token();
 
 if ($admin) {
-    $view     = 'panel';
-    $title    = 'Administración';
-    $actions  = admin_recent_actions($pdo);
-    $recovery = count(json_decode((string) $admin['totp_recovery'], true) ?: []);
+    $sections = ['panel' => 'Panel', 'pruebas' => 'Cuentas de prueba'];
+    $section  = is_string($_GET['s'] ?? null) && isset($sections[$_GET['s']]) ? $_GET['s'] : 'panel';
+    $title    = $sections[$section];
+    if ($section === 'pruebas') {
+        require_once __DIR__ . '/../lib/demo_data.php';
+        $view     = 'tests';
+        $accounts = test_account_list($pdo);
+        $flash    = $_SESSION['admin']['flash'] ?? '';
+        unset($_SESSION['admin']['flash']);                  // se muestra una vez (puede llevar una contraseña)
+    } else {
+        $view     = 'panel';
+        $actions  = admin_recent_actions($pdo);
+        $recovery = count(json_decode((string) $admin['totp_recovery'], true) ?: []);
+    }
 } elseif (app_key() === null) {
     $view  = 'setup';
     $title = 'Falta un paso';

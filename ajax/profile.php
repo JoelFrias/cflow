@@ -73,7 +73,7 @@ try {
             ")->execute([$name, $username, $email, $user_id]);
 
             // Un correo nuevo está sin confirmar
-            $emailChanged = strcasecmp((string) $oldEmail, $email) !== 0;
+            $emailChanged = strcasecmp((string) $oldEmail, $email) !== 0 && !user_is_test($pdo, $user_id);
             if ($emailChanged && account_email_schema($pdo)) {
                 $pdo->prepare('UPDATE users SET email_verified_at = NULL WHERE id = ?')->execute([$user_id]);
             }
@@ -161,7 +161,8 @@ try {
         case 'delete_my_account':
             user_delete($pdo, $user_id, (string) ($_POST['current_password'] ?? ''), (string) ($_POST['confirm_text'] ?? ''));
             remember_forget($pdo);
-            session_end();                           // esta sesión ya no tiene usuario; las demás caen solas (security.php)
+            if (!empty($_SESSION['impersonator'])) admin_impersonation_end();   // era una cuenta de prueba: de vuelta al panel
+            else session_end();                      // esta sesión ya no tiene usuario; las demás caen solas (security.php)
             json_ok('Tu cuenta y todos tus datos fueron eliminados.', ['redirect' => './']);
 
         // ============================================================

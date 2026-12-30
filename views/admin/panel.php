@@ -1,18 +1,18 @@
 <?php
-/* Panel. Recibe $admin, $actions y $recovery. */
+/* Inicio del panel. Recibe $actions y $recovery. */
 $labels = [
     'entrada'            => 'Entraste al panel',
     'codigo_activado'    => 'Autenticador activado',
     'codigo_incorrecto'  => 'Código incorrecto',
     'recuperacion_usada' => 'Usaste un código de recuperación',
+    'prueba_creada'      => 'Creaste una cuenta de prueba',
+    'prueba_reiniciada'  => 'Reiniciaste una cuenta de prueba',
+    'prueba_borrada'     => 'Borraste una cuenta de prueba',
+    'pruebas_borradas'   => 'Borraste las cuentas de prueba',
+    'entro_como'         => 'Entraste como',
+    'clave_incorrecta'   => 'Contraseña incorrecta al confirmar',
 ];
 ?>
-<header class="adm-top">
-    <img src="/assets/img/icon.svg" width="30" height="30" alt="">
-    <strong>CFlow · Administración</strong>
-    <span class="adm-who"><?= htmlspecialchars($admin['name']) ?></span>
-    <a class="adm-exit" href="<?= htmlspecialchars($exitUrl) ?>">Salir</a>
-</header>
 <main class="adm-main">
     <h1>Panel</h1>
     <section class="adm-card">
@@ -37,5 +37,5 @@ $labels = [
             </table>
         </div>
     </section>
-    <p class="adm-muted">Las herramientas (cuentas de prueba, usuarios, avisos) llegan en las próximas fases.</p>
+    <p class="adm-muted">El resumen de la app, los usuarios y los avisos llegan en las próximas fases.</p>
 </main>

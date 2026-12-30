@@ -16,6 +16,7 @@ function suggestion_send(PDO $pdo, int $userId, string $type, string $message, s
     if (mb_strlen($message) < SUGGESTION_MIN) throw new ApiException('Cuéntanos un poco más (mínimo ' . SUGGESTION_MIN . ' caracteres).');
     if (mb_strlen($message) > SUGGESTION_MAX) throw new ApiException('El mensaje es demasiado largo (máximo ' . SUGGESTION_MAX . ' caracteres).');
     if (!mail_enabled()) throw new ApiException('El envío no está disponible ahora. Intenta más tarde.');
+    if (user_is_test($pdo, $userId)) throw new ApiException('Cuenta de prueba: el mensaje no se envía por correo.');
 
     $bucket = 'suggestion:user:' . $userId;
     if (rl_blocked($pdo, $bucket, 5, 3600)) throw new ApiException('Ya enviaste varios mensajes. Espera una hora e intenta de nuevo.');

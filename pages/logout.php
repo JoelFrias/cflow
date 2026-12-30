@@ -18,6 +18,11 @@ if (isLoggedIn() || !empty($_SESSION['admin']) || !empty($_SESSION['admin_pendin
         token_page_end('Volver a CFlow');
         exit();
     }
+    if (!empty($_SESSION['impersonator'])) {          // «Entrar como»: salir es volver al panel
+        admin_impersonation_end();
+        header('Location: /admin?s=pruebas');
+        exit();
+    }
     remember_forget($pdo);
     session_end();
 }

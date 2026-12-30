@@ -116,6 +116,18 @@ function category_usable(PDO $pdo, ?int $category_id, int $user_id): bool
     return (bool) $st->fetchColumn();
 }
 
+/** ¿Cuenta de prueba creada desde el panel? Sin la migración 010 no existe ninguna. */
+function user_is_test(PDO $pdo, int $userId): bool
+{
+    try {
+        $st = $pdo->prepare('SELECT is_test FROM users WHERE id = ?');
+        $st->execute([$userId]);
+        return (bool) $st->fetchColumn();
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
 // ── Invalida sesiones antiguas tras un cambio de contraseña ──────────────────
 function session_enforce_password_version(PDO $pdo): void
 {
@@ -160,6 +172,10 @@ function session_enforce_password_version(PDO $pdo): void
 // en session.php porque aquí $pdo existe seguro: config/database.php del hosting es propio y puede cargar session.php
 // antes de conectar.
 if (isset($pdo) && $pdo instanceof PDO) {
+    if (!empty($_SESSION['impersonator'])) {
+        require_once __DIR__ . '/admin.php';
+        admin_impersonation_check($pdo);
+    }
     if (empty($_SESSION['user_id']) && empty($_SESSION['admin']) && empty($_SESSION['admin_pending'])) remember_restore($pdo);
     session_enforce_password_version($pdo);
 }

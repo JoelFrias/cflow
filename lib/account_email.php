@@ -74,6 +74,7 @@ function email_token_consume(PDO $pdo, string $token): bool
 /** @param array{id:int|string,username:string,email:string} $user */
 function account_send_reset(PDO $pdo, array $user): bool
 {
+    if (user_is_test($pdo, (int) $user['id'])) return true;          // cuentas de prueba: no se envía nada
     $token = email_token_create($pdo, (int) $user['id'], 'reset', $user['email'], EMAIL_RESET_MINUTES);
     [$html, $text] = mail_body(
         'Cambia tu contraseña',
@@ -88,6 +89,7 @@ function account_send_reset(PDO $pdo, array $user): bool
 /** @param array{id:int|string,email:string} $user */
 function account_send_verification(PDO $pdo, array $user): bool
 {
+    if (user_is_test($pdo, (int) $user['id'])) return true;
     $token = email_token_create($pdo, (int) $user['id'], 'verify', $user['email'], EMAIL_VERIFY_MINUTES);
     [$html, $text] = mail_body(
         'Confirma tu correo',
@@ -130,7 +132,7 @@ function account_verify_email(PDO $pdo, string $token): bool
 /** Sin envío de correos (o sin la migración 008) nunca se exige: nadie podría cumplirlo. */
 function account_email_required(PDO $pdo, int $userId): bool
 {
-    if (!account_email_available($pdo)) return false;
+    if (!account_email_available($pdo) || user_is_test($pdo, $userId)) return false;
     $st = $pdo->prepare('SELECT email_verified_at IS NULL FROM users WHERE id = ?');
     $st->execute([$userId]);
     return (bool) $st->fetchColumn();

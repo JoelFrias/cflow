@@ -54,6 +54,7 @@ function mail_body(string $title, string $intro, string $button, string $url, st
 /** Envía un correo. Devuelve false (y lo anota en el log) si no se pudo; nunca lanza. */
 function mail_send(string $to, string $subject, string $html, string $text, string $replyTo = ''): bool
 {
+    if (str_ends_with(strtolower($to), '@prueba.invalid')) return true;   // cuentas de prueba del panel: no existen
     if (isset($GLOBALS['CF_MAIL_TRANSPORT'])) return (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text, $replyTo);
     if (!mail_enabled()) return false;
 

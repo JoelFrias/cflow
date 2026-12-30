@@ -9,6 +9,8 @@ const ADMIN_IDLE     = 1800;    // se cierra tras 30 minutos sin uso
 const ADMIN_LIFETIME = 28800;   // y a las 8 horas, pase lo que pase
 const ADMIN_PENDING  = 300;     // 5 minutos para escribir el código
 const ADMIN_RECOVERY = 8;       // códigos de recuperación
+const ADMIN_SUDO     = 300;     // tras escribir la contraseña, 5 minutos sin volver a pedirla
+const ADMIN_IMPERSONATION = 1800;   // «Entrar como» vuelve solo al panel a los 30 minutos
 
 /** ¿Está corrida la migración 010? */
 function admin_available(PDO $pdo): bool
@@ -189,10 +191,78 @@ function admin_recent_actions(PDO $pdo, int $limit = 50): array
     return $st->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// ── Contraseña otra vez, antes de borrar o entrar como otra cuenta ──────────
+
+function admin_require_password(PDO $pdo, array $admin, string $password): void
+{
+    if (time() - ($_SESSION['admin']['sudo'] ?? 0) < ADMIN_SUDO) return;
+    if ($password === '') throw new ApiException('Escribe tu contraseña para continuar.', ['need_password' => true]);
+
+    $bucket = 'sudo:user:' . $admin['id'];
+    if ($wait = rl_blocked($pdo, $bucket, 5, 900)) {
+        throw new ApiException('Demasiados intentos. Espera ' . (int) ceil($wait / 60) . ' minutos.');
+    }
+    if (!password_verify($password, (string) $admin['password'])) {
+        rl_hit($pdo, $bucket);
+        admin_log($pdo, (int) $admin['id'], 'clave_incorrecta');
+        throw new ApiException('Contraseña incorrecta.', ['need_password' => true]);
+    }
+    rl_clear($pdo, $bucket);
+    $_SESSION['admin']['sudo'] = time();
+}
+
+// ── «Entrar como» (solo cuentas de prueba) ──────────────────────────────────
+// La sesión pasa a ser la de la cuenta de prueba, sin permisos de administrador. La del administrador se guarda aparte
+// para volver: con «Salir», a los 30 minutos o si la cuenta deja de ser de prueba.
+
+function admin_impersonate(PDO $pdo, array $admin, array $target): void
+{
+    $keep = $_SESSION['admin'];
+    session_login_user($target);
+    $_SESSION['impersonator'] = ['admin' => $keep, 'until' => time() + ADMIN_IMPERSONATION];
+    admin_log($pdo, (int) $admin['id'], 'entro_como', (int) $target['id'], $target['username']);
+}
+
+function admin_impersonation_end(): void
+{
+    if (empty($_SESSION['impersonator'])) return;
+    admin_new_session(['admin' => $_SESSION['impersonator']['admin']]);
+}
+
+/** En cada petición mientras se está como otra cuenta (lib/security.php). */
+function admin_impersonation_check(PDO $pdo, ?int $now = null): void
+{
+    if (!($view = $_SESSION['impersonator'] ?? null)) return;
+    $now ??= time();
+    $s     = $view['admin'];
+    $admin = admin_row($pdo, $s['id']);
+    if (!$admin || ($admin['password_changed_at'] ?? null) !== $s['pw'] || (int) $admin['session_version'] !== $s['sv']
+        || $now - $s['since'] >= ADMIN_LIFETIME) {
+        $_SESSION = [];                                        // ya no es quien era: se cierra todo
+        return;
+    }
+    $st = $pdo->prepare("SELECT 1 FROM users WHERE id = ? AND is_test = 1 AND role = 'user' AND status = 'active'");
+    $st->execute([$_SESSION['user_id'] ?? 0]);
+    if ($now >= $view['until'] || !$st->fetchColumn()) {
+        admin_impersonation_end();
+        return;
+    }
+    $_SESSION['impersonator']['admin']['seen'] = $now;         // sigue usando la app: no cuenta como inactividad
+}
+
 // ── Acciones del panel (ajax/admin.php) ─────────────────────────────────────
 
-/** Cada acción y quién puede pedirla: 'pending' (puso la contraseña) o 'admin' (puso además el código). */
-const ADMIN_ACTIONS = ['enroll' => 'pending', 'verify' => 'pending'];
+/** Cada acción y qué exige: 'pending' (la contraseña), 'admin' (además el código) o 'sudo' (la contraseña otra vez). */
+const ADMIN_ACTIONS = [
+    'enroll'          => 'pending',
+    'verify'          => 'pending',
+    'test_create'     => 'admin',
+    'test_fill'       => 'admin',
+    'test_reset'      => 'sudo',
+    'test_delete'     => 'sudo',
+    'test_delete_all' => 'sudo',
+    'test_enter'      => 'sudo',
+];
 
 /**
  * Comprueba el permiso y ejecuta la acción. Quien no puede pedirla recibe el mismo 404 que una acción que no existe.
@@ -200,30 +270,39 @@ const ADMIN_ACTIONS = ['enroll' => 'pending', 'verify' => 'pending'];
  */
 function admin_handle(PDO $pdo, string $action, array $post): array
 {
-    $who = match (ADMIN_ACTIONS[$action] ?? null) {
-        'pending' => admin_pending($pdo),
-        'admin'   => admin_current($pdo),
-        default   => null,
+    $level = ADMIN_ACTIONS[$action] ?? null;
+    $who = match ($level) {
+        'pending'       => admin_pending($pdo),
+        'admin', 'sudo' => admin_current($pdo),
+        default         => null,
     };
     if (!$who) throw new ApiException('No encontrado.', [], 404);
 
+    if ($level === 'pending') {
+        return admin_handle_code($pdo, $action, $who, is_string($post['code'] ?? null) ? trim($post['code']) : '');
+    }
+    if ($level === 'sudo') admin_require_password($pdo, $who, is_string($post['password'] ?? null) ? $post['password'] : '');
+
+    require_once __DIR__ . '/demo_data.php';
+    return demo_handle($pdo, $who, $action, $post);
+}
+
+/** El segundo paso del login: activar el autenticador la primera vez, o comprobar el código. */
+function admin_handle_code(PDO $pdo, string $action, array $who, string $code): array
+{
     if (app_key() === null) throw new ApiException('Falta APP_KEY en el archivo .env del servidor.');
-    $code     = is_string($post['code'] ?? null) ? trim($post['code']) : '';
     $enrolled = !empty($who['totp_secret']);
 
-    switch ($action) {
-        case 'verify':
-            if (!$enrolled) throw new ApiException('Primero configura el autenticador: recarga la página.');
-            if ($error = admin_totp_check($pdo, $who, $code)) throw new ApiException($error);
-            admin_complete_login($pdo, $who);
-            return [];
-        case 'enroll':
-            $secret = $_SESSION['admin_enroll'] ?? null;          // la puso la pantalla de configuración
-            if ($enrolled || !$secret) throw new ApiException('Recarga la página e inténtalo de nuevo.');
-            $codes = admin_totp_enable($pdo, (int) $who['id'], $secret, $code);
-            if ($codes === null) throw new ApiException('Código incorrecto. Revisa que copiaste bien la clave.');
-            admin_complete_login($pdo, admin_row($pdo, (int) $who['id']));
-            return ['recovery' => $codes];
+    if ($action === 'verify') {
+        if (!$enrolled) throw new ApiException('Primero configura el autenticador: recarga la página.');
+        if ($error = admin_totp_check($pdo, $who, $code)) throw new ApiException($error);
+        admin_complete_login($pdo, $who);
+        return [];
     }
-    throw new ApiException('No encontrado.', [], 404);
+    $secret = $_SESSION['admin_enroll'] ?? null;          // la puso la pantalla de configuración
+    if ($enrolled || !$secret) throw new ApiException('Recarga la página e inténtalo de nuevo.');
+    $codes = admin_totp_enable($pdo, (int) $who['id'], $secret, $code);
+    if ($codes === null) throw new ApiException('Código incorrecto. Revisa que copiaste bien la clave.');
+    admin_complete_login($pdo, admin_row($pdo, (int) $who['id']));
+    return ['recovery' => $codes];
 }

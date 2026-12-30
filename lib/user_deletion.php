@@ -81,7 +81,7 @@ function user_deletion_tables(): array
  */
 function user_deletion_buckets(int $uid, string $username, string $email): array
 {
-    $keys = ['chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid, 'suggestion:user:' . $uid, 'totp:user:' . $uid];
+    $keys = ['chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid, 'suggestion:user:' . $uid, 'totp:user:' . $uid, 'sudo:user:' . $uid];
     foreach (array_unique([mb_strtolower($username), mb_strtolower($email)]) as $who) {
         if ($who !== '') $keys[] = 'login:user:' . $who;
     }
