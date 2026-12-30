@@ -66,7 +66,8 @@ window.CFVoiceModal = (() => {
         rec.lang = 'es-DO';
         rec.continuous = !isIOS;
         rec.interimResults = true;
-        rec.onstart = rec.onaudiostart = () => { started = true; };
+        rec.onstart = () => { started = true; };
+        rec.onaudiostart = () => { started = true; if (!heard) stopAfter(9000); };   // el micrófono ya está abierto
         rec.onresult = e => {
             started = true;
             heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
@@ -85,7 +86,7 @@ window.CFVoiceModal = (() => {
             finish();
             return;
         }
-        stopAfter(9000);                             // no llegó nada
+        stopAfter(20000);                            // margen para leer y aceptar el permiso
     }
 
     function stopListening() { session?.cancel(); }
