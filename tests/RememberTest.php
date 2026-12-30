@@ -112,6 +112,16 @@ class RememberTest extends DbTestCase
         $this->assertSame(1, $this->tokens($uid));
     }
 
+    /** El config/database.php del hosting es propio: la reapertura no puede depender del orden en que carga las cosas. */
+    public function testTheSessionIsRestoredWhereTheConnectionSurelyExists(): void
+    {
+        $src = fn(string $f) => (string) file_get_contents(dirname(__DIR__) . '/' . $f);
+        $this->assertStringContainsString('remember_restore($pdo)', $src('lib/security.php'));
+        $this->assertStringNotContainsString('remember_restore(', $src('lib/session.php'));
+        $index = $src('index.php');
+        $this->assertLessThan(strpos($index, 'isLoggedIn()'), strpos($index, "'/lib/security.php'"), 'index.php debe reabrir la sesión antes de mirar si la hay');
+    }
+
     public function testDeletingTheAccountForgetsItsDevices(): void
     {
         [$uid] = $this->remembered();

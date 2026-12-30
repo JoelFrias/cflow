@@ -10,6 +10,7 @@ if (PHP_VERSION_ID < 80100) {
 }
 
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/lib/security.php';   // y con ello reabre la sesión recordada («Mantener sesión iniciada»)
 require_once __DIR__ . '/lib/view.php';       // asset(): enlaces con ?v=filemtime
 require_once __DIR__ . '/lib/site.php';       // SEO, iconos, aviso de cookies y analítica
 require_once __DIR__ . '/lib/antispam.php';   // marca de tiempo del formulario de registro

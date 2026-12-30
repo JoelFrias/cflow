@@ -131,4 +131,11 @@ function session_enforce_password_version(PDO $pdo): void
         session_regenerate_id(true);
     }
 }
-if (isset($pdo) && $pdo instanceof PDO) session_enforce_password_version($pdo);
+
+// «Mantener sesión iniciada»: sin sesión pero con la cookie, se reabre (también tras caducar por inactividad). Va aquí y no
+// en session.php porque aquí $pdo existe seguro: config/database.php del hosting es propio y puede cargar session.php
+// antes de conectar.
+if (isset($pdo) && $pdo instanceof PDO) {
+    if (empty($_SESSION['user_id'])) remember_restore($pdo);
+    session_enforce_password_version($pdo);
+}

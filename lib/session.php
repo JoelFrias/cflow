@@ -46,9 +46,6 @@ if (session_status() === PHP_SESSION_NONE) {
     }
     $_SESSION['last_activity'] = time();
 
-    // «Mantener sesión iniciada»: sin sesión pero con la cookie, se reabre (también tras caducar por inactividad)
-    if (empty($_SESSION['user_id']) && isset($pdo) && $pdo instanceof PDO) remember_restore($pdo);
-
     if (!headers_sent()) {
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
