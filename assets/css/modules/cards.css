@@ -126,7 +126,7 @@
 }
 .cc-kind { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
 .cc-edit {
-    position: relative; z-index: 1;
+    position: relative; z-index: 3;          /* por encima del botón que cubre la tarjeta */
     margin-left: auto;
     width: 32px; height: 32px;
     border-radius: 50%;
@@ -137,6 +137,12 @@
     cursor: pointer;
 }
 .cc-edit:hover { background: rgba(255, 255, 255, .28); }
+.cc-open { position: absolute; inset: 0; z-index: 2; border: 0; background: transparent; border-radius: inherit; cursor: pointer; }
+.cc-open:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.cc-chevron { font-size: 12px; opacity: .8; transition: transform .2s; }
+.cc-flag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+.cc-flag.is-late { background: #fee2e2; color: #991b1b; }
+.cc-flag.is-near { background: #fef3c7; color: #92400e; }
 .cc-name { font-size: 17px; font-weight: 700; margin: 14px 0 10px; overflow-wrap: anywhere; }
 .cc-debts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; }
 .cc-debts > div { flex: 1 1 auto; }
@@ -337,16 +343,29 @@
         display: grid !important;
         grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
         gap: 16px;
-        align-items: start;
     }
-    .card-desktop-item {
+    /* cerrada solo se ve la tarjeta; al tocarla, su información se abre por encima de lo de abajo */
+    .card-desktop-item { position: relative; display: flex; flex-direction: column; }
+    .card-desktop-item > .cc-face { flex: 1; margin-bottom: 0; transition: transform .15s, box-shadow .15s; }
+    .card-desktop-item > .cc-face:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(15, 23, 42, .28); }
+    .card-desktop-item.is-open > .cc-face { outline: 2px solid var(--cf-blue-ink); outline-offset: 2px; }
+    .card-desktop-item.is-open .cc-chevron { transform: rotate(180deg); }
+    .cc-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        z-index: 30;
         background: var(--cf-surface);
-        border: var(--soft-border);
-        border-radius: 20px;
-        padding: 14px;
-        display: flex;
-        flex-direction: column;
+        border: 1px solid var(--cf-border-2);
+        border-radius: 18px;
+        padding: 12px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
     }
+    .cc-panel[hidden] { display: none; }
+    /* hueco debajo para poder subirla por encima de los botones flotantes, también en la última fila */
+    .cc-panel { scroll-margin-bottom: 140px; }
+    .cc-panel::after { content: ''; position: absolute; top: 100%; left: 0; width: 1px; height: 140px; pointer-events: none; }
 }
 
 /* =============================================

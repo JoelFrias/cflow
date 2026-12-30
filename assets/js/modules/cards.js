@@ -53,6 +53,7 @@ function ajaxPost(body) {
    HTML INTERNO COMPARTIDO (slider + grid)
    ============================================ */
 let _cycleReady = false;   // false mientras no esté corrida la migración de las fechas
+let _openCardId = null;    // pantallas grandes: la tarjeta con la información desplegada
 
 const STATUS = {
     danger: { cls:'danger', icon:'fa-circle-exclamation' },
@@ -83,15 +84,25 @@ function buildUsage(card, cur, symbol) {
 }
 
 /* La «tarjeta plástica»: nombre, deuda y disponible */
-function buildCardFace(card) {
+/* $desplegable: en pantallas grandes la tarjeta se toca para ver su información */
+function buildCardFace(card, desplegable = false) {
     const credit = card.type === 'credit_card';
+    const open   = card.id == _openCardId;
+    // cerrada no se ve el aviso de abajo: lo urgente va escrito en la propia tarjeta
+    const status = card.cycle?.status;
+    const flag   = !desplegable ? '' : status === 'overdue' ? '<span class="cc-flag is-late">Pago vencido</span>'
+        : status === 'due_soon' ? `<span class="cc-flag is-near">Vence ${inDays(card.cycle.days_to_pay)}</span>` : '';
     return `<div class="cc-face cc-face-${card.id % 5}">
+        ${desplegable ? `<button class="cc-open" onclick="setOpenCard(${open ? 'null' : card.id})" aria-expanded="${open}"
+            aria-controls="card-panel-${card.id}" aria-label="Ver la información de ${escapeHtml(card.name)}"></button>` : ''}
         <div class="cc-face-top">
             <span class="cc-chip" aria-hidden="true"></span>
             <span class="cc-kind">${credit ? 'Crédito' : 'Débito'}</span>
+            ${flag}
             <button class="cc-edit" onclick="openEditModal(${card.id})" title="Editar tarjeta" aria-label="Editar ${escapeHtml(card.name)}">
                 <i class="fas fa-pencil-alt" aria-hidden="true"></i>
             </button>
+            ${desplegable ? '<i class="fas fa-chevron-down cc-chevron" aria-hidden="true"></i>' : ''}
         </div>
         <div class="cc-name">${escapeHtml(card.name)}</div>
         <div class="cc-debts">
@@ -287,11 +298,36 @@ function renderDesktopGrid(cards) {
         return;
     }
     grid.innerHTML = cards.map(card =>
-        `<div class="card-desktop-item" id="card-item-${card.id}">
-            ${buildCardFace(card)}${buildCardStatus(card)}${buildCardCycle(card)}${buildCardActions(card)}
+        `<div class="card-desktop-item ${card.id == _openCardId ? 'is-open' : ''}" id="card-item-${card.id}" data-card="${card.id}">
+            ${buildCardFace(card, true)}
+            <div class="cc-panel" id="card-panel-${card.id}" ${card.id == _openCardId ? '' : 'hidden'}>
+                ${buildCardStatus(card)}${buildCardCycle(card)}${buildCardActions(card)}
+            </div>
         </div>`
     ).join('');
 }
+
+/* Despliega la información de una tarjeta (o ninguna), encima de lo que haya debajo */
+function setOpenCard(id) {
+    _openCardId = id;
+    document.querySelectorAll('.card-desktop-item').forEach(item => {
+        const open   = item.dataset.card == id;
+        const button = item.querySelector('.cc-open');
+        item.classList.toggle('is-open', open);
+        item.querySelector('.cc-panel').hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('onclick', `setOpenCard(${open ? 'null' : item.dataset.card})`);
+        if (open) item.querySelector('.cc-panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+}
+// se cierra al tocar fuera o con Esc (pero no al usar las ventanas que se abren desde ella)
+document.addEventListener('click', e => {
+    if (_openCardId === null || !e.target.isConnected) return;
+    if (!e.target.closest('.card-desktop-item, .modal, .swal2-container')) setOpenCard(null);
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && _openCardId !== null && !document.querySelector('.modal.show, .swal2-container')) setOpenCard(null);
+});
 
 /* ============================================
    PANEL DETALLE MÓVIL
