@@ -9,6 +9,8 @@ require_once __DIR__ . '/../lib/view.php';
 require_once __DIR__ . '/../lib/site.php';     // SEO, iconos, aviso de cookies y analítica
 require_once __DIR__ . '/../lib/transactions.php';
 require_once __DIR__ . '/../lib/recurring.php';
+require_once __DIR__ . '/../lib/prefs.php';
+require_once __DIR__ . '/../lib/changelog.php';
 redirectIfNotLoggedIn();
 $csrf = csrf_token();
 
@@ -20,6 +22,8 @@ $user_id = $_SESSION['user_id'];
 cf_modules_hidden(app_setting_on($pdo, 'suggestions') ? [] : ['suggestions']);
 $voice = app_setting_on($pdo, 'voice');
 $current_module = cf_module_current();   // lib/view.php: registro único de módulos
+$prefs = prefs_get($pdo, (int) $user_id);             // null sin la migración 015: las guarda el navegador
+$news  = changelog_for($pdo, (int) $user_id, $prefs); // novedades que aún no ha visto
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -65,6 +69,8 @@ site_preconnect(); ?>
     </script>
     <script src="<?= asset('assets/js/cf-states.js') ?>"></script>
     <script src="<?= asset('assets/js/core.js') ?>"></script>
+    <script>window.CFUSER = <?= cf_json(['id' => (int) $user_id, 'prefs' => $prefs === null ? null : (object) $prefs]) ?>;</script>
+    <script src="<?= asset('assets/js/prefs.js') ?>"></script>
 <?php if (cf_module_uses_chart($current_module)): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <?php endif; ?>
@@ -144,18 +150,23 @@ site_preconnect(); ?>
     </div>
 
     <!-- ══════════════════════════════════════════ -->
-    <!-- BARRA SUPERIOR — Solo móvil               -->
+    <!-- TEMA Y CUENTA — flotantes, solo móvil      -->
     <!-- ══════════════════════════════════════════ -->
-    <div class="mobile-top-bar">
-        <div class="app-brand">
-            <span class="side-logo"><i class="fas fa-coins" aria-hidden="true"></i></span>
-            <span>CFlow</span>
-        </div>
+    <div class="mobile-actions">
         <button type="button" class="cf-theme-toggle cf-theme-toggle-mobile" aria-label="Cambiar tema claro/oscuro"><i class="fas fa-moon"></i></button>
-        <a class="user-pill" href="?module=profile" title="Mi Perfil">
-            <span class="side-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr((string) $_SESSION['user_name'], 0, 1))) ?></span>
-            <span class="user-pill-name"><?= htmlspecialchars($_SESSION['user_name']) ?></span>
-        </a>
+        <div class="dropdown">
+            <button type="button" class="user-pill" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tu cuenta: perfil y cerrar sesión">
+                <span class="side-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr((string) $_SESSION['user_name'], 0, 1))) ?></span>
+                <span class="user-pill-name"><?= htmlspecialchars($_SESSION['user_name']) ?></span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end user-menu">
+                <a class="dropdown-item" href="?module=profile"><i class="fas fa-user-circle" aria-hidden="true"></i> Perfil</a>
+                <form method="get" action="logout" class="m-0 cf-logout-form">
+                    <input type="hidden" name="t" value="<?= logout_token() ?>">
+                    <button type="submit" class="dropdown-item user-menu-logout"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Cerrar sesión</button>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- ══════════════════════════════════════════ -->
@@ -231,6 +242,7 @@ site_preconnect(); ?>
     </div>
 
 <?php if ($voice) include __DIR__ . '/voice_modal.php'; ?>
+<?php if ($news) include __DIR__ . '/news_modal.php'; ?>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="<?= asset('assets/js/functions.js') ?>"></script>
@@ -245,6 +257,9 @@ site_preconnect(); ?>
 
     <script>window.CFLOW = <?= cf_json(['module' => $current_module, 'drawerModules' => array_keys(cf_modules_zone(false)), 'moduleLabels' => cf_module_labels()]) ?>;</script>
     <script src="<?= asset('assets/js/layout.js') ?>"></script>
+<?php if ($news): ?>
+    <script src="<?= asset('assets/js/news.js') ?>"></script>
+<?php endif; ?>
 <?php site_consent(); ?>
 </body>
 </html>

@@ -15,7 +15,7 @@ class LogoutTest extends TestCase
                 $found++;
             }
         }
-        $this->assertSame(3, $found, 'menú lateral, cajón móvil y pantalla de confirmar correo');
+        $this->assertSame(4, $found, 'menú lateral, botón de usuario y cajón del móvil, y pantalla de confirmar correo');
     }
 
     /** Con «php -S» sin bin/router.php, /logout llega a index.php: tiene que pasárselo a la página y no pintar el inicio. */

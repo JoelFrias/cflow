@@ -27,25 +27,31 @@
         <button class="btn-apply" id="btn-apply">Aplicar</button>
       </div>
       <span class="range-tag" id="range-label"></span>
+      <button type="button" class="db-custom-btn" data-bs-toggle="modal" data-bs-target="#dbCustomModal"><i class="fas fa-sliders-h" aria-hidden="true"></i> Personalizar</button>
     </div>
   </div>
 
+  <div id="db-onboard"></div>
+
+  <!-- Cada data-block se puede ocultar y reordenar dentro de su data-zone (assets/js/dashboard-layout.js) -->
+  <div data-zone="main" class="db-blocks">
+
   <!-- ── Avisos (debajo del título) ── -->
-  <div id="reminder-notif">
-    <i class="fas fa-bell notif-icon"></i>
-    <span class="notif-text">
-      Tienes <strong id="notif-count">0</strong> recordatorio(s) pendiente(s).
-      <a href="?module=reminders">Ver recordatorios →</a>
-    </span>
-    <button class="notif-close" onclick="dismissReminderNotif()" title="Cerrar"><i class="fas fa-times"></i></button>
+  <div data-block="avisos" data-label="Avisos de pagos, presupuestos y recordatorios">
+    <div id="reminder-notif">
+      <i class="fas fa-bell notif-icon"></i>
+      <span class="notif-text">
+        Tienes <strong id="notif-count">0</strong> recordatorio(s) pendiente(s).
+        <a href="?module=reminders">Ver recordatorios →</a>
+      </span>
+      <button class="notif-close" onclick="dismissReminderNotif()" title="Cerrar"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="db-card-alert"></div>
+    <div id="db-budget-alert"></div>
   </div>
 
-  <div id="db-onboard"></div>
-  <div id="db-card-alert"></div>
-  <div id="db-budget-alert"></div>
-
   <!-- ── Resumen: balance + indicadores del período ── -->
-  <div class="card db-summary">
+  <div class="card db-summary" data-block="balance" data-label="Balance del período">
     <div class="db-summary-top">
       <div>
         <div class="card-label">Balance total</div>
@@ -62,10 +68,10 @@
   </div>
 
   <!-- ── Tip del día (debajo del balance) ── -->
-  <div class="tip"><i class="fas fa-lightbulb"></i><span id="tip-text"></span></div>
+  <div class="tip" data-block="consejo" data-label="Consejo del día"><i class="fas fa-lightbulb"></i><span id="tip-text"></span></div>
 
   <!-- ── Acciones rápidas ── -->
-  <div class="qa-row" aria-label="Acciones rápidas">
+  <div class="qa-row" aria-label="Acciones rápidas" data-block="acciones" data-label="Acciones rápidas">
     <a href="?module=accounts" class="qa-btn purple"><i class="fas fa-wallet"></i> Cuentas</a>
     <a href="?module=cards" class="qa-btn teal"><i class="fas fa-credit-card"></i> Tarjetas</a>
     <a href="?module=debts" class="qa-btn red"><i class="fas fa-hand-holding-usd"></i> Pagar deuda</a>
@@ -76,6 +82,7 @@
   </div>
 
   <!-- ── Pestañas ── -->
+  <div data-block="secciones" data-label="Pestañas (Resumen, Análisis y Pendientes)">
   <div class="db-tabs" role="tablist">
     <button class="db-tab active" role="tab" data-tab="overview" aria-selected="true"><i class="fas fa-home"></i> Resumen</button>
     <button class="db-tab" role="tab" data-tab="analysis" aria-selected="false"><i class="fas fa-chart-bar"></i> Análisis</button>
@@ -84,8 +91,8 @@
 
   <!-- ═══ Resumen ═══ -->
   <section class="db-pane active" id="pane-overview" role="tabpanel">
-    <div class="db-grid wide">
-      <div class="card"><div class="card-body">
+    <div class="db-grid wide" data-zone="overview">
+      <div class="card" data-block="movimientos" data-label="Últimos movimientos"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-history" style="color:var(--blue)"></i> Últimos movimientos</span>
           <a href="?module=transactions" class="sec-link">Ver todos</a>
@@ -94,7 +101,7 @@
       </div></div>
 
       <div class="db-col">
-        <div class="card"><div class="card-body">
+        <div class="card" data-block="perspectiva" data-label="Perspectiva del período"><div class="card-body">
           <div class="sec-head"><span class="sec-title"><i class="fas fa-lightbulb" style="color:var(--amber)"></i> Perspectiva del período</span></div>
           <div id="insight-list">
             <div class="insight-item"><div class="sk sk-line" style="width:80%"></div></div>
@@ -102,7 +109,7 @@
           </div>
         </div></div>
 
-        <div class="card"><div class="card-body">
+        <div class="card" data-block="cuentas" data-label="Mis cuentas"><div class="card-body">
           <div class="sec-head">
             <span class="sec-title"><i class="fas fa-wallet" style="color:var(--purple)"></i> Mis cuentas</span>
             <a href="?module=accounts" class="sec-link">Gestionar</a>
@@ -115,16 +122,16 @@
 
   <!-- ═══ Análisis ═══ -->
   <section class="db-pane" id="pane-analysis" role="tabpanel">
-    <div class="db-grid two">
-      <div class="card"><div class="card-body">
+    <div class="db-grid two" data-zone="analysis">
+      <div class="card" data-block="categorias" data-label="Gastos por categoría"><div class="card-body">
         <div class="sec-head"><span class="sec-title"><i class="fas fa-chart-bar" style="color:var(--blue)"></i> Gastos por categoría</span></div>
         <div id="cat-box"></div>
       </div></div>
-      <div class="card"><div class="card-body">
+      <div class="card" data-block="tendencia" data-label="Tendencia de balance"><div class="card-body">
         <div class="sec-head"><span class="sec-title"><i class="fas fa-chart-line" style="color:var(--blue)"></i> Tendencia de balance <span class="pill">RD$</span></span></div>
         <div id="bal-box"></div>
       </div></div>
-      <div class="card db-span"><div class="card-body">
+      <div class="card db-span" data-block="flujo" data-label="Flujo mensual"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-exchange-alt" style="color:var(--blue)"></i> Flujo mensual <span id="cashflow-year" style="color:var(--muted);font-weight:400;font-size:12px"></span></span>
         </div>
@@ -135,36 +142,36 @@
 
   <!-- ═══ Pendientes ═══ -->
   <section class="db-pane" id="pane-pending" role="tabpanel">
-    <div class="db-grid">
-      <div class="card"><div class="card-body">
+    <div class="db-grid" data-zone="pending">
+      <div class="card" data-block="deudas" data-label="Deudas"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-exclamation-circle" style="color:var(--amber)"></i> Deudas</span>
           <a href="?module=debts" class="sec-link">Gestionar</a>
         </div>
         <div id="debts-container"><div class="sk sk-val"></div><div class="sk sk-sm"></div></div>
       </div></div>
-      <div class="card"><div class="card-body">
+      <div class="card" data-block="recordatorios" data-label="Recordatorios"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-bell" style="color:var(--blue)"></i> Recordatorios</span>
           <a href="?module=reminders" class="sec-link">Ver todos</a>
         </div>
         <div id="reminders-container"><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div></div>
       </div></div>
-      <div class="card"><div class="card-body">
+      <div class="card" data-block="recurrentes" data-label="Próximos recurrentes"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-redo" style="color:var(--amber)"></i> Próximos recurrentes</span>
           <a href="?module=recurring" class="sec-link">Gestionar</a>
         </div>
         <div id="recurring-container"><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div></div>
       </div></div>
-      <div class="card"><div class="card-body">
+      <div class="card" data-block="presupuestos" data-label="Presupuestos del mes"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-chart-pie" style="color:var(--purple)"></i> Presupuestos del mes</span>
           <a href="?module=budgets" class="sec-link">Gestionar</a>
         </div>
         <div id="budgets-container"><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div></div>
       </div></div>
-      <div class="card"><div class="card-body">
+      <div class="card" data-block="metas" data-label="Metas de ahorro"><div class="card-body">
         <div class="sec-head">
           <span class="sec-title"><i class="fas fa-piggy-bank" style="color:var(--green)"></i> Metas de ahorro</span>
           <a href="?module=goals" class="sec-link">Ver todas</a>
@@ -173,7 +180,30 @@
       </div></div>
     </div>
   </section>
+  </div><!-- /secciones -->
 
+  </div><!-- /zona principal -->
+
+</div>
+
+<!-- ── Personalizar Inicio ── -->
+<div class="modal fade" id="dbCustomModal" tabindex="-1" aria-labelledby="dbCustomTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content cf-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="dbCustomTitle">Personalizar Inicio</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="dbc-help">Enciende lo que quieras ver y muévelo con las flechas.</p>
+        <div id="db-custom-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light me-auto" id="db-custom-reset">Restablecer</button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Listo</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- ════════════════════════════════════════════
@@ -284,4 +314,5 @@
 <!-- ════════════════════════════════════════════
      SCRIPTS
 ════════════════════════════════════════════ -->
+<script src="<?= asset('assets/js/dashboard-layout.js') ?>"></script>
 <script src="<?= asset('assets/js/modules/dashboard.js') ?>"></script>

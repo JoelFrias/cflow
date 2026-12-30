@@ -10,12 +10,12 @@ $ajax_url = 'ajax/debts.php';
 
     <!-- ── Barra superior ── -->
     <div class="cf-bar">
-        <div>
-            <div class="db-top-sub" id="db-summary-text">—</div>
+        <div class="cf-bar-stats">
+            <div class="cf-stat is-wide"><small><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Por pagar</small><b class="is-danger" id="debt-st-pending-amount">—</b></div>
+            <div class="cf-stat"><small><i class="fas fa-list-ul" aria-hidden="true"></i> Deudas</small><b id="debt-st-total">—</b></div>
+            <div class="cf-stat"><small><i class="fas fa-hourglass-half" aria-hidden="true"></i> Pendientes</small><b id="debt-st-pending">—</b></div>
         </div>
-        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#debtModal">
-            <i class="fas fa-plus"></i> Registrar Deuda
-        </button>
+        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#debtModal"><i class="fas fa-plus" aria-hidden="true"></i> Registrar deuda</button>
     </div>
 
     <div class="cf-section-label">Mis deudas</div>

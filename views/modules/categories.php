@@ -2,15 +2,13 @@
 
 
 <div class="cf-bar">
-    <div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Total</small><b id="cat-sum-total">—</b></div>
-            <div class="cf-stat"><small>Ingresos</small><b class="is-ok" id="cat-sum-income">—</b></div>
-            <div class="cf-stat"><small>Gastos</small><b class="is-danger" id="cat-sum-expense">—</b></div>
-            <div class="cf-stat"><small>Deshabilitadas</small><b class="is-faint" id="cat-sum-disabled">—</b></div>
-        </div>
+    <div class="cf-bar-stats">
+        <div class="cf-stat"><small><i class="fas fa-tags" aria-hidden="true"></i> Total</small><b id="cat-sum-total">—</b></div>
+        <div class="cf-stat"><small><i class="fas fa-arrow-down" aria-hidden="true"></i> Ingresos</small><b class="is-ok" id="cat-sum-income">—</b></div>
+        <div class="cf-stat"><small><i class="fas fa-arrow-up" aria-hidden="true"></i> Gastos</small><b class="is-danger" id="cat-sum-expense">—</b></div>
+        <div class="cf-stat"><small><i class="fas fa-eye-slash" aria-hidden="true"></i> Deshabilitadas</small><b class="is-faint" id="cat-sum-disabled">—</b></div>
     </div>
-    <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#categoryModal"><i class="fas fa-plus"></i> Nueva</button>
+    <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#categoryModal"><i class="fas fa-plus" aria-hidden="true"></i> Nueva categoría</button>
 </div>
 
 <div class="cf-section-label">Mis categorías</div>

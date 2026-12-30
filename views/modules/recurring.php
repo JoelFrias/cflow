@@ -2,13 +2,11 @@
 // views/modules/recurring.php — Transacciones recurrentes (suscripciones, salario, alquiler…).
 ?>
 
-<div class="cf-bar has-tools">
-    <div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Activas</small><b id="rc-st-active">0</b></div>
-            <div class="cf-stat"><small>En pausa</small><b id="rc-st-paused" class="is-faint">0</b></div>
-            <div class="cf-stat"><small>Con error</small><b id="rc-st-err" class="is-ok">0</b></div>
-        </div>
+<div class="cf-bar">
+    <div class="cf-bar-stats is-three">
+        <div class="cf-stat"><small><i class="fas fa-redo-alt" aria-hidden="true"></i> Activas</small><b id="rc-st-active">0</b></div>
+        <div class="cf-stat"><small><i class="fas fa-pause" aria-hidden="true"></i> En pausa</small><b class="is-faint" id="rc-st-paused">0</b></div>
+        <div class="cf-stat"><small><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Con error</small><b class="is-ok" id="rc-st-err">0</b></div>
     </div>
     <div class="cf-bar-tools">
         <button type="button" class="cf-bar-btn is-ghost" id="rc-run" title="Genera lo que esté vencido"><i class="fas fa-play" aria-hidden="true"></i> Ejecutar pendientes</button>

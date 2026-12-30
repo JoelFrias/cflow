@@ -32,7 +32,6 @@
     color: var(--cf-faint);
     margin-bottom: 4px;
 }
-.db-top-sub { font-size: 14px; font-weight: 500; color: var(--cf-ink-2); }
 .db-btn-new {
     display: flex;
     align-items: center;
@@ -463,6 +462,7 @@
 }
 @media (max-width: 479px) {
     .db-stats { grid-template-columns: 1fr 1fr; }
+    .db-stats > .db-stat:last-child { grid-column: 1 / -1; }   /* «Pendiente» ocupa su fila, sin hueco al lado */
 }
 @media (max-width: 767px) {
     .db-card-top {

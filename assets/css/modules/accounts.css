@@ -27,18 +27,6 @@
     padding: 16px 20px;
     margin-bottom: 16px;
 }
-.acc-total-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: var(--cf-faint);
-    margin-bottom: 4px;
-}
-.acc-total-value {
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--cf-ink);
-}
 .btn-new-acc {
     display: flex;
     align-items: center;

@@ -123,19 +123,19 @@ function loadGoals() {
             _glAccounts = data.accounts || [];
             _glGoals    = data.goals || [];
             const list = document.getElementById('goals-list');
+            // Resumen en barra
+            const completed = data.goals.filter(g => g.is_completed == 1 || (parseFloat(g.current_amount)/parseFloat(g.target_amount)) >= 0.999).length;
+            const saved     = data.goals.reduce((sum, g) => sum + (parseFloat(g.current_amount) || 0), 0);
+            document.getElementById('goal-st-saved').textContent = 'RD$ ' + CF.fmt(saved);
+            document.getElementById('goal-st-total').textContent = data.goals.length;
+            document.getElementById('goal-st-done').textContent  = completed;
+
             if (!data.goals.length) {
                 list.innerHTML = renderEmptyGoals();
-                document.getElementById('gl-summary-text').textContent = 'Sin metas activas';
                 return;
             }
 
             list.innerHTML = '<div class="gl-grid">' + data.goals.map(renderGoalCard).join('') + '</div>';
-
-            // Resumen en barra
-            const total     = data.goals.length;
-            const completed = data.goals.filter(g => g.is_completed == 1 || (parseFloat(g.current_amount)/parseFloat(g.target_amount)) >= 0.999).length;
-            document.getElementById('gl-summary-text').textContent =
-                `${total} meta${total !== 1 ? 's' : ''} · ${completed} completada${completed !== 1 ? 's' : ''}`;
         })
         .catch(err => {
             glShowError('No se pudieron cargar las metas.', err.message);

@@ -3,12 +3,10 @@
 ?>
 
 <div class="cf-bar">
-    <div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Cuentas</small><b id="bal-st-acc">–</b></div>
-            <div class="cf-stat"><small>Tarjetas</small><b id="bal-st-card">–</b></div>
-            <div class="cf-stat"><small>Ajustes hechos</small><b id="bal-st-hist">–</b></div>
-        </div>
+    <div class="cf-bar-stats is-three">
+        <div class="cf-stat"><small><i class="fas fa-wallet" aria-hidden="true"></i> Cuentas</small><b id="bal-st-acc">–</b></div>
+        <div class="cf-stat"><small><i class="fas fa-credit-card" aria-hidden="true"></i> Tarjetas</small><b id="bal-st-card">–</b></div>
+        <div class="cf-stat"><small><i class="fas fa-sliders-h" aria-hidden="true"></i> Ajustes</small><b id="bal-st-hist">–</b></div>
     </div>
 </div>
 

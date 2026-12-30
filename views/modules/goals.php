@@ -7,12 +7,12 @@
 
     <!-- ── Barra superior ── -->
     <div class="cf-bar">
-        <div>
-            <div class="gl-top-sub" id="gl-summary-text">—</div>
+        <div class="cf-bar-stats">
+            <div class="cf-stat is-wide"><small><i class="fas fa-piggy-bank" aria-hidden="true"></i> Ahorrado</small><b class="is-ok" id="goal-st-saved">—</b></div>
+            <div class="cf-stat"><small><i class="fas fa-bullseye" aria-hidden="true"></i> Metas</small><b id="goal-st-total">—</b></div>
+            <div class="cf-stat"><small><i class="fas fa-circle-check" aria-hidden="true"></i> Completadas</small><b id="goal-st-done">—</b></div>
         </div>
-        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createGoalModal">
-            <i class="fas fa-plus"></i> Nueva Meta
-        </button>
+        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createGoalModal"><i class="fas fa-plus" aria-hidden="true"></i> Nueva meta</button>
     </div>
 
     <div class="cf-section-label">Mis metas</div>

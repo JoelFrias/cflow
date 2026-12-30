@@ -16,6 +16,11 @@
 .db-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .db-greeting { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
 .db-head .cf-page-title { margin: 0; }
+/* Teléfono: el saludo comparte la fila con los botones flotantes y el título va debajo, entero */
+@media (max-width: 991px) {
+  .db-greeting { display: flex; align-items: center; min-height: 38px; margin-bottom: 8px; }
+  #db .db-head .cf-page-title { min-height: 0; padding-right: 0; }
+}
 #db-card-alert > .alert,
 #db-budget-alert > .alert { padding: .55rem .85rem; font-size: .82rem; border-radius: 10px; margin-bottom: 12px; }
 .period-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -28,6 +33,35 @@
 .custom-range.on { display: flex; }
 .btn-apply { font: inherit; font-size: 13px; font-weight: 500; background: var(--cf-btn-dark); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; cursor: pointer; }
 .range-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ── Personalizar ── */
+.db-custom-btn {
+  display: inline-flex; align-items: center; gap: 7px; margin-left: auto; padding: 7px 13px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--cf-ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.db-custom-btn:hover { background: var(--cf-surface-2); }
+@media (max-width: 575px) { .db-head > .period-row { width: 100%; } .range-tag { order: 1; flex-basis: 100%; } }
+.db-tabs:not(:has(.db-tab:not([hidden]))) { display: none; }
+/* Si se oculta todo, se dice cómo volver */
+.db-blocks:not(:has(> [data-block]:not([hidden])))::after {
+  content: 'Ocultaste todo el Inicio. Toca «Personalizar» para volver a mostrar algo.';
+  display: block; padding: 32px 16px; text-align: center; font-size: 13px; color: var(--muted);
+  border: 1px dashed var(--border); border-radius: var(--r);
+}
+.db-grid.wide.is-single { grid-template-columns: 1fr; }
+.db-grid.two { grid-auto-flow: row dense; }
+.db-grid.two > .db-span { grid-column: 1 / -1; }
+
+.dbc-help { font-size: 13px; color: var(--cf-muted); margin: 0 0 12px; }
+.dbc-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--cf-muted); margin: 14px 0 6px; }
+.dbc-list { list-style: none; margin: 0; padding: 0; }
+.dbc-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--cf-border); }
+.dbc-row:last-child { border-bottom: 0; }
+.dbc-switch { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; margin: 0; cursor: pointer; font-size: 13.5px; }
+.dbc-switch .form-check-input { flex: none; margin: 0; float: none; }
+.dbc-move { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--cf-border); border-radius: 9px; background: transparent; color: var(--cf-ink); cursor: pointer; }
+.dbc-move:hover:not(:disabled) { background: var(--cf-surface-3); }
+.dbc-move:disabled { opacity: .3; cursor: default; }
 
 /* ── Aviso de recordatorios ── */
 #reminder-notif {
@@ -153,7 +187,10 @@
 
 @media (max-width: 991px) { .db-grid.wide, .db-grid.two { grid-template-columns: 1fr; } }
 @media (max-width: 767px) { .db-stats { grid-template-columns: repeat(2, 1fr); } .db-balance { font-size: 24px; } .db-grid { grid-template-columns: 1fr; } }
-@media (max-width: 575px) { .db-summary { padding: 16px; } .chart-wrap { height: 220px; } }
+@media (max-width: 575px) {
+  .db-summary { padding: 16px; } .chart-wrap { height: 220px; }
+  .db-summary-top > .cf-bar-btn { width: 100%; justify-content: center; padding: 10px; }
+}
 
 /* ══ MODAL NUEVA TRANSACCIÓN — estilos únicos (reemplaza los 3 bloques anteriores) ══ */
 

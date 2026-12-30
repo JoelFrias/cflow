@@ -23,14 +23,12 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
 <!-- PAGE HEADER                                 -->
 <!-- ============================================ -->
 <div class="cf-bar">
-    <div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Activos</small><b id="sum-active"><?= $total ?></b></div>
-            <div class="cf-stat"><small>Vencidos</small><b class="<?= $overdue > 0 ? "is-danger" : "is-ok" ?>" id="sum-overdue"><?= $overdue ?></b></div>
-            <div class="cf-stat"><small>Al día</small><b class="is-ok" id="sum-ok"><?= $total - $overdue ?></b></div>
-        </div>
+    <div class="cf-bar-stats is-three">
+        <div class="cf-stat"><small><i class="fas fa-bell" aria-hidden="true"></i> Activos</small><b id="sum-active"><?= $total ?></b></div>
+        <div class="cf-stat"><small><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Vencidos</small><b class="<?= $overdue > 0 ? "is-danger" : "is-ok" ?>" id="sum-overdue"><?= $overdue ?></b></div>
+        <div class="cf-stat"><small><i class="fas fa-circle-check" aria-hidden="true"></i> Al día</small><b class="is-ok" id="sum-ok"><?= $total - $overdue ?></b></div>
     </div>
-    <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#reminderModal"><i class="fas fa-plus"></i> Nuevo</button>
+    <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#reminderModal"><i class="fas fa-plus" aria-hidden="true"></i> Nuevo recordatorio</button>
 </div>
 
 <!-- ============================================ -->

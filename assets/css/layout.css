@@ -49,7 +49,7 @@ body {
 
     /* Ocultar todo lo que es solo móvil */
     .toggle-sidebar-btn,
-    .mobile-top-bar,
+    .mobile-actions,
     .mobile-bottom-nav,
     .more-drawer-overlay,
     .more-drawer { display: none !important; }
@@ -62,7 +62,7 @@ body {
     .main-content {
         margin-left: 0;
         width: 100%;
-        padding: calc(58px + env(safe-area-inset-top, 0px) + 14px) 15px 92px 15px; /* top-bar (58px) + margen / bottom-nav (76px) + margen */
+        padding: calc(env(safe-area-inset-top, 0px) + 12px) 15px 92px 15px; /* sin barra arriba / bottom-nav (76px) + margen */
     }
 
     /* Ocultar el botón hamburguesa clásico */
@@ -108,65 +108,87 @@ body {
 }
 
 /* ============================================ */
-/* BARRA SUPERIOR MÓVIL                        */
-/* Los menús del móvil usan los mismos colores e iconos que el menú lateral. */
+/* MÓVIL: TEMA Y CUENTA FLOTANTES              */
+/* Sin barra superior. Los menús del móvil usan los mismos colores e iconos que el menú lateral. */
 /* ============================================ */
 
-.mobile-top-bar {
-    display: none;
-}
+.mobile-actions { display: none; }
 
 @media (max-width: 991px) {
-    .mobile-top-bar {
+    .mobile-actions {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        background: var(--cf-surface);
-        border-bottom: 1px solid var(--cf-border);
-        height: calc(58px + env(safe-area-inset-top, 0px));
-        padding: env(safe-area-inset-top, 0px) 16px 0;
-        gap: 10px;
+        gap: 8px;
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 10px);
+        right: 12px;
+        z-index: 1020;
+    }
+
+    /* Franja del reloj y la batería (al usarla instalada): lo que se desplaza no pasa por debajo de ellos */
+    body[data-cf-area="app"]::before {
+        content: '';
         position: fixed;
         top: 0;
         left: 0;
         right: 0;
-        z-index: 1020;
+        height: env(safe-area-inset-top, 0px);
+        background: var(--cf-bg);
+        z-index: 1019;
     }
 
-    .mobile-top-bar .app-brand {
-        display: flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: 10px;
-        color: var(--cf-ink);
-        font-size: 1rem;
-        font-weight: 700;
-    }
-
-    .mobile-top-bar .side-logo { width: 34px; height: 34px; border-radius: 10px; font-size: .95rem; }
-
-    .mobile-top-bar .user-pill {
+    .mobile-actions .cf-theme-toggle-mobile,
+    .mobile-actions .user-pill {
+        height: 38px;
+        background: var(--cf-surface);
         border: 1px solid var(--cf-border);
-        color: var(--cf-ink);
-        padding: 3px 12px 3px 4px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+    }
+    .mobile-actions .cf-theme-toggle-mobile { width: 38px; margin: 0; }
+
+    .mobile-actions .user-pill {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        max-width: 136px;
+        padding: 0 11px 0 4px;
         border-radius: 20px;
+        color: var(--cf-ink);
         font-size: 0.8rem;
         font-weight: 600;
-        text-decoration: none;
+    }
+
+    .mobile-actions .user-pill .side-avatar { width: 28px; height: 28px; font-size: .78rem; }
+    .mobile-actions .user-pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* El título comparte la primera línea con los botones flotantes */
+    .main-content .cf-page-title { min-height: 38px; padding-right: 180px; }
+    .main-content > .cf-notice:first-child { margin-top: 50px; }
+    .main-content > .cf-notice ~ .cf-page-title { padding-right: 0; }
+
+    .user-menu {
+        min-width: 190px;
+        padding: 6px;
+        border-radius: 14px;
+        background: var(--cf-surface);
+        border: 1px solid var(--cf-border);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    .user-menu .dropdown-item {
         display: flex;
         align-items: center;
-        gap: 8px;
-        min-width: 0;
-        max-width: 48vw;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: var(--cf-ink);
+        font-size: .88rem;
+        font-weight: 500;
     }
-
-    .mobile-top-bar .user-pill .side-avatar { width: 28px; height: 28px; font-size: .78rem; }
-
-    .mobile-top-bar .user-pill .user-pill-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
+    .user-menu .dropdown-item i { width: 18px; text-align: center; color: var(--cf-muted); }
+    .user-menu .dropdown-item:hover,
+    .user-menu .dropdown-item:focus { background: var(--cf-surface-3); color: var(--cf-ink); }
+    .user-menu .user-menu-logout,
+    .user-menu .user-menu-logout i { color: var(--cf-danger); }
 }
 
 /* ============================================ */

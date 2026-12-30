@@ -1,0 +1,52 @@
+<?php
+// lib/changelog.php — Las novedades que cada persona ve al entrar (views/news_modal.php).
+// Tras cualquier cambio que se note al usar la app, añadir aquí una entrada: ver .claude/skills/novedades.
+
+/** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
+const CHANGELOG = [
+    [
+        'n'     => 1,
+        'date'  => '2026-12-30',
+        'title' => 'CFlow, más ordenado y a tu gusto',
+        'new'   => [
+            'Personaliza tu Inicio: con el botón «Personalizar» eliges qué aparece y en qué orden.',
+            'Tarjetas con fecha de corte y de pago: ves el balance al corte, cuánto te falta y te avisamos antes de que venza.',
+            'Elige el color de cada tarjeta al editarla.',
+            'Desde ahora, cada vez que haya novedades las verás aquí al entrar.',
+        ],
+        'improved' => [
+            'En el teléfono hay más espacio: se quitó la barra de arriba y tu botón de usuario abre «Perfil» y «Cerrar sesión».',
+            'Los resúmenes de cada sección se ven ordenados y los títulos ocupan menos.',
+            'Las tarjetas tienen un diseño nuevo; en la computadora, haz clic en una para ver su información.',
+            'Los avisos de tarjeta hablan solo de la fecha límite de pago, no del corte.',
+            'El aviso sobre las tarjetas de débito se puede cerrar para siempre.',
+        ],
+        'fixed' => [
+            'Los montos de los movimientos de una tarjeta ya no se descuadran en el teléfono.',
+        ],
+    ],
+];
+
+const CHANGELOG_KINDS = ['new' => 'Nuevo', 'improved' => 'Mejoras', 'fixed' => 'Arreglos'];
+const CHANGELOG_SHOWN = 5;   // quien lleva mucho sin entrar ve las últimas, no una pared de texto
+
+function changelog_latest(array $log = CHANGELOG): int
+{
+    return (int) ($log[0]['n'] ?? 0);
+}
+
+/** Lo que esta persona no ha visto: publicado después de lo último que cerró y después de crear su cuenta. */
+function changelog_pending(int $seen, string $createdAt, array $log = CHANGELOG): array
+{
+    $since = substr($createdAt, 0, 10);
+    $new   = array_filter($log, fn(array $e) => $e['n'] > $seen && $e['date'] > $since);
+    return array_slice(array_values($new), 0, CHANGELOG_SHOWN);
+}
+
+/** Pendientes de una cuenta. $prefs null (sin la migración 015): se mandan todas y filtra el navegador. */
+function changelog_for(PDO $pdo, int $uid, ?array $prefs): array
+{
+    $st = $pdo->prepare('SELECT created_at FROM users WHERE id = ?');
+    $st->execute([$uid]);
+    return changelog_pending((int) ($prefs['seen'] ?? 0), (string) $st->fetchColumn());
+}

@@ -62,7 +62,7 @@ const cardColor = card => Number(card.color) || card.id % 5 + 1;   // sin elegir
 const STATUS = {
     danger: { cls:'danger', icon:'fa-circle-exclamation' },
     warn:   { cls:'warn',   icon:'fa-clock' },
-    info:   { cls:'info',   icon:'fa-scissors' },
+    info:   { cls:'info',   icon:'fa-calendar-day' },
     ok:     { cls:'ok',     icon:'fa-circle-check' },
 };
 const MONTHS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -117,7 +117,7 @@ function buildCardFace(card, desplegable = false) {
     </div>`;
 }
 
-/* Lo más urgente de la tarjeta, en una línea (o varias si también está por cortar) */
+/* Lo más urgente del pago, en una línea */
 function buildCardStatus(card) {
     const line = (level, text) => `<div class="cc-status cc-status-${STATUS[level].cls}">
         <i class="fas ${STATUS[level].icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></div>`;
@@ -145,7 +145,7 @@ function buildCardCycle(card) {
     const s = c.statement;
     const owes = s && (s.pending.DOP > 0 || s.pending.USD > 0);
     return `<div class="cc-dates">
-            ${date('Próximo corte', c.next_cut, c.days_to_cut, c.days_to_cut <= 3 ? 'is-near' : '')}
+            ${date('Próximo corte', c.next_cut, c.days_to_cut, '')}
             ${date('Fecha límite de pago', c.pay_by, c.days_to_pay, c.status === 'overdue' ? 'is-late' : c.status === 'due_soon' ? 'is-near' : '')}
         </div>
         <div class="cc-statement">
@@ -194,7 +194,7 @@ function renderSummaryStrip(data) {
     const next = data.cards.map(c => c.cycle).filter(c => c && c.status !== 'ok').map(c => c.pay_by).sort()[0];
     document.getElementById('sum-count').textContent = data.cards.length;
     document.getElementById('sum-dop').textContent   = 'RD$ ' + fmt(data.total_balance_dop);
-    document.getElementById('sum-usd').textContent   = '$ '   + fmt(data.total_balance_usd);
+    document.getElementById('sum-usd').textContent   = 'US$ ' + fmt(data.total_balance_usd);
     const nextEl = document.getElementById('sum-next');
     nextEl.textContent = next ? fmtDay(next) : '—';
     nextEl.classList.toggle('is-danger', data.cards.some(c => c.cycle?.status === 'overdue'));
@@ -361,14 +361,15 @@ function renderMobileDetailPanel(card) {
                 const badgeCls = isExp ? 'tx-gasto' : (isCre ? 'tx-credito' : 'tx-pago');
                 const badgeLbl = isExp ? 'Gasto' : (isCre ? 'Crédito' : 'Pago');
                 const fecha = new Date(t.date+'T00:00:00').toLocaleDateString('es-DO',{day:'numeric',month:'short'});
-                const desc  = escapeHtml(t.description||(t.row_type==='payment'?'Pago de tarjeta':''));
+                // espacio que no se parte: «RD$ 497.20» baja entero a la línea siguiente
+                const desc  = escapeHtml(t.description||(t.row_type==='payment'?'Pago de tarjeta':'')).replace(/(RD\$|US\$|\$) +(?=\d)/g, '$1\u00a0');
                 return `<div class="tx-row">
-                    <div>
+                    <div class="tx-main">
                         <div class="tx-meta">${desc || badgeLbl}</div>
                         <div class="tx-date">${fecha}</div>
                     </div>
-                    <div>
-                        <div class="tx-amount" style="${style}">${signo} ${t.currency_symbol||''}${fmt(t.amount)}</div>
+                    <div class="tx-side">
+                        <div class="tx-amount" style="${style}">${signo}\u00a0${t.currency_symbol||''}\u00a0${fmt(t.amount)}</div>
                         <span class="tx-badge ${badgeCls}">${badgeLbl}</span>
                     </div>
                 </div>`;
@@ -1061,4 +1062,15 @@ document.querySelectorAll('[data-day-for]').forEach(button => button.addEventLis
     grid.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }));
 ['createCardModal', 'editCardModal'].forEach(id => document.getElementById(id).addEventListener('hidden.bs.modal', closeDayGrids));
+
+// Aviso de débito: la «x» lo cierra para siempre (prefs.js lo recuerda en la cuenta)
+const debitNote = document.getElementById('debit-note');
+if (debitNote) {
+    const closed = CFPrefs.get('closed') || [];
+    if (closed.includes('debit_card')) debitNote.remove();
+    else debitNote.querySelector('.cc-note-close').addEventListener('click', () => {
+        debitNote.remove();
+        CFPrefs.set('closed', [...closed, 'debit_card'], 'close_note', { note: 'debit_card' });
+    });
+}
 loadCards();

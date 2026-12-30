@@ -2,13 +2,11 @@
 // views/modules/budgets.php — Presupuestos mensuales por categoría de gasto.
 ?>
 
-<div class="cf-bar has-tools">
-    <div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Categorías</small><b id="bd-count">0</b></div>
-            <div class="cf-stat"><small>Gastado</small><b id="bd-spent-stat" class="is-faint">RD$ 0.00</b></div>
-            <div class="cf-stat"><small>Presupuestado</small><b id="bd-budget-stat" class="is-faint">RD$ 0.00</b></div>
-        </div>
+<div class="cf-bar">
+    <div class="cf-bar-stats">
+        <div class="cf-stat is-wide"><small><i class="fas fa-chart-pie" aria-hidden="true"></i> Presupuestado</small><b class="is-faint" id="bd-budget-stat">RD$ 0.00</b></div>
+        <div class="cf-stat"><small><i class="fas fa-receipt" aria-hidden="true"></i> Gastado</small><b class="is-faint" id="bd-spent-stat">RD$ 0.00</b></div>
+        <div class="cf-stat"><small><i class="fas fa-tags" aria-hidden="true"></i> Categorías</small><b id="bd-count">0</b></div>
     </div>
     <div class="cf-bar-tools">
         <label class="cf-sr-only" for="bd-month">Mes</label>

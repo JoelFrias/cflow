@@ -369,9 +369,9 @@ function renderOnboarding(o) {
     </ol></section>`;
 }
 
-/* Pagos de tarjeta vencidos (rojo) o por vencer y cortes cercanos */
+/* Pagos de tarjeta vencidos (rojo) o por vencer. Solo avisa la fecha límite de pago, nunca el corte. */
 function renderCardAlerts(list) {
-  const style = { danger: ['danger', 'fa-circle-exclamation'], warn: ['warning', 'fa-clock'], info: ['info', 'fa-scissors'] };
+  const style = { danger: ['danger', 'fa-circle-exclamation'], warn: ['warning', 'fa-clock'] };
   $('db-card-alert').innerHTML = (list || []).map(a =>
     `<div class="alert alert-${style[a.level][0]} d-flex align-items-start gap-2" role="${a.level === 'danger' ? 'alert' : 'status'}">
        <i class="fas ${style[a.level][1]} mt-1" aria-hidden="true"></i><div><strong>${esc(a.name)}:</strong> ${esc(a.text)} <a href="?module=cards">Ver tarjetas</a></div></div>`
@@ -400,7 +400,8 @@ function renderCharts() {
 }
 
 function activateTab(name) {
-  if (!$('pane-' + name)) name = 'overview';
+  const wanted = document.querySelector(`.db-tab[data-tab="${name}"]`);
+  if (!wanted || wanted.hidden) name = document.querySelector('.db-tab:not([hidden])')?.dataset.tab || 'overview';
   document.querySelectorAll('.db-tab').forEach(t => { const on = t.dataset.tab === name; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
   document.querySelectorAll('.db-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
   try { sessionStorage.setItem('db-tab', name); } catch (e) {}

@@ -31,6 +31,7 @@ public_page_start([
                 <li><strong>Datos de tu cuenta:</strong> nombre, nombre de usuario, correo electrónico y contraseña. La contraseña se guarda cifrada (hash); nadie, ni nosotros, puede leerla.</li>
                 <li><strong>Datos financieros que tú escribes:</strong> cuentas y saldos, transacciones, tarjetas (nombre y límites), categorías, presupuestos, metas de ahorro, deudas, recordatorios y transacciones recurrentes. CFlow <strong>no</strong> te pide números de tarjeta, códigos de seguridad ni claves bancarias, y no se conecta a tus bancos: todo lo que ves lo introdujiste tú.</li>
                 <li><strong>Fechas de uso:</strong> cuándo entraste por última vez y tu última actividad.</li>
+                <li><strong>Preferencias de la app:</strong> los avisos que cerraste, cómo ordenaste tu Inicio y las novedades que ya viste.</li>
                 <li><strong>Lo que nos escribes:</strong> los errores y sugerencias que envíes desde la app, con la fecha y el tipo de navegador.</li>
                 <li><strong>Fallos de la app:</strong> cuando algo falla se anota el mensaje del error, la sección, la fecha y el tipo de navegador, sin tu usuario y quitando correos, cifras y textos entre comillas.</li>
                 <li><strong>Correos enviados:</strong> qué tipo de correo te enviamos, cuándo, si salió y tu dirección oculta en parte.</li>
@@ -73,6 +74,7 @@ public_page_start([
                     <tr><td><code>cf-remember</code></td><td>Solo si marcas «Mantener sesión iniciada»: te reconoce en ese dispositivo para no pedirte la contraseña.</td><td>Esencial</td><td>90 días desde la última vez que entras, o hasta que cierres sesión</td></tr>
                     <tr><td><code>cf-theme</code></td><td>Recuerda si prefieres tema claro u oscuro (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
                     <tr><td><code>cf-avisos</code></td><td>Recuerda qué avisos de la app ya cerraste (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
+                    <tr><td><code>cf-prefs-*</code></td><td>Recuerda tus preferencias de la app: avisos cerrados, orden del Inicio y novedades vistas (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
                     <tr><td><code>cf-consent</code></td><td>Recuerda tu decisión sobre las cookies (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
 <?php if ($ga): ?>
                     <tr><td><code>_ga</code>, <code>_ga_*</code></td><td>Google Analytics: distingue visitas para medir el uso.</td><td>Analítica (opcional)</td><td>Hasta 2 años</td></tr>

@@ -2,8 +2,7 @@
 // lib/card_cycle.php — Corte y pago de las tarjetas de crédito: fechas, balance al corte y avisos.
 // El balance al corte no se guarda: sale de la deuda actual deshaciendo lo registrado después del corte.
 
-const CARD_CUT_WARN_DAYS = 3;   // se avisa desde 3 días antes del corte
-const CARD_DUE_WARN_DAYS = 5;   // y desde 5 días antes de la fecha límite de pago
+const CARD_DUE_WARN_DAYS = 5;   // se avisa desde 5 días antes de la fecha límite de pago; el corte no genera avisos
 const CARD_MONTHS        = [1 => 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** ¿Está corrida la migración 013? Sin ella las tarjetas funcionan como antes, sin fechas. */
@@ -155,18 +154,14 @@ function card_cycle(array $card, array $rows, DateTimeImmutable $today): array
         $messages[] = ['level' => 'warn', 'text' => 'Vence ' . card_in_days($toDue) . ' (' . card_short_date($current['due'])
             . '): faltan ' . card_amounts($current['pending']) . '.'];
     } elseif ($status === 'partial') {
-        $messages[] = ['level' => 'warn', 'text' => 'Quedan ' . card_amounts($current['pending']) . ' del corte del '
-            . card_short_date($current['cut']) . ' sin pagar.'];
-    }
-    $toCut = $days($next);
-    if ($toCut <= CARD_CUT_WARN_DAYS) {
-        $messages[] = ['level' => 'info', 'text' => 'La tarjeta corta ' . card_in_days($toCut) . ' (' . card_short_date($next->format('Y-m-d')) . ').'];
+        $messages[] = ['level' => 'warn', 'text' => 'La fecha límite fue el ' . card_short_date($current['due'])
+            . ' y quedan ' . card_amounts($current['pending']) . ' sin pagar.'];
     }
 
     return [
         'status'      => $status,
         'next_cut'    => $next->format('Y-m-d'),
-        'days_to_cut' => $toCut,
+        'days_to_cut' => $days($next),
         'pay_by'      => $payBy->format('Y-m-d'),
         'days_to_pay' => $days($payBy),
         'statement'   => $current,
@@ -206,7 +201,7 @@ function card_alerts(PDO $pdo, int $uid, ?DateTimeImmutable $today = null): arra
     foreach ($cards as $card) {
         foreach ($cycles[(int) $card['id']]['messages'] ?? [] as $m) $alerts[] = ['name' => $card['name']] + $m;
     }
-    $order = ['danger' => 0, 'warn' => 1, 'info' => 2];
+    $order = ['danger' => 0, 'warn' => 1];
     usort($alerts, fn($a, $b) => $order[$a['level']] <=> $order[$b['level']]);
     return $alerts;
 }

@@ -59,6 +59,9 @@
 .cc-note strong { display: block; color: var(--cf-blue-ink); }
 .cc-note a { color: var(--cf-blue-ink); font-weight: 600; text-decoration: underline; }
 .cc-note-icon { color: var(--cf-blue-ink); font-size: 18px; line-height: 1.3; }
+.cc-note > div { flex: 1; min-width: 0; }
+.cc-note-close { flex: none; width: 30px; height: 30px; margin: -4px -6px 0 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--cf-blue-ink); cursor: pointer; }
+.cc-note-close:hover { background: var(--cf-surface); }
 .cc-hint { font-size: 12px; color: var(--cf-faint); margin: -4px 0 14px; }
 
 /* Selector de día, como un calendario */
@@ -350,13 +353,17 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
         padding: 11px 14px;
         border-bottom: 1px solid var(--cf-border);
     }
     .tx-row:last-child { border-bottom: none; }
-    .tx-meta { font-size: 13px; font-weight: 500; }
-    .tx-date { font-size: 11px; color: var(--muted); margin-top: 1px; }
-    .tx-amount { font-size: 13px; font-weight: 600; text-align: right; }
+    /* Dos columnas fijas: la descripción se acomoda en lo que sobra; monto y etiqueta, alineados a la derecha */
+    .tx-main { flex: 1; min-width: 0; }
+    .tx-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .tx-meta { font-size: 13px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+    .tx-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tx-amount { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .tx-badge { font-size: 10px; padding: 1px 7px; border-radius: 20px; }
     .tx-gasto   { background: var(--danger-light);  color: var(--danger-mid); }
     .tx-pago    { background: var(--success-light); color: var(--success-mid); }
@@ -576,7 +583,7 @@
 .hist-cat  { font-size: 11px; color: var(--cf-faint); margin-top: 1px; }
 .hist-date { font-size: 11px; color: var(--cf-faint); }
 .hist-amount-col { text-align: right; flex-shrink: 0; }
-.hist-amt-main { font-size: 14px; font-weight: 600; }
+.hist-amt-main { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .hamt-exp { color: var(--h-exp); }
 .hamt-pay { color: var(--success-mid); }
 .hamt-cre { color: var(--h-cre); }

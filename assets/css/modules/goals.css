@@ -30,11 +30,6 @@
     color: var(--cf-faint);
     margin-bottom: 4px;
 }
-.gl-top-sub {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--cf-ink-2);
-}
 .gl-btn-new {
     display: flex;
     align-items: center;
@@ -434,6 +429,7 @@
 }
 @media (max-width: 479px) {
     .gl-stats { grid-template-columns: 1fr 1fr; }
+    .gl-stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }   /* la tercera ocupa su fila, sin hueco al lado */
 }
 /* Móvil: el título ocupa todo el ancho y los botones de acción van debajo, a la derecha */
 @media (max-width: 575px) {

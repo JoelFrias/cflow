@@ -12,13 +12,12 @@ $currencies = $stmt->fetchAll();
 
     <!-- ── Balance total ── -->
     <div class="cf-bar">
-        <div>
-            <div class="cf-bar-label">Balance Total</div>
-            <div class="acc-total-value" id="balance-total-value">—</div>
+        <div class="cf-bar-stats">
+            <div class="cf-stat is-wide"><small><i class="fas fa-wallet" aria-hidden="true"></i> Balance total</small><b id="balance-total-value">—</b></div>
+            <div class="cf-stat"><small><i class="fas fa-dollar-sign" aria-hidden="true"></i> En dólares</small><b id="balance-total-usd">—</b></div>
+            <div class="cf-stat"><small><i class="fas fa-layer-group" aria-hidden="true"></i> Cuentas</small><b id="acc-count">—</b></div>
         </div>
-        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createAccountModal">
-            <i class="fas fa-plus"></i> Nueva Cuenta
-        </button>
+        <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createAccountModal"><i class="fas fa-plus" aria-hidden="true"></i> Nueva cuenta</button>
     </div>
 
     <div class="cf-section-label">Mis cuentas</div>

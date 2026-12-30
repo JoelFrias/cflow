@@ -9,25 +9,26 @@ if (!isset($_SESSION['user_id'])) {
 ?>
 
 <div class="cf-bar">
-    <div>
-        <div class="cf-bar-stats">
-            <div class="cf-stat"><small>Tarjetas</small><b id="sum-count">—</b></div>
-            <div class="cf-stat"><small>Deuda DOP</small><b class="is-danger" id="sum-dop">—</b></div>
-            <div class="cf-stat"><small>Deuda USD</small><b class="is-danger" id="sum-usd">—</b></div>
-            <div class="cf-stat"><small>Próximo pago</small><b id="sum-next">—</b></div>
-        </div>
+    <div class="cf-bar-stats">
+        <div class="cf-stat"><small><i class="fas fa-coins" aria-hidden="true"></i> Deuda DOP</small><b class="is-danger" id="sum-dop">—</b></div>
+        <div class="cf-stat"><small><i class="fas fa-dollar-sign" aria-hidden="true"></i> Deuda USD</small><b class="is-danger" id="sum-usd">—</b></div>
+        <div class="cf-stat"><small><i class="fas fa-credit-card" aria-hidden="true"></i> Tarjetas</small><b id="sum-count">—</b></div>
+        <div class="cf-stat"><small><i class="fas fa-calendar-day" aria-hidden="true"></i> Próximo pago</small><b id="sum-next">—</b></div>
     </div>
-    <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createCardModal"><i class="fas fa-plus"></i> Nueva tarjeta</button>
+    <button class="cf-bar-btn" data-bs-toggle="modal" data-bs-target="#createCardModal"><i class="fas fa-plus" aria-hidden="true"></i> Nueva tarjeta</button>
 </div>
 
-<div class="cc-note">
+<?php if (!in_array('debit_card', (array) ($prefs['closed'] ?? []), true)): // se cierra para siempre (lib/prefs.php) ?>
+<div class="cc-note" id="debit-note">
     <span class="cc-note-icon"><i class="fas fa-circle-info" aria-hidden="true"></i></span>
     <div>
         <strong>¿Tu tarjeta es de débito?</strong>
         No hace falta agregarla aquí, porque el dinero sale de tu cuenta. Agrega en <a href="?module=accounts">Cuentas</a>
         la cuenta a la que está asociada y registra ahí sus movimientos.
     </div>
+    <button type="button" class="cc-note-close" aria-label="Cerrar este aviso y no volver a mostrarlo" title="No volver a mostrar"><i class="fas fa-times" aria-hidden="true"></i></button>
 </div>
+<?php endif; ?>
 
 <div id="limit-alerts" class="mb-2"></div>
 

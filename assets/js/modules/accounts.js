@@ -69,7 +69,9 @@ function loadAccounts() {
         }
         const totalDop = CF.fmt(data.total_dop);
         const totalUsd = parseFloat(data.total_usd || 0);
-        document.getElementById('balance-total-value').textContent = 'RD$ ' + totalDop + (totalUsd ? '  ·  US$ ' + CF.fmt(totalUsd) : '');
+        document.getElementById('balance-total-value').textContent = 'RD$ ' + totalDop;
+        document.getElementById('balance-total-usd').textContent   = 'US$ ' + CF.fmt(totalUsd);
+        document.getElementById('acc-count').textContent           = data.accounts.length;
 
         const list = document.getElementById('accounts-list');
         if (!data.accounts.length) {

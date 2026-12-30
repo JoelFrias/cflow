@@ -217,35 +217,36 @@ kbd.cf-kbd {
   background: transparent; border: 1px solid var(--cf-border); color: var(--cf-muted);
   border-radius: 10px; width: 36px; height: 36px; margin-left: auto; margin-right: 8px;
 }
-.mobile-top-bar { align-items: center; }
 @media (min-width: 992px) { .cf-theme-toggle-mobile { display: none; } }
 
 /* ── Título de pantalla: arriba de todo, fuera de las tarjetas ─────────────── */
 .cf-page-title {
-  display: flex; align-items: center; gap: 12px; margin: 0 0 16px;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 14px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--cf-ink);
+  font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; color: var(--cf-ink);
 }
+@media (max-width: 991px) { .cf-page-title { font-size: 1.08rem; } }
 .cf-page-title > i {
-  width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center;
-  border-radius: 12px; font-size: 1.05rem;
+  width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; font-size: .9rem;
   background: var(--cf-amber-bg); color: var(--cf-amber-ink); border: 1px solid var(--cf-amber-bd);
 }
 
 /* ============================================================
-   Barra superior de módulo (mismo patrón que Cuentas / Metas):
-   etiqueta pequeña, valores grandes y botón oscuro redondeado
+   Resumen de módulo: casillas alineadas (etiqueta con icono + dato) y, al lado, la acción.
+   En el teléfono las casillas van de dos en dos (.is-three: de tres en tres), la principal
+   (.is-wide) ocupa toda la fila y el botón queda debajo a todo lo ancho.
    ============================================================ */
 .cf-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 10px;
-  padding: 16px 20px; margin-bottom: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;
+  background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 14px;
+  padding: 10px; margin-bottom: 16px;
 }
-.cf-bar-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--cf-faint); margin-bottom: 4px; }
-.cf-bar-stats { display: flex; flex-wrap: wrap; gap: 6px 26px; }
-.cf-stat { display: flex; flex-direction: column; min-width: 0; }
-.cf-stat small { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--cf-faint); }
-.cf-stat b { font-size: 18px; font-weight: 600; color: var(--cf-ink); line-height: 1.25; }
+.cf-bar-stats { flex: 1 1 440px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.cf-stat { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 9px 12px; border-radius: 10px; background: var(--cf-surface-2); }
+.cf-stat small { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--cf-muted); white-space: nowrap; overflow: hidden; }
+.cf-stat small i { width: 12px; flex: none; text-align: center; opacity: .75; }
+.cf-stat b { font-size: 18px; font-weight: 650; color: var(--cf-ink); line-height: 1.25; font-variant-numeric: tabular-nums; }
 .cf-stat b.is-danger { color: var(--cf-danger); }
 .cf-stat b.is-ok { color: var(--cf-income); }
 .cf-stat b.is-faint { color: var(--cf-faint); }
@@ -257,9 +258,14 @@ kbd.cf-kbd {
 .cf-bar-btn:hover { background: var(--cf-btn-dark-h); }
 .cf-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--cf-faint); margin: 4px 2px 8px; }
 @media (max-width: 575px) {
-  .cf-bar { padding: 14px 16px; align-items: flex-start; }
+  .cf-bar-stats { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cf-bar-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cf-bar-stats.is-three .cf-stat { padding: 9px 8px; text-align: center; align-items: center; }
+  .cf-bar-stats.is-three small i { display: none; }
+  .cf-stat.is-wide { grid-column: 1 / -1; }
   .cf-stat b { font-size: 16px; }
-  .cf-bar-stats { gap: 6px 18px; }
+  .cf-stat.is-wide b { font-size: 21px; }
+  .cf-bar > .cf-bar-btn { flex: 1 1 100%; justify-content: center; padding: 10px 18px; }
 }
 
 /* ============================================================
@@ -304,6 +310,18 @@ kbd.cf-kbd {
   html body .filter-input { font-size: 16px !important; }
 }
 
+/* ── Novedades desde la última visita (views/news_modal.php) ──────────────── */
+.news-entry + .news-entry { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--cf-border); }
+.news-entry h3 { font-size: 15px; font-weight: 650; margin: 0; color: var(--cf-ink); }
+.news-date { font-size: 12px; color: var(--cf-muted); margin: 2px 0 12px; }
+.news-kind { display: inline-block; margin: 0 0 6px; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.news-new { background: var(--cf-blue-bg); color: var(--cf-blue-ink); }
+.news-improved { background: var(--cf-green-bg); color: var(--cf-green-ink); }
+.news-fixed { background: var(--cf-amber-bg); color: var(--cf-amber-ink); }
+.news-entry ul { margin: 0 0 14px; padding-left: 18px; font-size: 13.5px; line-height: 1.5; color: var(--cf-ink-2); }
+.news-entry li + li { margin-top: 5px; }
+.news-entry ul:last-child { margin-bottom: 0; }
+
 /* ============================================================
    Estados compartidos de lista: vacío, cargando y error
    (mismo panel que Recordatorios / Categorías; botón siempre centrado)
@@ -327,10 +345,9 @@ kbd.cf-kbd {
   border-radius: 20px; padding: 7px 14px; font-size: 13px;
 }
 @media (max-width: 575px) {
-  .cf-bar-tools { flex-direction: column; align-items: stretch; }
-  /* Con herramientas (selector de mes, botones) la barra se parte en dos filas en lugar de desbordar a 320 px */
-  .cf-bar.has-tools { flex-wrap: wrap; }
-  .cf-bar.has-tools .cf-bar-tools { flex: 1 1 100%; }
+  /* Herramientas (selector de mes, botones): en su fila, repartiéndose el ancho */
+  .cf-bar-tools { flex: 1 1 100%; flex-wrap: wrap; }
+  .cf-bar-tools > * { flex: 1 1 140px; justify-content: center; }
   .cf-bar-input { min-width: 0; max-width: 100%; }
 }
 

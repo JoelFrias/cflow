@@ -168,7 +168,7 @@ Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo.
 
 En «Editar tarjeta» se elige su color (migración `014_card_color.sql`). Solo se registran tarjetas de crédito: las compras con débito van en la cuenta asociada (las de débito creadas antes siguen funcionando). Con el **día de corte** y el **día límite de pago** (migración `013_card_dates.sql`), cada tarjeta muestra el balance al corte, lo pagado, lo pendiente y el consumo posterior, y avisa en Tarjetas y en Inicio:
 
-- 3 días antes del corte y 5 días antes de la fecha límite.
+- Desde 5 días antes de la fecha límite de pago (el corte no genera avisos).
 - En rojo cuando vence y no hay ningún pago registrado desde ese corte. Cualquier pago, aunque sea parcial, quita el rojo.
 
 El balance al corte no se guarda: se calcula con los movimientos registrados en la app. No hay avisos por correo ni notificaciones (el hosting no tiene tareas programadas).

@@ -54,11 +54,11 @@ class CardCycleTest extends DbTestCase
         $this->assertSame([], $c['messages']);
     }
 
-    public function testWarnsBeforeTheCutAndBeforeTheDueDate(): void
+    public function testWarnsOnlyAboutTheDueDateNeverAboutTheCut(): void
     {
         $this->spend(1000, '2026-03-01');
         $this->assertSame([['level' => 'warn', 'text' => 'Vence en 3 días (5 abr): faltan RD$ 1,000.00.']], $this->cycle('2026-04-02')['messages']);
-        $this->assertSame([['level' => 'info', 'text' => 'La tarjeta corta mañana (15 abr).']], array_slice($this->cycle('2026-04-14')['messages'], -1));
+        $this->assertSame([], $this->cycle('2026-03-14')['messages'], 'víspera del corte y sin deuda vencida: nada que avisar');
     }
 
     public function testOverdueStaysUntilAPaymentIsRegistered(): void
@@ -80,7 +80,9 @@ class CardCycleTest extends DbTestCase
     {
         $this->spend(1000, '2026-03-01');
         $this->pay(400, '2026-04-06');
-        $this->assertSame('partial', $this->cycle('2026-04-07')['status']);
+        $c = $this->cycle('2026-04-07');
+        $this->assertSame('partial', $c['status']);
+        $this->assertSame([['level' => 'warn', 'text' => 'La fecha límite fue el 5 abr y quedan RD$ 600.00 sin pagar.']], $c['messages']);
         $this->pay(600, '2026-04-07');
         $c = $this->cycle('2026-04-07');
         $this->assertSame(['ok', [], 1000.0, 1000.0], [$c['status'], $c['messages'], $c['statement']['balance']['DOP'], $c['statement']['paid']['DOP']]);
@@ -111,7 +113,7 @@ class CardCycleTest extends DbTestCase
     {
         $this->spend(1000, '2026-03-01');
         $alerts = card_alerts($this->pdo, $this->uid, new DateTimeImmutable('2026-04-14'));
-        $this->assertSame(['danger', 'info'], array_column($alerts, 'level'));
+        $this->assertSame(['danger'], array_column($alerts, 'level'), 'el corte del día siguiente no genera aviso');
         $this->assertSame('Visa', $alerts[0]['name']);
         $this->assertArrayHasKey('card_alerts', dash_summary($this->pdo, $this->uid, '2026-04-01', '2026-04-30'));
     }

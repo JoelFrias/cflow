@@ -107,19 +107,21 @@ const DebtModule = (() => {
 
     function renderDebts(debts) {
         const container = document.getElementById('debts-list-container');
+        renderDebtSummary(debts);
         if (!debts.length) {
             container.innerHTML = cfEmpty('fa-check-circle', 'No tienes deudas registradas', { label: 'Registrar primera deuda', modal: '#debtModal' });
             return;
         }
         container.innerHTML = '<div class="db-grid">' + debts.map(renderDebtCard).join('') + '</div>';
+    }
 
-        // Resumen en barra
-        const total   = debts.length;
-        const paid    = debts.filter(d => d.status === 'paid' || (parseFloat(d.paid_amount)/parseFloat(d.total_amount)) >= 0.999).length;
-        const pending = total - paid;
+    // ─── Resumen en barra ─────────────────────────
+    function renderDebtSummary(debts) {
+        const paid = debts.filter(d => d.status === 'paid' || (parseFloat(d.paid_amount)/parseFloat(d.total_amount)) >= 0.999).length;
         const totalPending = debts.reduce((sum, d) => sum + parseFloat(d.pending ?? 0), 0);
-        document.getElementById('db-summary-text').textContent =
-            `${total} deuda${total!==1?'s':''} · ${pending} pendiente${pending!==1?'s':''} · RD$ ${fmt(totalPending)} por pagar`;
+        document.getElementById('debt-st-pending-amount').textContent = 'RD$ ' + fmt(totalPending);
+        document.getElementById('debt-st-total').textContent          = debts.length;
+        document.getElementById('debt-st-pending').textContent        = debts.length - paid;
     }
 
     // ─── Cargar deudas ────────────────────────────
@@ -249,12 +251,7 @@ const DebtModule = (() => {
                 document.getElementById(`debt-card-${debtId}`)?.remove();
                 _debts = _debts.filter(d => d.id != debtId);
                 if (!_debts.length) renderDebts([]);
-                else {
-                    const totalPending = _debts.reduce((s,d)=>s+parseFloat(d.pending??0),0);
-                    const paid = _debts.filter(d=>d.status==='paid').length;
-                    document.getElementById('db-summary-text').textContent =
-                        `${_debts.length} deuda${_debts.length!==1?'s':''} · ${_debts.length-paid} pendiente${_debts.length-paid!==1?'s':''} · RD$ ${fmt(totalPending)} por pagar`;
-                }
+                else renderDebtSummary(_debts);
             } catch (err) {
                 showError(err.message, err.fullMessage);
             }

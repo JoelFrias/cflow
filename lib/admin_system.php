@@ -25,6 +25,7 @@ const ADMIN_MIGRATIONS = [
     '012_admin_product.sql'         => ['app_settings', 'name'],
     '013_card_dates.sql'            => ['accounts', 'cut_day'],
     '014_card_color.sql'            => ['accounts', 'color'],
+    '015_user_prefs.sql'            => ['users', 'ui_prefs'],
 ];
 
 /** Lo que caduca solo y se puede quitar (errores, correos y actividad ya se borran al abrir el panel). */
@@ -48,7 +49,7 @@ const ADMIN_EXPORT_NAMES = [
     'reminders' => 'recordatorios', 'mail_log' => 'correos_enviados', 'suggestions' => 'errores_y_sugerencias',
 ];
 const ADMIN_EXPORT_HIDDEN = ['remember_tokens', 'email_tokens', 'admin_audit'];
-const ADMIN_EXPORT_USER = ['id', 'name', 'username', 'email', 'status', 'created_at', 'email_verified_at', 'password_changed_at', 'last_login_at', 'last_seen_at'];
+const ADMIN_EXPORT_USER = ['id', 'name', 'username', 'email', 'status', 'created_at', 'email_verified_at', 'password_changed_at', 'last_login_at', 'last_seen_at', 'ui_prefs'];
 
 function admin_quote_name(string $name): string
 {
