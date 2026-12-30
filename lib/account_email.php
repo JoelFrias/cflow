@@ -22,6 +22,20 @@ function account_email_schema(PDO $pdo): bool
     }
 }
 
+/**
+ * Dirección de los enlaces que van por correo: SITE_URL. Trabajando en local, la que se está usando: con la SITE_URL de
+ * producción en el .env, el enlace llevaba a la web publicada, donde ese código no existe, y salía como vencido.
+ */
+function account_link(string $path): string
+{
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    // las dos cosas a la vez solo ocurren en el propio equipo: en el hosting la cabecera Host no decide nada
+    if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) && preg_match('/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/D', $host)) {
+        return "http://$host/$path";
+    }
+    return site_url($path);
+}
+
 function account_email_available(PDO $pdo): bool
 {
     return mail_enabled() && account_email_schema($pdo);
@@ -65,7 +79,7 @@ function account_send_reset(PDO $pdo, array $user): bool
         'Cambia tu contraseña',
         "Pediste una contraseña nueva para CFlow. Tu usuario es {$user['username']}.",
         'Elegir contraseña nueva',
-        site_url('restablecer?token=' . $token),
+        account_link('restablecer?token=' . $token),
         'El enlace vale 1 hora y sirve una sola vez. Si no lo pediste, ignora este correo: tu contraseña no cambia.'
     );
     return mail_send($user['email'], 'Cambia tu contraseña de CFlow', $html, $text);
@@ -79,7 +93,7 @@ function account_send_verification(PDO $pdo, array $user): bool
         'Confirma tu correo',
         'Confirma que este correo es tuyo para usar tu cuenta de CFlow.',
         'Confirmar mi correo',
-        site_url('verificar?token=' . $token),
+        account_link('verificar?token=' . $token),
         'El enlace vale 48 horas. Si no creaste una cuenta en CFlow, ignora este correo.'
     );
     return mail_send($user['email'], 'Confirma tu correo en CFlow', $html, $text);
@@ -171,7 +185,7 @@ function signup_send(PDO $pdo, string $name, string $username, string $email, st
         'Confirma tu correo',
         'Falta un paso: confirma este correo para crear tu cuenta de CFlow.',
         'Crear mi cuenta',
-        site_url('verificar?token=' . $token),
+        account_link('verificar?token=' . $token),
         'El enlace vale 24 horas. Si no pediste una cuenta en CFlow, ignora este correo: no se creará nada.'
     );
     return mail_send($email, 'Confirma tu correo para crear tu cuenta de CFlow', $html, $text);

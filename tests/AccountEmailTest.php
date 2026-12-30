@@ -220,4 +220,21 @@ class AccountEmailTest extends DbTestCase
             remember_ensure_table($this->pdo);
         }
     }
+
+    public function testLocalLinksPointToTheSiteBeingBrowsed(): void
+    {
+        $server = $_SERVER;
+        try {
+            $_SERVER['REMOTE_ADDR'] = '::1';
+            $_SERVER['HTTP_HOST']   = 'localhost:8000';
+            $this->assertSame('http://localhost:8000/verificar?token=x', account_link('verificar?token=x'));
+            $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+            $this->assertSame(site_url('verificar?token=x'), account_link('verificar?token=x'));
+            $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+            $_SERVER['HTTP_HOST']   = 'otro-sitio.example';
+            $this->assertSame(site_url('verificar?token=x'), account_link('verificar?token=x'));
+        } finally {
+            $_SERVER = $server;
+        }
+    }
 }
