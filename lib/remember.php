@@ -78,17 +78,17 @@ function remember_restore(PDO $pdo): bool
 
     if ($cookie = remember_cookie()) {
         [$selector, $validator] = $cookie;
-        $step = 'tabla';
         try {
             remember_ensure_table($pdo);
-            $step = 'consulta';
-            $st = $pdo->prepare('SELECT u.*, t.token_hash FROM remember_tokens t
-                                 JOIN users u ON u.id = t.user_id AND t.password_fp = SHA2(u.password, 256)
+            $st = $pdo->prepare('SELECT u.*, t.token_hash, t.password_fp FROM remember_tokens t
+                                 JOIN users u ON u.id = t.user_id
                                  WHERE t.selector = ? AND t.expires_at > NOW()');
             $st->execute([$selector]);
             $row = $st->fetch(PDO::FETCH_ASSOC);
-            if ($row && hash_equals($row['token_hash'], hash('sha256', $validator))) {
-                $step = 'renovar';
+            // La huella de la contraseña se compara aquí y no en SQL: en el hosting las dos tablas tienen
+            // intercalaciones distintas y la consulta fallaba (error 1267).
+            if ($row && hash_equals($row['token_hash'], hash('sha256', $validator))
+                     && hash_equals($row['password_fp'], hash('sha256', $row['password']))) {
                 $pdo->prepare('UPDATE remember_tokens SET expires_at = NOW() + INTERVAL ? DAY WHERE selector = ?')
                     ->execute([REMEMBER_DAYS, $selector]);
                 remember_set_cookie("$selector:$validator", time() + REMEMBER_DAYS * 86400);
@@ -97,8 +97,6 @@ function remember_restore(PDO $pdo): bool
             }
         } catch (PDOException $e) {
             error_log('remember_restore: ' . $e->getMessage());
-            // TEMPORAL: el hosting no deja ver el log. Solo el paso y el código del error, sin mensaje ni datos.
-            if (!headers_sent()) header(sprintf('X-CF-Remember: %s %s/%d', $step, $e->errorInfo[0] ?? '-', $e->errorInfo[1] ?? 0));
             return false;                                       // fallo pasajero: la cookie se conserva
         }
     }

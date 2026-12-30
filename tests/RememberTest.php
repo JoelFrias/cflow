@@ -52,6 +52,24 @@ class RememberTest extends DbTestCase
         $this->assertGreaterThanOrEqual(REMEMBER_DAYS - 1, $days);
     }
 
+    /** En el hosting las dos tablas tienen intercalaciones distintas y comparar sus textos en SQL daba el error 1267. */
+    public function testWorksWhenTheTablesHaveDifferentCollations(): void
+    {
+        remember_ensure_table($this->pdo);
+        $this->pdo->exec('ALTER TABLE remember_tokens CONVERT TO CHARACTER SET latin1 COLLATE latin1_swedish_ci');
+        try {
+            [$uid, $cookie] = $this->remembered();
+            $this->assertTrue(remember_restore($this->pdo));
+            $this->assertSame($uid, $_SESSION['user_id']);
+            remember_password_changed($this->pdo, $uid);
+            $_SESSION = [];
+            $this->assertTrue(remember_restore($this->pdo));
+        } finally {
+            $this->pdo->exec('DROP TABLE remember_tokens');
+            remember_ensure_table($this->pdo);
+        }
+    }
+
     /** @return array<string,array{string}> */
     public static function invalidations(): array
     {
