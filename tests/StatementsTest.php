@@ -136,7 +136,8 @@ class StatementsTest extends DbTestCase
     {
         $raw = $pdf->Output('S');
         $this->assertStringStartsWith('%PDF-', $raw);
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $raw, $m);
+        // FPDF separa con «\n»: aceptar «\r\n» recortaba el último byte comprimido cuando valía 0x0D (fallaba según la hora)
+        preg_match_all('/stream\n(.*?)\nendstream/s', $raw, $m);
         return implode("\n", array_map(fn($s) => (string) @gzuncompress($s), $m[1]));
     }
 
