@@ -212,8 +212,8 @@ kbd.cf-kbd {
 /* ── Botón de tema ─────────────────────────────────────────── */
 .cf-theme-toggle { line-height: 1; }
 .cf-theme-toggle-mobile {
-  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff;
-  border-radius: 999px; width: 36px; height: 36px; margin-left: auto; margin-right: 8px;
+  background: transparent; border: 1px solid var(--cf-border); color: var(--cf-muted);
+  border-radius: 10px; width: 36px; height: 36px; margin-left: auto; margin-right: 8px;
 }
 .mobile-top-bar { align-items: center; }
 @media (min-width: 992px) { .cf-theme-toggle-mobile { display: none; } }

@@ -118,6 +118,9 @@
     const dark = get() === 'dark';
     document.querySelectorAll('.cf-theme-toggle i').forEach(i => { i.className = 'fas ' + (dark ? 'fa-sun' : 'fa-moon'); });
     document.querySelectorAll('.cf-theme-toggle').forEach(b => b.setAttribute('aria-pressed', dark ? 'true' : 'false'));
+    // Dentro de la app, la barra de estado del teléfono va del mismo color que la barra superior
+    const bar = document.body.dataset.cfArea === 'app' && document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.content = dark ? '#1b1f27' : '#ffffff';
     window.cfApplyChartTheme();
   }
   function set(t) {

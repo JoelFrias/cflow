@@ -133,14 +133,14 @@ site_preconnect(); ?>
     <!-- ══════════════════════════════════════════ -->
     <div class="mobile-top-bar">
         <div class="app-brand">
-            <i class="fas fa-coins"></i>
+            <span class="side-logo"><i class="fas fa-coins" aria-hidden="true"></i></span>
             <span>CFlow</span>
         </div>
         <button type="button" class="cf-theme-toggle cf-theme-toggle-mobile" aria-label="Cambiar tema claro/oscuro"><i class="fas fa-moon"></i></button>
-        <div class="user-pill">
-            <i class="fas fa-user-circle"></i>
-            <span><?= htmlspecialchars($_SESSION['user_name']) ?></span>
-        </div>
+        <a class="user-pill" href="?module=profile" title="Mi Perfil">
+            <span class="side-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr((string) $_SESSION['user_name'], 0, 1))) ?></span>
+            <span class="user-pill-name"><?= htmlspecialchars($_SESSION['user_name']) ?></span>
+        </a>
     </div>
 
     <!-- ══════════════════════════════════════════ -->

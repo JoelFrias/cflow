@@ -109,6 +109,7 @@ body {
 
 /* ============================================ */
 /* BARRA SUPERIOR MÓVIL                        */
+/* Los menús del móvil usan los mismos colores e iconos que el menú lateral. */
 /* ============================================ */
 
 .mobile-top-bar {
@@ -120,7 +121,8 @@ body {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%);
+        background: var(--cf-surface);
+        border-bottom: 1px solid var(--cf-border);
         height: calc(58px + env(safe-area-inset-top, 0px));
         padding: env(safe-area-inset-top, 0px) 16px 0;
         gap: 10px;
@@ -129,45 +131,42 @@ body {
         left: 0;
         right: 0;
         z-index: 1020;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
     }
 
     .mobile-top-bar .app-brand {
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         gap: 10px;
-        color: white;
+        color: var(--cf-ink);
         font-size: 1rem;
-        font-weight: 600;
-        letter-spacing: 0.03em;
+        font-weight: 700;
     }
 
-    .mobile-top-bar .app-brand i {
-        color: #ffc107;
-        font-size: 1.2rem;
-    }
+    .mobile-top-bar .side-logo { width: 34px; height: 34px; border-radius: 10px; font-size: .95rem; }
 
     .mobile-top-bar .user-pill {
-        background: rgba(255,255,255,0.12);
-        border: 1px solid rgba(255,255,255,0.15);
-        color: rgba(255,255,255,0.9);
-        padding: 5px 12px;
+        border: 1px solid var(--cf-border);
+        color: var(--cf-ink);
+        padding: 3px 12px 3px 4px;
         border-radius: 20px;
         font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         min-width: 0;
         max-width: 48vw;
     }
 
-    .mobile-top-bar .user-pill span {
+    .mobile-top-bar .user-pill .side-avatar { width: 28px; height: 28px; font-size: .78rem; }
+
+    .mobile-top-bar .user-pill .user-pill-name {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-
-    .mobile-top-bar .app-brand { flex-shrink: 0; }
 }
 
 /* ============================================ */
@@ -186,11 +185,11 @@ body {
         left: 0;
         right: 0;
         height: 76px;
-        background: #1a1a2e;
+        background: var(--cf-surface);
+        border-top: 1px solid var(--cf-border);
         z-index: 1030;
         border-radius: 18px 18px 0 0;
-        box-shadow: 0 -4px 24px rgba(0,0,0,0.35),
-                    0 -1px 0   rgba(255,255,255,0.06);
+        box-shadow: 0 -4px 20px rgba(16,24,40,.08);
         align-items: stretch;
     }
 
@@ -200,57 +199,31 @@ body {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        color: rgba(255,255,255,0.65);
+        gap: 4px;
+        color: var(--cf-muted);
         text-decoration: none;
         font-size: 0.65rem;
         font-weight: 500;
-        letter-spacing: 0.02em;
         cursor: pointer;
         border: none;
         background: none;
-        transition: color 0.2s, background 0.2s;
-        padding: 10px 0 8px;
-        position: relative;
+        padding: 8px 0;
     }
 
     .mobile-bottom-nav .nav-item i {
-        font-size: 1.25rem;
-        transition: transform 0.2s;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 30px;
+        border-radius: 9px;
+        font-size: 1.1rem;
+        transition: background-color .15s, color .15s;
     }
 
-    .mobile-bottom-nav .nav-item:hover {
-        color: rgba(255,255,255,0.85);
-        background: rgba(255,255,255,0.05);
-    }
-
-    .mobile-bottom-nav .nav-item.active {
-        color: #ffc107;
-    }
-
-    .mobile-bottom-nav .nav-item.active::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 22%;
-        right: 22%;
-        height: 3px;
-        background: #ffc107;
-        border-radius: 0 0 4px 4px;
-    }
-
-    .mobile-bottom-nav .nav-item.active i {
-        transform: translateY(-2px);
-    }
-
-    .mobile-bottom-nav .nav-item.more-btn i {
-        font-size: 1.2rem;
-    }
-
-    .mobile-bottom-nav .nav-item.more-btn.drawer-open {
-        color: #ffc107;
-        background: rgba(255, 193, 7, 0.08);
-    }
+    .mobile-bottom-nav .nav-item.active { color: var(--cf-blue-ink); font-weight: 700; }
+    .mobile-bottom-nav .nav-item.active i { background: var(--cf-primary); color: #fff; }
+    .mobile-bottom-nav .nav-item.more-btn.drawer-open { color: var(--cf-blue-ink); }
+    .mobile-bottom-nav .nav-item.more-btn.drawer-open:not(.active) i { background: var(--cf-blue-bg); }
 }
 
 /* ============================================ */
@@ -275,7 +248,7 @@ body {
     bottom: 0;                   /* ← anclado al borde inferior del viewport */
     left: 0;
     right: 0;
-    background: #1a1a2e;
+    background: var(--cf-surface);
     z-index: 1041;
     border-radius: 18px 18px 0 0;
     /* El cajón va POR ENCIMA de la barra inferior: abajo solo hace falta el margen del indicador de inicio */
@@ -286,7 +259,7 @@ body {
     overscroll-behavior: contain;
     transform: translateY(100%); /* oculto: 100% de su propia altura = fuera del viewport */
     transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 -6px 28px rgba(0,0,0,0.4);
+    box-shadow: 0 -6px 28px rgba(0,0,0,0.18);
     will-change: transform;
 }
 
@@ -298,7 +271,7 @@ body {
 .drawer-handle {
     width: 40px;
     height: 4px;
-    background: rgba(255,255,255,0.2);
+    background: var(--cf-border);
     border-radius: 99px;
     margin: 6px auto 14px;
 }
@@ -306,25 +279,25 @@ body {
 /* Títulos de grupo: Módulos / Herramientas */
 .drawer-heading {
     margin: 0 20px 2px;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.55);
+    color: var(--cf-muted);
 }
 
 .drawer-grid + .drawer-heading {
     margin-top: 8px;
     padding-top: 14px;
-    border-top: 1px solid rgba(255,255,255,0.08);
+    border-top: 1px solid var(--cf-border);
 }
 
 /* Grid de opciones dentro del drawer */
 .drawer-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 4px 0;
-    padding: 0 8px;
+    gap: 4px;
+    padding: 4px 12px;
 }
 
 .drawer-item {
@@ -333,35 +306,40 @@ body {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 14px 8px;
-    color: rgba(255,255,255,0.7);
+    padding: 10px 6px;
+    color: var(--cf-ink);
     text-decoration: none;
     border-radius: 12px;
     font-size: 0.72rem;
     font-weight: 500;
     text-align: center;
-    transition: background 0.15s, color 0.15s;
+    transition: background-color .15s;
 }
 
 .drawer-item i {
-    font-size: 1.3rem;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--cf-bg);
+    color: var(--cf-muted);
+    font-size: 1.1rem;
 }
 
 .drawer-item:hover,
 .drawer-item:active {
-    background: rgba(255,255,255,0.08);
-    color: white;
+    background: var(--cf-bg);
+    color: var(--cf-ink);
 }
 
-.drawer-item.active {
-    color: #ffc107;
-    background: rgba(255, 193, 7, 0.08);
-}
+.drawer-item.active { background: var(--cf-blue-bg); color: var(--cf-blue-ink); font-weight: 700; }
+.drawer-item.active i { background: var(--cf-primary); color: #fff; }
 
 /* Separador y botón de cerrar sesión en el drawer */
 .drawer-divider {
     border: none;
-    border-top: 1px solid rgba(255,255,255,0.08);
+    border-top: 1px solid var(--cf-border);
     margin: 8px 20px;
 }
 
@@ -374,19 +352,18 @@ body {
     min-height: 44px;
     margin: 4px 20px 0;
     padding: 12px;
-    border: 0;
+    border: 1px solid var(--cf-border);
     background: none;
     cursor: pointer;
-    color: #f87171;
+    color: var(--cf-red-ink);
     border-radius: 10px;
     font-size: 0.85rem;
-    font-weight: 500;
-    transition: background 0.15s;
+    font-weight: 600;
 }
 
 .drawer-logout:hover {
-    background: rgba(248, 113, 113, 0.1);
-    color: #f87171;
+    background: var(--cf-red-bg);
+    border-color: var(--cf-red-bd);
 }
 
 /* ============================================ */
