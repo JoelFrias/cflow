@@ -84,6 +84,19 @@ function cf_modules_zone(bool $bottom): array
     return array_filter(CF_MODULES, fn(array $m) => $m['bottom'] === $bottom);
 }
 
+/**
+ * Grupos del menú lateral (pantallas grandes), a partir del mismo registro. «Mi Perfil» no va en la lista:
+ * está en la tarjeta de usuario del pie.
+ */
+function cf_menu_groups(): array
+{
+    return [
+        'Principal'     => cf_modules_zone(true),
+        'Planificación' => cf_modules_drawer(false),
+        'Herramientas'  => array_diff_key(cf_modules_drawer(true), ['profile' => true]),
+    ];
+}
+
 /** Cajón «Más» separado en módulos (tool = false) y herramientas (tool = true), en orden. */
 function cf_modules_drawer(bool $tools): array
 {

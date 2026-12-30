@@ -94,33 +94,37 @@ site_preconnect(); ?>
     <!-- SIDEBAR — Solo visible en desktop          -->
     <!-- ══════════════════════════════════════════ -->
     <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <i class="fas fa-coins fa-2x mb-2" style="color:#ffc107;"></i>
-            <h4>CFlow</h4>
-            <small>Controla tu dinero</small>
+        <div class="side-head">
+            <a class="side-brand" href="?module=dashboard">
+                <span class="side-logo"><i class="fas fa-coins" aria-hidden="true"></i></span>
+                <span class="side-text"><strong>CFlow</strong><small>Controla tu dinero</small></span>
+            </a>
+            <button type="button" class="side-btn cf-theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Tema claro/oscuro"><i class="fas fa-moon"></i></button>
         </div>
 
-        <ul class="sidebar-nav">
-<?php foreach (CF_MODULES as $id => $m): $on = $current_module === $id; ?>
-            <li><a href="?module=<?= $id ?>" <?= $on ? 'aria-current="page" ' : '' ?>class="<?= $on ? 'active' : '' ?>"><i class="fas <?= $m['icon'] ?>"></i><span><?= $m['title'] ?></span></a></li>
+        <nav class="side-nav" aria-label="Menú principal">
+<?php $group = 0; foreach (cf_menu_groups() as $heading => $items): $group++; ?>
+            <p class="side-title" id="side-group-<?= $group ?>"><?= $heading ?></p>
+            <ul aria-labelledby="side-group-<?= $group ?>">
+<?php foreach ($items as $id => $m): $on = $current_module === $id; ?>
+                <li><a href="?module=<?= $id ?>" <?= $on ? 'aria-current="page" ' : '' ?>class="side-link<?= $on ? ' active' : '' ?>"><span class="side-ico"><i class="fas <?= $m['icon'] ?>" aria-hidden="true"></i></span><?= $m['title'] ?></a></li>
 <?php endforeach; ?>
-        </ul>
+            </ul>
+<?php endforeach; ?>
+        </nav>
 
-        <div class="sidebar-footer">
-            <hr>
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <i class="fas fa-user-circle"></i>
-                    <small><?= htmlspecialchars($_SESSION['user_username'] ?? $_SESSION['user_name']) ?></small>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-light cf-theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Tema claro/oscuro"><i class="fas fa-moon"></i></button>
-                <form method="post" action="logout" class="d-inline m-0 cf-logout-form">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-                    <button type="submit" class="btn btn-sm btn-outline-light" aria-label="Salir (cerrar sesión)">
-                        <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Salir
-                    </button>
-                </form>
-            </div>
+<?php $who = (string) ($_SESSION['user_username'] ?? $_SESSION['user_name']); $onProfile = $current_module === 'profile'; ?>
+        <div class="side-foot">
+            <a class="side-user<?= $onProfile ? ' active' : '' ?>" href="?module=profile" <?= $onProfile ? 'aria-current="page" ' : '' ?>title="Mi Perfil">
+                <span class="side-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($who, 0, 1))) ?></span>
+                <span class="side-text"><strong><?= htmlspecialchars($who) ?></strong><small>Mi Perfil</small></span>
+            </a>
+            <form method="post" action="logout" class="m-0 cf-logout-form">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                <button type="submit" class="side-btn side-logout" aria-label="Salir (cerrar sesión)" title="Cerrar sesión">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Salir
+                </button>
+            </form>
         </div>
     </div>
 

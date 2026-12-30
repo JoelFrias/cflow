@@ -217,7 +217,6 @@ kbd.cf-kbd {
 }
 .mobile-top-bar { align-items: center; }
 @media (min-width: 992px) { .cf-theme-toggle-mobile { display: none; } }
-.sidebar-footer .cf-theme-toggle { margin-right: 6px; }
 
 /* ── Título de pantalla: arriba de todo, fuera de las tarjetas ─────────────── */
 .cf-page-title {
