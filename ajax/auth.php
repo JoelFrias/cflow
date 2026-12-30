@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../lib/security.php';
 require_once __DIR__ . '/../lib/antispam.php';
 require_once __DIR__ . '/../lib/account_email.php';
+require_once __DIR__ . '/../lib/admin.php';
 
 header('Content-Type: application/json');
 header('X-Robots-Tag: noindex, nofollow');
@@ -112,8 +113,22 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         // Limpiar el contador del usuario al autenticarse correctamente
         rl_clear($pdo, $userBucket);
 
+        // Columnas de la migración 010: sin correrla, no existen y nadie es administrador ni está suspendido
+        if (($user['status'] ?? 'active') !== 'active') {
+            json_out(false, 'Esta cuenta está suspendida. Escribe a quien administra CFlow.');
+        }
+
         // Lo que este navegador recordara antes se olvida; se vuelve a recordar solo si se marcó la casilla
         remember_forget($pdo);
+
+        if (($user['role'] ?? 'user') === 'admin') {             // falta el código: sin sesión de usuario ni «recordar»
+            admin_start_login($user);
+            json_out(true, 'Falta el código de seguridad.', ['redirect' => '/admin', 'csrf_token' => $_SESSION['csrf_token']]);
+        }
+
+        if (array_key_exists('last_login_at', $user)) {
+            $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$user['id']]);
+        }
         $csrf = ($_POST['remember'] ?? '') === '1' ? remember_issue($pdo, (int) $user['id']) : null;
         session_login_user($user, $csrf);
 

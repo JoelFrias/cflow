@@ -18,7 +18,7 @@
 
 // Direcciones públicas cuyo archivo está en pages/. .htaccess las reescribe (y bin/router.php en local):
 // si se añade una aquí hay que añadirla también a la RewriteRule de .htaccess (PathsTest lo comprueba).
-const CF_PAGE_URLS = ['privacidad', 'terminos', 'logout', 'deploy-check', 'restablecer', 'verificar'];
+const CF_PAGE_URLS = ['privacidad', 'terminos', 'logout', 'deploy-check', 'restablecer', 'verificar', 'admin'];
 
 const CF_MODULES = [
     'dashboard'    => ['title' => 'Inicio',            'icon' => 'fa-home',             'bottom' => true,  'tab' => 'Inicio', 'chart' => true, 'own_heading' => true],

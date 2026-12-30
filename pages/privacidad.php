@@ -30,6 +30,7 @@ public_page_start([
             <ul>
                 <li><strong>Datos de tu cuenta:</strong> nombre, nombre de usuario, correo electrónico y contraseña. La contraseña se guarda cifrada (hash); nadie, ni nosotros, puede leerla.</li>
                 <li><strong>Datos financieros que tú escribes:</strong> cuentas y saldos, transacciones, tarjetas (nombre y límites), categorías, presupuestos, metas de ahorro, deudas, recordatorios y transacciones recurrentes. CFlow <strong>no</strong> te pide números de tarjeta, códigos de seguridad ni claves bancarias, y no se conecta a tus bancos: todo lo que ves lo introdujiste tú.</li>
+                <li><strong>Fechas de uso:</strong> cuándo entraste por última vez y tu última actividad.</li>
                 <li><strong>Datos técnicos:</strong> tu dirección IP, que se guarda temporalmente (se borra pasadas 24 horas) para limitar intentos de acceso y de registro abusivos; la cookie de sesión; y los registros básicos del servidor de alojamiento.</li>
 <?php if ($ga): ?>
                 <li><strong>Analítica (solo si la aceptas):</strong> páginas o secciones que visitas, tipo de dispositivo y navegador, y ubicación aproximada, mediante Google Analytics. No enviamos montos, nombres de cuentas, descripciones ni ningún contenido financiero.</li>
@@ -85,6 +86,7 @@ public_page_start([
             <p>Mientras tu cuenta esté activa. Puedes eliminarla tú mismo en cualquier momento desde <em>Mi Perfil → Eliminar mi cuenta de CFlow</em>: al confirmar con tu contraseña se borran <strong>de inmediato y de forma definitiva</strong> tu usuario, tu correo y todos tus datos financieros (cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías) de nuestra base de datos, sin dejar copia ni registro de que existió. No se puede deshacer, así que antes puedes descargar tus movimientos en CSV. Los registros de intentos de acceso se eliminan automáticamente pasadas 24 horas. Si te registras y no confirmas tu correo, la cuenta no se crea: esos datos (nombre, usuario, correo y la contraseña cifrada) se guardan mientras el enlace vale, 24 horas, y después se eliminan. Las copias de seguridad y los registros del proveedor de alojamiento no los controlamos nosotros y pueden conservar datos durante un tiempo limitado hasta que el proveedor los rota.</p>
 
             <h2 id="seguridad">7. Seguridad</h2>
+            <p>Quien administra CFlow usa un panel protegido con contraseña y un código de verificación, y lo que hace allí queda registrado.</p>
             <p>Aplicamos medidas razonables: conexión cifrada (HTTPS), contraseñas con hash, protección contra falsificación de peticiones (CSRF), límite de intentos de acceso y sesiones que caducan por inactividad (salvo que marques «Mantener sesión iniciada»). Ningún sistema es 100 % infalible: elige una contraseña única y no la compartas.</p>
 
             <h2 id="derechos">8. Tus derechos</h2>

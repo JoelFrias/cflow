@@ -1,0 +1,39 @@
+/* assets/css/admin.css — Panel de administración. Independiente de la app: claro u oscuro según el sistema. */
+:root { --bg: #f4f5f8; --card: #fff; --text: #16161f; --muted: #5b5b66; --line: #e4e5ec; --brand: #1a1a2e; --on-brand: #fff; --link: #1d4ed8; --error: #b91c1c; }
+@media (prefers-color-scheme: dark) {
+    :root { --bg: #101018; --card: #1b1b27; --text: #ececf2; --muted: #a9a9b8; --line: #2d2d3d; --brand: #e8e8f4; --on-brand: #14141f; --link: #93b4ff; --error: #fca5a5; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.adm { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.adm h1 { font-size: 22px; margin: 0 0 12px; }
+.adm h2 { font-size: 16px; margin: 0 0 8px; }
+.adm a { color: var(--link); }
+.adm-center { display: flex; align-items: center; justify-content: center; padding: 20px 14px; }
+
+.adm-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+.adm-narrow { width: 100%; max-width: 420px; text-align: center; }
+
+.adm label { display: block; margin-bottom: 6px; font-weight: 600; }
+.adm-code { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 24px; letter-spacing: 4px; text-align: center; }
+.adm-error { min-height: 22px; margin: 8px 0; color: var(--error); font-size: 14px; }
+.adm-btn { display: inline-block; width: 100%; padding: 12px 18px; border: 0; border-radius: 10px; background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.adm a.adm-btn { color: var(--on-brand); }
+.adm .adm-btn.adm-btn-alt { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.adm-btn:disabled { opacity: .55; cursor: wait; }
+.adm-link { padding: 4px 0; border: 0; background: none; color: var(--link); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.adm :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.adm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.adm-secret { padding: 10px; border: 1px dashed var(--line); border-radius: 10px; font-family: ui-monospace, Menlo, monospace; word-spacing: 4px; user-select: all; }
+.adm-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; font-family: ui-monospace, Menlo, monospace; }
+
+.adm-top { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+.adm-who { margin-left: auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.adm-exit { padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; text-decoration: none; }
+.adm-main { max-width: 900px; margin: 0 auto; padding: 20px 14px calc(30px + env(safe-area-inset-bottom)); }
+.adm-scroll { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.adm-table th, .adm-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.adm-table th { color: var(--muted); font-weight: 600; }
+.adm-muted { color: var(--muted); font-size: 14px; }

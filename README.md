@@ -164,6 +164,18 @@ Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo.
 
 ---
 
+## Panel de administración
+
+`/admin`, con una cuenta aparte de la tuya personal. Se entra por el login normal y después pide un código de 6 dígitos (app Contraseñas del iPhone o cualquier autenticador). Para activarlo, una sola vez:
+
+1. Corre `database/migrations/010_admin_base.sql` en phpMyAdmin (en local: `php bin/migrate.php`).
+2. Agrega `APP_KEY` al `.env` de cada sitio: `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`.
+3. Regístrate con una cuenta nueva y confirma su correo (con Gmail vale un alias: `tu.correo+admin@gmail.com`).
+4. Conviértela en administradora desde phpMyAdmin: `UPDATE users SET role = 'admin' WHERE username = 'el_usuario_admin';`
+5. Entra enseguida con esa cuenta, configura el autenticador y guarda los códigos de recuperación.
+
+Si pierdes el teléfono **y** los códigos, o cambia `APP_KEY`: `UPDATE users SET totp_secret = NULL, totp_recovery = NULL, totp_last_step = 0 WHERE username = 'el_usuario_admin';` y vuelve al paso 5.
+
 ## Estructura del proyecto
 
 ```

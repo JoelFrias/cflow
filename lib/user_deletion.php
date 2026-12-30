@@ -46,12 +46,13 @@ function user_deletion_plan(): array
         ['accounts',               'a', 'accounts a WHERE a.user_id = :u'],
         ['remember_tokens',        't', 'remember_tokens t WHERE t.user_id = :u'],
         ['email_tokens',           't', 'email_tokens t WHERE t.user_id = :u'],
+        ['admin_audit',            'l', 'admin_audit l WHERE :u IN (l.target_user_id, l.admin_id)'],
         ['users',                  'u', 'users u WHERE u.id = :u'],
     ];
 }
 
 /** Tablas de funciones que el hosting puede no tener todavía: si no existen, no hay nada que borrar en ellas. */
-const USER_DELETE_OPTIONAL = ['remember_tokens', 'email_tokens'];
+const USER_DELETE_OPTIONAL = ['remember_tokens', 'email_tokens', 'admin_audit'];
 
 /** El plan sin las tablas opcionales que no existan en esta base. */
 function user_deletion_plan_for(PDO $pdo): array
@@ -80,7 +81,7 @@ function user_deletion_tables(): array
  */
 function user_deletion_buckets(int $uid, string $username, string $email): array
 {
-    $keys = ['chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid, 'suggestion:user:' . $uid];
+    $keys = ['chpw:user:' . $uid, 'delacc:user:' . $uid, 'forgot:user:' . $uid, 'verify:user:' . $uid, 'suggestion:user:' . $uid, 'totp:user:' . $uid];
     foreach (array_unique([mb_strtolower($username), mb_strtolower($email)]) as $who) {
         if ($who !== '') $keys[] = 'login:user:' . $who;
     }

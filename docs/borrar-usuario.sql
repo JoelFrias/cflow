@@ -8,7 +8,7 @@
 --   2. Cambia SOLO el texto de la primera línea «SET @who = …» por su usuario o su correo (entre comillas simples).
 --   3. Ejecuta. Al final, la última consulta debe mostrar 0 en todas las filas.
 --   4. No hay deshacer: haz antes una exportación de la base de datos si tienes dudas.
--- Si dice que remember_tokens o email_tokens no existen (esa función no está instalada), quita sus líneas.
+-- Si dice que remember_tokens, email_tokens o admin_audit no existen (esa función no está instalada), quita sus líneas.
 -- Si el usuario o correo no existe, @uid queda en NULL y el script no borra nada.
 --
 -- Es el mismo borrado que lib/user_deletion.php (tests/UserDeletionTest.php ejecuta este archivo y lo compara).
@@ -34,8 +34,9 @@ DELETE c FROM categories c WHERE c.user_id = @uid;
 DELETE a FROM accounts a WHERE a.user_id = @uid;
 DELETE t FROM remember_tokens t WHERE t.user_id = @uid;
 DELETE t FROM email_tokens t WHERE t.user_id = @uid;
+DELETE l FROM admin_audit l WHERE @uid IN (l.target_user_id, l.admin_id);
 DELETE u FROM users u WHERE u.id = @uid;
-DELETE FROM rate_limits WHERE bucket IN (CONCAT('chpw:user:', @uid), CONCAT('delacc:user:', @uid), CONCAT('forgot:user:', @uid), CONCAT('verify:user:', @uid), CONCAT('suggestion:user:', @uid), CONCAT('login:user:', @uname), CONCAT('login:user:', @umail));
+DELETE FROM rate_limits WHERE bucket IN (CONCAT('chpw:user:', @uid), CONCAT('delacc:user:', @uid), CONCAT('forgot:user:', @uid), CONCAT('verify:user:', @uid), CONCAT('suggestion:user:', @uid), CONCAT('totp:user:', @uid), CONCAT('login:user:', @uname), CONCAT('login:user:', @umail));
 
 COMMIT;
 
@@ -51,4 +52,5 @@ UNION ALL SELECT 'savings_contributions', COUNT(*) FROM savings_contributions WH
 UNION ALL SELECT 'recurring_transactions', COUNT(*) FROM recurring_transactions WHERE user_id = @uid
 UNION ALL SELECT 'reminders', COUNT(*) FROM reminders WHERE user_id = @uid
 UNION ALL SELECT 'remember_tokens', COUNT(*) FROM remember_tokens WHERE user_id = @uid
-UNION ALL SELECT 'email_tokens', COUNT(*) FROM email_tokens WHERE user_id = @uid;
+UNION ALL SELECT 'email_tokens', COUNT(*) FROM email_tokens WHERE user_id = @uid
+UNION ALL SELECT 'admin_audit', COUNT(*) FROM admin_audit WHERE @uid IN (target_user_id, admin_id);

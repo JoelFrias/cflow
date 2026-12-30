@@ -14,7 +14,7 @@
 //   3. método POST (solo si opts['post_only'])              → 405
 // Todas las rutas se resuelven con __DIR__: no dependen del directorio de trabajo.
 //
-// No lo usan (a propósito): ajax/auth.php (no exige sesión), ajax/export.php (CSV) ni
+// No lo usan (a propósito): ajax/admin.php (sesión de administrador aparte), ajax/auth.php (no exige sesión), ajax/export.php (CSV) ni
 // ajax/generate_statement.php (PDF): responden en otros formatos y solo cambian sus require a __DIR__.
 
 /**

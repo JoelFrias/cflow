@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 class AjaxLayerTest extends TestCase
 {
     /** No pasan por el arranque JSON: auth no exige sesión; export responde CSV; generate_statement, PDF. */
-    private const EXEMPT = ['auth.php', 'export.php', 'generate_statement.php'];
+    private const EXEMPT = ['admin.php', 'auth.php', 'export.php', 'generate_statement.php'];
 
     private function endpoints(): array
     {

@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  */
 class PathsTest extends TestCase
 {
-    private const ROOT_FILES = ['index.php', 'bin/router.php', 'pages/logout.php', 'pages/deploy-check.php', 'pages/privacidad.php', 'pages/terminos.php',
+    private const ROOT_FILES = ['index.php', 'bin/router.php', 'pages/logout.php', 'pages/admin.php', 'pages/deploy-check.php', 'pages/privacidad.php', 'pages/terminos.php',
                                 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php'];
     /** Archivos estáticos de la raíz que el sitio necesita (buscadores, navegadores, iconos de iOS). */
     private const ROOT_STATIC = ['robots.txt', 'sitemap.xml', 'assets/site.webmanifest'];

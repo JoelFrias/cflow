@@ -9,6 +9,7 @@ Disallow: /ajax/
 Disallow: /views/
 Disallow: /pages/
 Disallow: /logout
+Disallow: /admin
 Disallow: /restablecer
 Disallow: /verificar
 Disallow: /deploy-check

@@ -1,0 +1,229 @@
+<?php
+// lib/admin.php — Panel de administración: quién puede entrar, su segundo paso y el registro de lo que hace.
+// La sesión del administrador vive en $_SESSION['admin'], aparte de la de usuario: nunca tiene user_id, así que los
+// módulos de finanzas no la aceptan. Requiere lib/security.php ya cargado.
+
+require_once __DIR__ . '/totp.php';
+
+const ADMIN_IDLE     = 1800;    // se cierra tras 30 minutos sin uso
+const ADMIN_LIFETIME = 28800;   // y a las 8 horas, pase lo que pase
+const ADMIN_PENDING  = 300;     // 5 minutos para escribir el código
+const ADMIN_RECOVERY = 8;       // códigos de recuperación
+
+/** ¿Está corrida la migración 010? */
+function admin_available(PDO $pdo): bool
+{
+    try {
+        $pdo->query('SELECT role, totp_secret FROM users LIMIT 0');
+        $pdo->query('SELECT 1 FROM admin_audit LIMIT 0');
+        return true;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+/** APP_KEY de .env (o del entorno): cifra la clave del autenticador. Null si falta o es demasiado corta. */
+function app_key(): ?string
+{
+    $value = getenv('APP_KEY') ?: '';
+    $file  = dirname(__DIR__) . '/.env';
+    foreach (is_readable($file) ? file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [] as $line) {
+        if (str_starts_with(trim($line), 'APP_KEY=')) $value = trim(explode('=', $line, 2)[1], " \t\"'");
+    }
+    return strlen($value) >= 32 ? $value : null;
+}
+
+function secret_encrypt(string $plain): string
+{
+    $iv     = random_bytes(12);
+    $cipher = openssl_encrypt($plain, 'aes-256-gcm', hash('sha256', (string) app_key(), true), OPENSSL_RAW_DATA, $iv, $tag);
+    return base64_encode($iv . $tag . $cipher);
+}
+
+/** Null si no se puede descifrar (APP_KEY cambiada o dato dañado). */
+function secret_decrypt(string $stored): ?string
+{
+    $raw = base64_decode($stored, true);
+    if ($raw === false || strlen($raw) < 29 || app_key() === null) return null;
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', hash('sha256', app_key(), true), OPENSSL_RAW_DATA,
+        substr($raw, 0, 12), substr($raw, 12, 16));
+    return $plain === false ? null : $plain;
+}
+
+/** Deja constancia de una acción del administrador. */
+function admin_log(PDO $pdo, int $adminId, string $action, ?int $targetId = null, string $details = ''): void
+{
+    $pdo->prepare('INSERT INTO admin_audit (admin_id, action, target_user_id, details, ip) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$adminId, $action, $targetId, mb_substr($details, 0, 255), substr(client_ip(), 0, 45)]);
+}
+
+/** La fila de un administrador activo, o null. El rol se lee siempre de la base, nunca de la sesión. */
+function admin_row(PDO $pdo, int $id): ?array
+{
+    $st = $pdo->prepare("SELECT * FROM users WHERE id = ? AND role = 'admin' AND status = 'active'");
+    $st->execute([$id]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function admin_new_session(array $data): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) session_regenerate_id(true);
+    $_SESSION = $data + ['csrf_token' => bin2hex(random_bytes(32)), 'last_activity' => time()];
+}
+
+/** Contraseña correcta de un administrador: queda a la espera del código. No se abre sesión de usuario. */
+function admin_start_login(array $user): void
+{
+    admin_new_session(['admin_pending' => ['id' => (int) $user['id'], 'at' => time(), 'pw' => $user['password_changed_at'] ?? null]]);
+}
+
+/** Quien puso bien la contraseña hace un momento y aún debe el código. */
+function admin_pending(PDO $pdo, ?int $now = null): ?array
+{
+    $p = $_SESSION['admin_pending'] ?? null;
+    if (!$p) return null;
+    $row = (($now ?? time()) - $p['at'] < ADMIN_PENDING && admin_available($pdo)) ? admin_row($pdo, $p['id']) : null;
+    if (!$row || ($row['password_changed_at'] ?? null) !== $p['pw']) {
+        unset($_SESSION['admin_pending']);
+        return null;
+    }
+    return $row;
+}
+
+/** Segundo paso superado: empieza la sesión de administrador. */
+function admin_complete_login(PDO $pdo, array $admin): void
+{
+    admin_new_session(['admin' => ['id' => (int) $admin['id'], 'since' => time(), 'seen' => time(),
+        'pw' => $admin['password_changed_at'] ?? null, 'sv' => (int) $admin['session_version']]]);
+    $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$admin['id']]);
+    admin_log($pdo, (int) $admin['id'], 'entrada');
+}
+
+/** El administrador con sesión vigente, o null (y entonces su sesión se borra). */
+function admin_current(PDO $pdo, ?int $now = null): ?array
+{
+    $s = $_SESSION['admin'] ?? null;
+    if (!$s) return null;
+    $now ??= time();
+    $row = ($now - $s['seen'] < ADMIN_IDLE && $now - $s['since'] < ADMIN_LIFETIME && admin_available($pdo))
+        ? admin_row($pdo, $s['id']) : null;
+    if (!$row || ($row['password_changed_at'] ?? null) !== $s['pw'] || (int) $row['session_version'] !== $s['sv']) {
+        unset($_SESSION['admin']);
+        return null;
+    }
+    $_SESSION['admin']['seen'] = $now;
+    return $row;
+}
+
+// ── Código de 6 dígitos ─────────────────────────────────────────────────────
+
+/** «abcde fghij» y «ABCDE-FGHIJ» son el mismo código de recuperación. Se guarda con HMAC: sin APP_KEY no sirve. */
+function admin_recovery_hash(string $code): string
+{
+    return hash_hmac('sha256', strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $code)), (string) app_key());
+}
+
+/**
+ * Activa el autenticador si $code demuestra que la persona ya tiene la clave. Devuelve los códigos de recuperación
+ * (solo se ven esta vez), o null si el código no es correcto.
+ */
+function admin_totp_enable(PDO $pdo, int $adminId, string $secret, string $code, ?int $now = null): ?array
+{
+    $step = totp_match($secret, preg_replace('/\s+/', '', $code), $now ?? time());
+    if ($step === null) return null;
+
+    $codes = [];
+    for ($i = 0; $i < ADMIN_RECOVERY; $i++) {
+        $raw     = substr(totp_base32(random_bytes(7)), 0, 10);
+        $codes[] = substr($raw, 0, 5) . '-' . substr($raw, 5);
+    }
+    $pdo->prepare('UPDATE users SET totp_secret = ?, totp_recovery = ?, totp_last_step = ? WHERE id = ?')
+        ->execute([secret_encrypt($secret), json_encode(array_map('admin_recovery_hash', $codes)), $step, $adminId]);
+    admin_log($pdo, $adminId, 'codigo_activado');
+    return $codes;
+}
+
+/** Comprueba el código del autenticador o uno de recuperación. Devuelve el mensaje de error, o null si vale. */
+function admin_totp_check(PDO $pdo, array $admin, string $input, ?int $now = null): ?string
+{
+    $id     = (int) $admin['id'];
+    $bucket = 'totp:user:' . $id;
+    // 5 fallos en 15 minutos o 20 en un día: con solo el primero se podrían probar 480 códigos diarios
+    if ($wait = rl_blocked($pdo, $bucket, 20, 86400) ?: rl_blocked($pdo, $bucket, 5, 900)) {
+        return 'Demasiados intentos. Espera ' . (int) ceil($wait / 60) . ' minutos.';
+    }
+
+    $digits = (string) preg_replace('/\s+/', '', $input);
+    if (preg_match('/^\d{6}$/D', $digits)) {
+        $secret = secret_decrypt((string) $admin['totp_secret']);
+        if ($secret === null) return 'No se puede leer la clave del autenticador: revisa que APP_KEY no haya cambiado.';
+        $step = totp_match($secret, $digits, $now ?? time(), (int) $admin['totp_last_step']);
+        // la condición del UPDATE impide que dos peticiones a la vez usen el mismo código
+        $st = $pdo->prepare('UPDATE users SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?');
+        if ($step !== null) {
+            $st->execute([$step, $id, $step]);
+            if ($st->rowCount() === 1) { rl_clear($pdo, $bucket); return null; }
+        }
+    } else {
+        $codes = json_decode((string) $admin['totp_recovery'], true) ?: [];
+        $found = array_search(admin_recovery_hash($input), $codes, true);
+        if ($found !== false) {
+            array_splice($codes, $found, 1);                               // un solo uso
+            $pdo->prepare('UPDATE users SET totp_recovery = ? WHERE id = ?')->execute([json_encode($codes), $id]);
+            rl_clear($pdo, $bucket);
+            admin_log($pdo, $id, 'recuperacion_usada', null, 'quedan ' . count($codes));
+            return null;
+        }
+    }
+    rl_hit($pdo, $bucket);
+    admin_log($pdo, $id, 'codigo_incorrecto');
+    return 'Código incorrecto o ya usado.';
+}
+
+/** Últimas acciones registradas, para el panel. */
+function admin_recent_actions(PDO $pdo, int $limit = 50): array
+{
+    $st = $pdo->prepare('SELECT * FROM admin_audit ORDER BY id DESC LIMIT ?');
+    $st->bindValue(1, $limit, PDO::PARAM_INT);
+    $st->execute();
+    return $st->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// ── Acciones del panel (ajax/admin.php) ─────────────────────────────────────
+
+/** Cada acción y quién puede pedirla: 'pending' (puso la contraseña) o 'admin' (puso además el código). */
+const ADMIN_ACTIONS = ['enroll' => 'pending', 'verify' => 'pending'];
+
+/**
+ * Comprueba el permiso y ejecuta la acción. Quien no puede pedirla recibe el mismo 404 que una acción que no existe.
+ * @throws ApiException con un mensaje apto para mostrar
+ */
+function admin_handle(PDO $pdo, string $action, array $post): array
+{
+    $who = match (ADMIN_ACTIONS[$action] ?? null) {
+        'pending' => admin_pending($pdo),
+        'admin'   => admin_current($pdo),
+        default   => null,
+    };
+    if (!$who) throw new ApiException('No encontrado.', [], 404);
+
+    if (app_key() === null) throw new ApiException('Falta APP_KEY en el archivo .env del servidor.');
+    $code     = is_string($post['code'] ?? null) ? trim($post['code']) : '';
+    $enrolled = !empty($who['totp_secret']);
+
+    switch ($action) {
+        case 'verify':
+            if (!$enrolled) throw new ApiException('Primero configura el autenticador: recarga la página.');
+            if ($error = admin_totp_check($pdo, $who, $code)) throw new ApiException($error);
+            admin_complete_login($pdo, $who);
+            return [];
+        case 'enroll':
+            $secret = $_SESSION['admin_enroll'] ?? null;          // la puso la pantalla de configuración
+            if ($enrolled || !$secret) throw new ApiException('Recarga la página e inténtalo de nuevo.');
+            $codes = admin_totp_enable($pdo, (int) $who['id'], $secret, $code);
+            if ($codes === null) throw new ApiException('Código incorrecto. Revisa que copiaste bien la clave.');
+            admin_complete_login($pdo, admin_row($pdo, (int) $who['id']));
+            return ['recovery' => $codes];
+    }
+    throw new ApiException('No encontrado.', [], 404);
+}

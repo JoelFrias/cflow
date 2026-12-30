@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../lib/security.php';
 require_once __DIR__ . '/../lib/token_page.php';
 
-if (isLoggedIn()) {
+if (isLoggedIn() || !empty($_SESSION['admin']) || !empty($_SESSION['admin_pending'])) {
     $t = is_string($_GET['t'] ?? null) ? $_GET['t'] : '';
     if (!hash_equals(logout_token(), $t)) {              // enlace viejo o de otra web: que lo decida la persona
         token_page_start('Cerrar sesión');

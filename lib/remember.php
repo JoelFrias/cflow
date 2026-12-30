@@ -87,7 +87,9 @@ function remember_restore(PDO $pdo): bool
             $row = $st->fetch(PDO::FETCH_ASSOC);
             // La huella de la contraseña se compara aquí y no en SQL: en el hosting las dos tablas tienen
             // intercalaciones distintas y la consulta fallaba (error 1267).
-            if ($row && hash_equals($row['token_hash'], hash('sha256', $validator))
+            // ni suspendidas ni administradoras (migración 010): estas últimas siempre pasan por el código
+            if ($row && ($row['status'] ?? 'active') === 'active' && ($row['role'] ?? 'user') !== 'admin'
+                     && hash_equals($row['token_hash'], hash('sha256', $validator))
                      && hash_equals($row['password_fp'], hash('sha256', $row['password']))) {
                 $pdo->prepare('UPDATE remember_tokens SET expires_at = NOW() + INTERVAL ? DAY WHERE selector = ?')
                     ->execute([REMEMBER_DAYS, $selector]);

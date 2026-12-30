@@ -21,9 +21,9 @@ class LinksTest extends TestCase
     /** @return string[] plantillas HTML (PHP) y JS que generan marcado */
     private function markupFiles(): array
     {
-        $out = ['index.php', 'pages/logout.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'pages/privacidad.php', 'pages/terminos.php', 'lib/site.php', 'lib/public_page.php'];
-        foreach (['views', 'views/modules'] as $d) foreach (glob(self::$root . "/$d/*.php") as $f) $out[] = "$d/" . basename($f);
-        foreach (['assets/js', 'assets/js/modules'] as $d) foreach (glob(self::$root . "/$d/*.js") as $f) $out[] = "$d/" . basename($f);
+        $out = ['index.php', 'pages/logout.php', 'pages/admin.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'pages/privacidad.php', 'pages/terminos.php', 'lib/site.php', 'lib/public_page.php'];
+        foreach (['views', 'views/modules', 'views/admin'] as $d) foreach (glob(self::$root . "/$d/*.php") as $f) $out[] = "$d/" . basename($f);
+        foreach (['assets/js', 'assets/js/modules', 'assets/js/admin'] as $d) foreach (glob(self::$root . "/$d/*.js") as $f) $out[] = "$d/" . basename($f);
         return $out;
     }
 

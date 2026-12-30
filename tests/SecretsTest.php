@@ -17,9 +17,9 @@ class SecretsTest extends TestCase
     /** @return string[] todo lo que el servidor entrega al navegador tal cual o como plantilla (relativo a la raíz) */
     private function browserFacingFiles(): array
     {
-        $out = ['index.php', 'pages/logout.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'pages/privacidad.php', 'pages/terminos.php',
+        $out = ['index.php', 'pages/logout.php', 'pages/admin.php', 'pages/errors/404.php', 'pages/errors/403.php', 'pages/errors/500.php', 'pages/privacidad.php', 'pages/terminos.php',
                 'robots.txt', 'sitemap.xml', 'assets/site.webmanifest', 'lib/site.php', 'lib/public_page.php'];
-        foreach (['views/*.php', 'views/modules/*.php', 'assets/js/*.js', 'assets/js/modules/*.js', 'assets/css/*.css', 'assets/css/modules/*.css'] as $glob) {
+        foreach (['views/*.php', 'views/modules/*.php', 'views/admin/*.php', 'assets/js/admin/*.js', 'assets/js/*.js', 'assets/js/modules/*.js', 'assets/css/*.css', 'assets/css/modules/*.css'] as $glob) {
             foreach (glob(self::$root . '/' . $glob) as $f) $out[] = substr($f, strlen(self::$root) + 1);
         }
         return $out;

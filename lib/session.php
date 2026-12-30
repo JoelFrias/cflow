@@ -66,6 +66,8 @@ function session_login_user(array $user, ?string $csrf = null): void
     $_SESSION['user_username'] = $user['username'];
     $_SESSION['user_email']    = $user['email'];
     $_SESSION['pw_changed_at'] = $user['password_changed_at'] ?? null;
+    $_SESSION['session_version'] = (int) ($user['session_version'] ?? 0);   // «cerrar todas las sesiones»
+    unset($_SESSION['admin'], $_SESSION['admin_pending']);
     $_SESSION['csrf_token']    = $csrf ?? bin2hex(random_bytes(32));
     $_SESSION['last_activity'] = time();
 }

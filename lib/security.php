@@ -121,7 +121,7 @@ function session_enforce_password_version(PDO $pdo): void
 {
     if (empty($_SESSION['user_id'])) return;
     try {
-        $st = $pdo->prepare("SELECT password_changed_at FROM users WHERE id = ? LIMIT 1");
+        $st = $pdo->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");   // * : las columnas de la 010 pueden no estar
         $st->execute([$_SESSION['user_id']]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
@@ -130,6 +130,21 @@ function session_enforce_password_version(PDO $pdo): void
         return;
     }
     if (!$row) { $_SESSION = []; return; }
+
+    // Cuenta suspendida, convertida en administradora (entra por el segundo paso) o con las sesiones cerradas
+    $version = (int) ($row['session_version'] ?? 0);
+    if (($row['status'] ?? 'active') !== 'active' || ($row['role'] ?? 'user') === 'admin'
+        || ($_SESSION['session_version'] ?? $version) !== $version) {
+        $_SESSION = [];
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) session_regenerate_id(true);
+        return;
+    }
+    $_SESSION['session_version'] = $version;                   // sesión abierta antes de la migración
+
+    // Última actividad, como mucho una escritura cada 5 minutos
+    if (array_key_exists('last_seen_at', $row) && strtotime((string) $row['last_seen_at']) < time() - 300) {
+        $pdo->prepare('UPDATE users SET last_seen_at = NOW() WHERE id = ?')->execute([$_SESSION['user_id']]);
+    }
 
     if (!array_key_exists('pw_changed_at', $_SESSION)) {      // sesión previa a esta versión
         $_SESSION['pw_changed_at'] = $row['password_changed_at'];
@@ -145,6 +160,6 @@ function session_enforce_password_version(PDO $pdo): void
 // en session.php porque aquí $pdo existe seguro: config/database.php del hosting es propio y puede cargar session.php
 // antes de conectar.
 if (isset($pdo) && $pdo instanceof PDO) {
-    if (empty($_SESSION['user_id'])) remember_restore($pdo);
+    if (empty($_SESSION['user_id']) && empty($_SESSION['admin']) && empty($_SESSION['admin_pending'])) remember_restore($pdo);
     session_enforce_password_version($pdo);
 }
