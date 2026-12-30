@@ -12,6 +12,9 @@ Thumbs.db
 *.sublime-project
 *.sublime-workspace
 
+# Ajustes personales de Claude Code (lo demás de .claude/ sí va en el repositorio)
+.claude/settings.local.json
+
 # =========================
 # DEPENDENCIAS
 # =========================

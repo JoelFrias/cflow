@@ -7,6 +7,7 @@ import json, os, re, shutil, subprocess, sys
 dest = sys.argv[1] if len(sys.argv) > 1 else '_deploy'
 SKIP = re.compile(
     r'(^|/)\.git'                                   # .git*, .github/
+    r'|^\.claude/'                                   # instrucciones para Claude Code
     r'|^(tests|bin|vendor|database|docs)/'
     r'|^config/database\.php$'
     r'|^third_party/fpdf/(doc|tutorial|makefont)/'
