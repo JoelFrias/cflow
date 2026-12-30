@@ -7,6 +7,8 @@ require_once __DIR__ . '/../lib/api.php';
 
 if (!isLoggedIn()) { http_response_code(401); exit('Sesión expirada.'); }
 $user_id = (int) $_SESSION['user_id'];
+require_once __DIR__ . '/../lib/account_email.php';
+if (account_email_required($pdo, $user_id)) { http_response_code(403); exit('Confirma tu correo para continuar.'); }
 
 $from = trim($_GET['date_from'] ?? '');
 $to   = trim($_GET['date_to'] ?? '');

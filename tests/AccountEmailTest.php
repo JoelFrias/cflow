@@ -101,6 +101,40 @@ class AccountEmailTest extends DbTestCase
         foreach ($this->sent as $mail) $this->assertStringNotContainsString('spam.example', $mail['html'] . $mail['text']);
     }
 
+    public function testAnUnconfirmedAccountMustConfirmItsEmail(): void
+    {
+        $u   = $this->user();
+        $uid = (int) $u['id'];
+        $this->assertTrue(account_email_required($this->pdo, $uid));
+
+        $this->assertNotNull(account_request_verification($this->pdo, $uid, 'no-es-correo'));
+        $other = $this->user();
+        $this->assertNotNull(account_request_verification($this->pdo, $uid, $other['email']), 'no puede usar el correo de otro');
+        $this->assertSame([], $this->sent);
+
+        // corrige un correo mal escrito y confirma
+        $this->assertNull(account_request_verification($this->pdo, $uid, 'bueno@t.test'));
+        $this->assertSame('bueno@t.test', $this->sent[0]['to']);
+        $this->assertTrue(account_verify_email($this->pdo, $this->token()));
+        $this->assertFalse(account_email_required($this->pdo, $uid));
+
+        unset($GLOBALS['CF_MAIL_TRANSPORT']);
+        if (!mail_enabled()) $this->assertFalse(account_email_required($this->pdo, (int) $other['id']), 'sin correo no se exige');
+    }
+
+    public function testEveryEntryPointWithASessionAsksForTheConfirmedEmail(): void
+    {
+        $root = dirname(__DIR__);
+        $guarded = ['index.php', 'lib/ajax.php', 'ajax/export.php', 'ajax/generate_statement.php'];
+        foreach ($guarded as $file) {
+            $this->assertStringContainsString('account_email_required(', (string) file_get_contents("$root/$file"), $file);
+        }
+        foreach (glob("$root/ajax/*.php") as $file) {
+            if (in_array('ajax/' . basename($file), $guarded, true) || basename($file) === 'auth.php') continue;
+            $this->assertStringContainsString('ajax_boot(', (string) file_get_contents($file), basename($file) . ' debe usar ajax_boot');
+        }
+    }
+
     private function signup(string $username = 'nueva', string $email = 'nueva@t.test', string $password = 'Secreta123'): string
     {
         $this->assertTrue(signup_send($this->pdo, 'Persona Nueva', $username, $email, password_hash($password, PASSWORD_DEFAULT)));

@@ -193,36 +193,12 @@ const ProfileModule = (() => {
             <p class="text-muted mb-1">
                 <i class="fas fa-envelope"></i> <span id="info-email">${escHtml(user.email)}</span>
             </p>
-            ${emailStatus(user.email_verified)}
             <p class="text-muted small">
                 <i class="fas fa-calendar-alt"></i> Miembro desde: ${since}
             </p>`;
     }
 
     function escHtml(str) { return CF.esc(str); }
-
-    // null = no hay envío de correos: no se muestra nada
-    function emailStatus(verified) {
-        if (verified === true) return '<p class="small text-success mb-2"><i class="fas fa-check-circle"></i> Correo confirmado</p>';
-        if (verified === false) return `<p class="small mb-1">Correo sin confirmar</p>
-            <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="btn-verify-email" onclick="ProfileModule.sendVerification()">
-                <i class="fas fa-paper-plane"></i> Enviar enlace de confirmación
-            </button>`;
-        return '';
-    }
-
-    async function sendVerification() {
-        const btn = document.getElementById('btn-verify-email');
-        btn.disabled = true;
-        try {
-            const data = await request('send_verification');
-            showSuccess(data.message);
-        } catch (err) {
-            showError(err.message, err.fullMessage);
-        } finally {
-            btn.disabled = false;
-        }
-    }
 
     // ─────────────────────────────────────────────
     // CARGAR PERFIL
@@ -289,7 +265,6 @@ const ProfileModule = (() => {
             showSuccess(data.message);
 
             // Actualizar originales tras guardar correctamente
-            const emailChanged = data.user.email !== originalEmail;
             originalUsername = data.user.username;
             originalEmail    = data.user.email;
 
@@ -304,7 +279,7 @@ const ProfileModule = (() => {
             // Resetear feedback a "ok" con los nuevos valores
             setFeedback('profile-username', 'fb-username', 'ok', 'Tu usuario actual ✓');
             setFeedback('profile-email',    'fb-email',    'ok', 'Tu email actual ✓');
-            if (emailChanged) await loadProfile();                 // el correo nuevo queda sin confirmar
+            if (data.confirm_email) setTimeout(() => { window.location.href = './'; }, 2500);   // pantalla de confirmar
 
         } catch (err) {
             showError(err.message, err.fullMessage);
@@ -421,6 +396,6 @@ const ProfileModule = (() => {
     // ─────────────────────────────────────────────
     loadProfile();
 
-    return { updateProfile, changePassword, deleteMyAccount, sendVerification, loadProfile, checkProfileField, evalNewPassword, evalConfirmPassword };
+    return { updateProfile, changePassword, deleteMyAccount, loadProfile, checkProfileField, evalNewPassword, evalConfirmPassword };
 })();
 

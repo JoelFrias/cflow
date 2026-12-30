@@ -36,10 +36,10 @@ function token_page_start(string $title): void
 <?php
 }
 
-function token_page_end(): void
+function token_page_end(string $homeLabel = 'Ir al inicio de sesión'): void
 {
     ?>
-            <p class="auth-hint"><a href="/">Ir al inicio de sesión</a></p>
+            <p class="auth-hint"><a href="/"><?= htmlspecialchars($homeLabel) ?></a></p>
         </div>
     </main>
 </div>

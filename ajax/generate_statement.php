@@ -14,6 +14,11 @@ if (!isset($_SESSION['user_id'])) {
     exit('Acceso denegado');
 }
 $userId = (int)$_SESSION['user_id'];
+require_once __DIR__ . '/../lib/account_email.php';
+if (account_email_required($pdo, $userId)) {
+    http_response_code(403);
+    exit('Confirma tu correo para continuar.');
+}
 
 // ─── Parámetros ───────────────────────────────────────────────
 $accountId = (int)($_GET['account_id'] ?? 0);

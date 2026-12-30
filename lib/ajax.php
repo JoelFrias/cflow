@@ -39,6 +39,10 @@ function ajax_boot(array $libs = [], array $opts = []): array
     header('X-Robots-Tag: noindex, nofollow');   // los endpoints JSON nunca se indexan
 
     if (!isLoggedIn()) json_fail('Sesión expirada.', [], 401);
+    require_once $root . '/lib/account_email.php';
+    if (account_email_required($pdo, (int) $_SESSION['user_id'])) {
+        json_fail('Confirma tu correo para continuar: recarga la página.', [], 403);
+    }
     // Ningún formulario de CFlow envía arreglos (campo[]=…): son siempre texto. Un arreglo solo puede venir de una
     // petición fabricada y haría que (int)/trim()/etc. se comporten de forma inesperada, así que se rechaza de entrada.
     foreach ([$_POST, $_GET] as $bag) {

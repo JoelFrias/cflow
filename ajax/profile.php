@@ -23,28 +23,7 @@ try {
 
             if (!$user) throw new ApiException('Usuario no encontrado.');
 
-            // null = la confirmación de correo no está disponible (sin configurar el envío o sin la migración 008)
-            $user['email_verified'] = null;
-            if (account_email_available($pdo)) {
-                $st = $pdo->prepare('SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?');
-                $st->execute([$user_id]);
-                $user['email_verified'] = (bool) $st->fetchColumn();
-            }
-
             json_ok('', ['user' => $user]);
-
-        // ============================================================
-        // ENVIAR EL ENLACE PARA CONFIRMAR EL CORREO
-        // ============================================================
-        case 'send_verification':
-            if (!account_email_available($pdo)) throw new ApiException('El envío de correos no está disponible ahora.');
-            $bucket = 'verify:user:' . $user_id;
-            if (rl_blocked($pdo, $bucket, 3, 3600)) throw new ApiException('Ya te enviamos varios correos. Espera una hora e intenta de nuevo.');
-            rl_hit($pdo, $bucket);
-            $st = $pdo->prepare('SELECT id, email FROM users WHERE id = ?');
-            $st->execute([$user_id]);
-            if (!account_send_verification($pdo, $st->fetch(PDO::FETCH_ASSOC))) throw new ApiException('No se pudo enviar el correo. Intenta más tarde.');
-            json_ok('Te enviamos un correo con el enlace de confirmación. Revisa también la carpeta de spam.');
 
         // ============================================================
         // ACTUALIZAR PERFIL
@@ -106,7 +85,12 @@ try {
             $_SESSION['user_username'] = $username;
             $_SESSION['user_email']    = $email;
 
-            json_ok('Perfil actualizado correctamente.', ['user' => compact('name', 'username', 'email')]);
+            // Con correo nuevo hay que confirmarlo para seguir: se le envía ya el enlace
+            $mustConfirm = $emailChanged && account_email_available($pdo);
+            if ($mustConfirm) account_request_verification($pdo, $user_id, $email);
+
+            json_ok($mustConfirm ? 'Perfil actualizado. Ahora confirma tu correo nuevo.' : 'Perfil actualizado correctamente.',
+                ['user' => compact('name', 'username', 'email'), 'confirm_email' => $mustConfirm]);
 
         // ============================================================
         // CAMBIAR CONTRASEÑA

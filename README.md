@@ -158,7 +158,7 @@ InfinityFree desactiva `mail()`, así que se envía por SMTP con PHPMailer (`thi
 3. En el `.env` del servidor: `MAIL_USERNAME=…@gmail.com` y `MAIL_PASSWORD=…`.
 4. En phpMyAdmin corre una vez `database/migrations/008_account_email.sql` y `009_pending_signups.sql`.
 
-Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo. Sin esas variables o sin las migraciones, la app funciona como sin correo.
+Con la 009, una cuenta nueva no se crea hasta que la persona confirma su correo. Quien tenga el correo sin confirmar (las cuentas anteriores, o tras cambiarlo) tiene que confirmarlo antes de usar la app. Sin esas variables o sin las migraciones, la app funciona como sin correo.
 
 ---
 

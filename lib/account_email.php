@@ -77,7 +77,7 @@ function account_send_verification(PDO $pdo, array $user): bool
     $token = email_token_create($pdo, (int) $user['id'], 'verify', $user['email'], EMAIL_VERIFY_MINUTES);
     [$html, $text] = mail_body(
         'Confirma tu correo',
-        'Confirma que este correo es tuyo para poder recuperar tu cuenta si olvidas la contraseña.',
+        'Confirma que este correo es tuyo para usar tu cuenta de CFlow.',
         'Confirmar mi correo',
         site_url('verificar?token=' . $token),
         'El enlace vale 48 horas. Si no creaste una cuenta en CFlow, ignora este correo.'
@@ -108,6 +108,39 @@ function account_verify_email(PDO $pdo, string $token): bool
     if (!$user || !email_token_consume($pdo, $token)) return false;
     $pdo->prepare('UPDATE users SET email_verified_at = NOW() WHERE id = ?')->execute([$user['id']]);
     return true;
+}
+
+// ── Confirmación obligatoria ────────────────────────────────────────────────
+// Quien tenga el correo sin confirmar no puede usar la app. Lo aplican index.php, lib/ajax.php y las descargas.
+
+/** Sin envío de correos (o sin la migración 008) nunca se exige: nadie podría cumplirlo. */
+function account_email_required(PDO $pdo, int $userId): bool
+{
+    if (!account_email_available($pdo)) return false;
+    $st = $pdo->prepare('SELECT email_verified_at IS NULL FROM users WHERE id = ?');
+    $st->execute([$userId]);
+    return (bool) $st->fetchColumn();
+}
+
+/** Guarda el correo (por si estaba mal escrito) y le envía el enlace. Devuelve el mensaje de error, o null. */
+function account_request_verification(PDO $pdo, int $userId, string $email): ?string
+{
+    $email = trim($email);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) return 'Escribe un correo válido.';
+    $st = $pdo->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ?');
+    $st->execute([$email, $userId]);
+    if ($st->fetch()) return 'Ese email ya está en uso.';
+
+    $bucket = 'verify:user:' . $userId;
+    if (rl_blocked($pdo, $bucket, 5, 3600)) return 'Ya te enviamos varios correos. Espera una hora e intenta de nuevo.';
+    rl_hit($pdo, $bucket);
+    try {
+        $pdo->prepare('UPDATE users SET email = ? WHERE id = ?')->execute([$email, $userId]);
+    } catch (PDOException $e) {
+        return 'Ese email ya está en uso.';                     // otro se quedó con él entre la comprobación y el cambio
+    }
+    return account_send_verification($pdo, ['id' => $userId, 'email' => $email])
+        ? null : 'No se pudo enviar el correo. Intenta más tarde.';
 }
 
 // ── Registro: la cuenta se crea al confirmar el correo (migración 009) ──────

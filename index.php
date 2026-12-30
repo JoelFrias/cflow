@@ -17,6 +17,10 @@ require_once __DIR__ . '/lib/antispam.php';   // marca de tiempo del formulario 
 require_once __DIR__ . '/lib/account_email.php';
 
 if (isLoggedIn()) {
+    if (account_email_required($pdo, (int) $_SESSION['user_id'])) {   // primero hay que confirmar el correo
+        header('Location: /verificar');
+        exit();
+    }
     include 'views/main_layout.php';
     exit();
 }
