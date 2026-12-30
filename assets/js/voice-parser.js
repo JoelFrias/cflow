@@ -64,21 +64,56 @@
         return out;
     }
 
+    /** Letras que hay que cambiar, quitar o poner para pasar de una palabra a otra. */
+    function distance(a, b) {
+        let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+            const next = [i];
+            for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            row = next;
+        }
+        return row[b.length];
+    }
+
+    /** Parecido de lo oído con un nombre, ambos sin espacios: 1 igual («ban reservas»), 0.5 casi igual, 0 distinto. */
+    function likeness(heard, name) {
+        if (heard === name) return 1;
+        if (/\d/.test(heard + name)) return 0;                                       // los números, exactos
+        const max = name.length >= 9 ? 2 : name.length >= 5 ? 1 : 0;
+        if (max && distance(heard, name) <= max) return 0.5;                         // «van reservas»
+        const [short, long] = heard.length < name.length ? [heard, name] : [name, heard];
+        return short.length >= 6 && (long === 'ban' + short || long === 'banco' + short) ? 0.5 : 0;   // «banco de reservas»
+    }
+
+    const PUNCTUATION = /^([.,;:!?\n]|\$)$/;
+    const isPlain = t => !VERBS.has(t.n) && !EDGES.has(t.n) && !FILLERS.has(t.n) && !PAY_CONTEXT.has(t.n);
+
     function markEntities(tokens, entities) {
         const found = [];
         entities.forEach(e => aliases(e).forEach(a => {
-            for (let i = 0; i + a.words.length <= tokens.length; i++) {
-                if (a.words.every((w, k) => tokens[i + k].n === w)) found.push({ e, start: i, len: a.words.length, score: a.score });
+            const name = a.words.join('');
+            for (let i = 0; i < tokens.length; i++) {
+                for (let len = 1; len <= a.words.length + 1 && i + len <= tokens.length; len++) {
+                    const part = tokens.slice(i, i + len);
+                    if (part.some(t => PUNCTUATION.test(t.n))) break;
+                    const same = len === a.words.length && a.words.every((w, k) => part[k].n === w);
+                    // lo aproximado nunca empieza ni termina en «en», «con», un verbo…
+                    if (!same && !(isPlain(part[0]) && isPlain(part[len - 1]))) continue;
+                    const like = same ? 1 : likeness(part.map(t => t.n).join(''), name);
+                    if (like) found.push({ e, start: i, len, like, score: a.score, digits: /^\d+$/.test(name) });
+                }
             }
         }));
-        found.sort((a, b) => b.len - a.len || b.score - a.score || a.start - b.start);
+        found.sort((a, b) => b.like - a.like || b.len - a.len || b.score - a.score || a.start - b.start);
 
         found.forEach(m => {
             if (tokens.slice(m.start, m.start + m.len).some(t => t.ent)) return;
             const before = tokens.slice(Math.max(0, m.start - 3), m.start).map(t => t.n);
-            // parte de un nombre («popular») solo cuenta si se usa como medio de pago
-            if (m.score < 3 && !before.some(w => PAY_CONTEXT.has(w))) return;
-            let same = found.filter(o => o.start === m.start && o.len === m.len);
+            if (m.digits) {                        // «la 1313» es la cuenta; «de 1313 pesos», un monto
+                if (!before.slice(-2).some(w => /^(la|cuenta|tarjeta|terminada|numero)$/.test(w))) return;
+                if (/^(peso|pesos|dolar|dolares)$/.test(tokens[m.start + m.len]?.n ?? '')) return;
+            } else if ((m.score < 3 || m.like < 1) && !before.some(w => PAY_CONTEXT.has(w))) return;   // solo como medio de pago
+            let same = found.filter(o => o.start === m.start && o.len === m.len && o.like === m.like);
             const context = before.concat(tokens.slice(m.start, m.start + m.len).map(t => t.n));
             const wanted = context.some(w => /^(tarjeta|visa|mastercard|amex)$/.test(w)) ? 'card' : context.includes('cuenta') ? 'account' : null;
             if (wanted && same.some(o => o.e.group === wanted)) same = same.filter(o => o.e.group === wanted);
@@ -269,16 +304,30 @@
         return !chunk.slice(Math.max(0, at - 4), at).some(t => /^(con|en|usando|por)$/.test(t.n));
     }
 
+    const CATEGORY_NOISE = words('otros otro gasto gastos ingreso ingresos pago pagos varios general');
+
+    /** «libros»/«libro», «trasporte»/«transporte». */
+    function sameWord(heard, name) {
+        if ([heard, heard + 's', heard + 'es'].includes(name) || [name + 's', name + 'es'].includes(heard)) return true;
+        return name.length >= 6 && distance(heard, name) <= (name.length >= 10 ? 2 : 1);
+    }
+
+    /** La categoría cuyo nombre más se parece a lo dicho; si ninguna, la que suele corresponder; si no, «Otros». */
     function pickCategory(chunk, list) {
-        const said = new Set(chunk.filter(t => !t.ent && !t.used).map(t => t.n));
+        const said = chunk.filter(t => !t.ent && !t.used && t.n !== '#' && isPlain(t)).map(t => t.n);
+        const heard = said.concat(said.slice(1).map((w, i) => said[i] + w));            // «super mercado»
         const usable = list.filter(c => !Number(c.is_adjustment) && !/pago de deuda|^ajuste/.test(norm(c.name)));
         const named = usable
-            .map(c => ({ c, w: tokenize(c.name).map(t => t.n).filter(w => !GENERIC.has(w) && !EDGES.has(w) && w !== 'otros') }))
-            .filter(x => x.w.length && x.w.every(w => said.has(w)))
-            .sort((a, b) => b.w.length - a.w.length)[0];
+            .map(c => {
+                const w = tokenize(c.name).map(t => t.n).filter(x => !GENERIC.has(x) && !EDGES.has(x) && !CATEGORY_NOISE.has(x));
+                const hits = w.filter(x => heard.some(h => sameWord(h, x))).length;
+                return { c, hits, part: hits / w.length };
+            })
+            .filter(x => x.hits)
+            .sort((a, b) => (b.part === 1) - (a.part === 1) || b.hits - a.hits || b.part - a.part)[0];
         if (named) return { id: named.c.id, guessed: false };
         for (const hint of HINTS) {
-            if (![...said].some(w => hint.said.has(w))) continue;
+            if (!said.some(w => hint.said.has(w))) continue;
             for (const name of hint.names) {
                 const match = usable.find(c => norm(c.name).includes(name));
                 if (match) return { id: match.id, guessed: false };
@@ -293,7 +342,7 @@
         chunk.forEach((t, i) => {
             if (!t.ent) return;
             skip.add(i);
-            for (let k = i - 1; k >= 0 && (PAY_CONTEXT.has(chunk[k].n) || /^(la|el|mi|su|credito|debito)$/.test(chunk[k].n)); k--) skip.add(k);
+            for (let k = i - 1; k >= 0 && (PAY_CONTEXT.has(chunk[k].n) || /^(la|el|mi|su|credito|debito|banco)$/.test(chunk[k].n)); k--) skip.add(k);
             if (chunk[i + 1]?.n === 'de' && /^(credito|debito)$/.test(chunk[i + 2]?.n ?? '')) { skip.add(i + 1); skip.add(i + 2); }
         });
         const kept = chunk.filter((t, i) => {

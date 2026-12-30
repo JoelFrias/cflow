@@ -83,6 +83,34 @@ test('las órdenes al teléfono no entran en la descripción', () => {
   has(one('Ponme un gasto de 1500 en el supermercado'), { amount: 1500, description: 'Supermercado' });
 });
 
+test('el nombre de la cuenta vale separado, parecido o por su número', () => {
+  const mine = { ...ctx, accounts: [ctx.accounts[0], { id: 5, name: 'Banreservas (1313)', type: 'bank', currency_code: 'DOP' }, ctx.accounts[1]] };
+  for (const how of ['desde Ban Reservas', 'con van reservas', 'en el banco de reservas', 'desde Ban Reserva', 'con la 1313', 'desde ban reservas 1313', 'con reservas']) {
+    const r = parse(`gasté 500 en comida ${how}`, mine);
+    assert.equal(r.length, 1, how);
+    assert.equal(r[0].accountId, 5, how);
+    assert.equal(r[0].amount, 500, how);
+    assert.equal(r[0].description, 'Comida', how);
+  }
+  has(parse('gasté 1313 pesos en comida', mine)[0], { amount: 1313, accountId: null });
+});
+
+test('dos cuentas del mismo banco: solo el número decide', () => {
+  const two = { ...ctx, accounts: [{ id: 5, name: 'Banreservas (1313)', type: 'bank', currency_code: 'DOP' }, { id: 6, name: 'Banreservas (4545)', type: 'bank', currency_code: 'DOP' }] };
+  has(parse('gasté 500 en comida con ban reservas', two)[0], { accountId: null });
+  has(parse('gasté 500 en comida con ban reservas 4545', two)[0], { accountId: 6 });
+});
+
+test('la categoría más parecida a lo dicho', () => {
+  const mine = { ...ctx, expenseCategories: [...ctx.expenseCategories, { id: 40, name: 'Gasolina y peajes' }, { id: 41, name: 'Supermercado' }, { id: 42, name: 'Mascotas' }] };
+  const pick = text => parse(text, mine)[0].categoryId;
+  assert.equal(pick('gasté 500 en gasolina'), 40);
+  assert.equal(pick('gasté 500 en el super mercado'), 41);
+  assert.equal(pick('gasté 500 de trasporte'), 31);
+  assert.equal(pick('gasté 500 en la mascota'), 42);
+  assert.equal(pick('ponme un gasto de 500 en el colmado'), 30);
+});
+
 test('sin ningún movimiento no propone nada', () => {
   assert.deepEqual(parse('hola, probando el micrófono', ctx), []);
   assert.deepEqual(parse('', ctx), []);
