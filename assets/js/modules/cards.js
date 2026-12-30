@@ -54,6 +54,10 @@ function ajaxPost(body) {
    ============================================ */
 let _cycleReady = false;   // false mientras no esté corrida la migración de las fechas
 let _openCardId = null;    // pantallas grandes: la tarjeta con la información desplegada
+let _colorReady = false;   // false mientras no esté corrida la migración del color
+// en el orden de .cc-color-N (cards.css)
+const COLOR_NAMES = ['Azul','Turquesa','Morado','Gris','Vino','Negro','Rojo','Naranja','Verde','Dorado','Rosa','Celeste'];
+const cardColor = card => Number(card.color) || card.id % 5 + 1;   // sin elegir: uno automático
 
 const STATUS = {
     danger: { cls:'danger', icon:'fa-circle-exclamation' },
@@ -92,7 +96,7 @@ function buildCardFace(card, desplegable = false) {
     const status = card.cycle?.status;
     const flag   = !desplegable ? '' : status === 'overdue' ? '<span class="cc-flag is-late">Pago vencido</span>'
         : status === 'due_soon' ? `<span class="cc-flag is-near">Vence ${inDays(card.cycle.days_to_pay)}</span>` : '';
-    return `<div class="cc-face cc-face-${card.id % 5}">
+    return `<div class="cc-face cc-color-${cardColor(card)}">
         ${desplegable ? `<button class="cc-open" onclick="setOpenCard(${open ? 'null' : card.id})" aria-expanded="${open}"
             aria-controls="card-panel-${card.id}" aria-label="Ver la información de ${escapeHtml(card.name)}"></button>` : ''}
         <div class="cc-face-top">
@@ -411,6 +415,7 @@ function loadCards() {
             _payAccounts      = data.pay_accounts || [];
             _allCards         = data.cards;
             _cycleReady       = !!data.cycle_ready;
+            _colorReady       = !!data.color_ready;
             document.querySelectorAll('.cc-dates-fields').forEach(el => el.classList.toggle('d-none', !_cycleReady));
 
             // Buscar el índice de la tarjeta que estaba activa antes del reload
@@ -485,6 +490,10 @@ function openEditModal(cardId) {
     document.getElementById('edit-card-due-day').value    = card.due_day || '';
     closeDayGrids();
     syncDayButtons();
+    // vacío = automático: se marca el que se ve, pero no se guarda mientras no se toque otro
+    document.getElementById('edit-card-color').value = card.color || '';
+    document.getElementById('edit-color-wrap').classList.toggle('d-none', !_colorReady);
+    markColor(cardColor(card));
     document.querySelector('#editCardModal .cc-dates-fields').classList.toggle('d-none', isDebit || !_cycleReady);
 
     // al pasar una de débito a crédito aparecen las fechas
@@ -504,12 +513,13 @@ document.getElementById('btn-save-edit-card').addEventListener('click', function
     const limitDop = document.getElementById('edit-card-limit-dop').value;
     const cutDay   = document.getElementById('edit-card-cut-day').value;
     const dueDay   = document.getElementById('edit-card-due-day').value;
+    const color    = document.getElementById('edit-card-color').value;
 
     if (type === 'credit_card' && !cutDay !== !dueDay) { showError('Indica las dos fechas (corte y pago), o deja ambas vacías.'); return; }
     if (!name) { showError('El nombre de la tarjeta es obligatorio.'); return; }
 
     setLoading('btn-save-edit-card','btn-edit-card-text','btn-edit-card-spinner',true);
-    ajaxPost({ action:'edit_card', card_id:cardId, name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, cut_day:cutDay, due_day:dueDay })
+    ajaxPost({ action:'edit_card', card_id:cardId, name, type, credit_limit_usd:limitUsd, credit_limit_dop:limitDop, cut_day:cutDay, due_day:dueDay, color })
         .then(data => {
             if (!data.success) { showError(data.message, data.full_message); return; }
             showSuccess(data.message);
@@ -518,6 +528,24 @@ document.getElementById('btn-save-edit-card').addEventListener('click', function
         })
         .catch(err => showError('Error de red al guardar los cambios.', err.message))
         .finally(() => setLoading('btn-save-edit-card','btn-edit-card-text','btn-edit-card-spinner',false));
+});
+
+/* Fila deslizable de colores */
+function markColor(selected) {
+    document.querySelectorAll('#edit-colors .cc-swatch').forEach(s => s.setAttribute('aria-pressed', String(Number(s.dataset.color) === selected)));
+}
+document.getElementById('edit-colors').innerHTML = COLOR_NAMES.map((name, i) =>
+    `<button type="button" class="cc-swatch cc-color-${i + 1}" data-color="${i + 1}" title="${name}" aria-label="Color ${name}" aria-pressed="false"></button>`).join('');
+document.getElementById('edit-colors').addEventListener('click', e => {
+    const swatch = e.target.closest('.cc-swatch');
+    if (!swatch) return;
+    document.getElementById('edit-card-color').value = swatch.dataset.color;
+    markColor(Number(swatch.dataset.color));
+});
+// al abrir, la fila queda con el color actual a la vista
+document.getElementById('editCardModal').addEventListener('shown.bs.modal', () => {
+    const row = document.getElementById('edit-colors'), current = row.querySelector('[aria-pressed="true"]');
+    if (current) row.scrollLeft = current.offsetLeft - row.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
 });
 
 /* ============================================

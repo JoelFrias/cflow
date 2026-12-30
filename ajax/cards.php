@@ -25,7 +25,7 @@ try {
         case 'edit_card':
             card_update($pdo, (int) $user_id, (int) ($_POST['card_id'] ?? 0), trim($_POST['name'] ?? ''), trim($_POST['type'] ?? ''),
                 $_POST['credit_limit_usd'] ?? null, $_POST['credit_limit_dop'] ?? null,
-                $_POST['cut_day'] ?? null, $_POST['due_day'] ?? null);
+                $_POST['cut_day'] ?? null, $_POST['due_day'] ?? null, $_POST['color'] ?? null);
             json_ok('Tarjeta actualizada correctamente.');
 
         case 'add_card_expense':

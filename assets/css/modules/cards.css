@@ -94,20 +94,53 @@
 /* =============================================
    LA TARJETA (texto blanco sobre degradados oscuros, igual en claro y oscuro)
    ============================================= */
+/* Los 12 colores (mismo orden que COLOR_NAMES en cards.js). Todos lo bastante oscuros para el texto blanco. */
+.cc-color-1  { --cc-bg: linear-gradient(135deg, #172554, #1d4ed8); }
+.cc-color-2  { --cc-bg: linear-gradient(135deg, #042f2e, #0f766e); }
+.cc-color-3  { --cc-bg: linear-gradient(135deg, #2e1065, #6d28d9); }
+.cc-color-4  { --cc-bg: linear-gradient(135deg, #0f172a, #475569); }
+.cc-color-5  { --cc-bg: linear-gradient(135deg, #4c0519, #9d174d); }
+.cc-color-6  { --cc-bg: linear-gradient(135deg, #000000, #2f2f35); }
+.cc-color-7  { --cc-bg: linear-gradient(135deg, #450a0a, #b91c1c); }
+.cc-color-8  { --cc-bg: linear-gradient(135deg, #431407, #c2410c); }
+.cc-color-9  { --cc-bg: linear-gradient(135deg, #052e16, #15803d); }
+.cc-color-10 { --cc-bg: linear-gradient(135deg, #422006, #a16207); }
+.cc-color-11 { --cc-bg: linear-gradient(135deg, #500724, #db2777); }
+.cc-color-12 { --cc-bg: linear-gradient(135deg, #082f49, #0369a1); }
+.cc-colors {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding: 5px 5px 8px;
+}
+.cc-swatch {
+    flex: 0 0 64px;
+    height: 42px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 10px;
+    background: var(--cc-bg);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    scroll-snap-align: center;
+}
+.cc-swatch[aria-pressed="true"] { outline: 3px solid var(--cf-blue-ink); outline-offset: 2px; }
+.cc-swatch[aria-pressed="true"]::after { content: '✓'; }
+
 .cc-face {
     position: relative;
     overflow: hidden;
     color: #fff;
     border-radius: 16px;
     padding: 16px 16px 14px;
-    background: linear-gradient(135deg, #172554, #1d4ed8);
+    background: var(--cc-bg);
+    border: 1px solid rgba(255, 255, 255, .12);
     box-shadow: 0 8px 20px rgba(15, 23, 42, .18);
     margin-bottom: 12px;
 }
-.cc-face-1 { background: linear-gradient(135deg, #042f2e, #0f766e); }
-.cc-face-2 { background: linear-gradient(135deg, #2e1065, #6d28d9); }
-.cc-face-3 { background: linear-gradient(135deg, #0f172a, #475569); }
-.cc-face-4 { background: linear-gradient(135deg, #4c0519, #9d174d); }
 .cc-face::after {                       /* brillo decorativo */
     content: '';
     position: absolute;

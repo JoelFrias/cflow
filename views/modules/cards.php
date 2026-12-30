@@ -147,6 +147,11 @@ if (!isset($_SESSION['user_id'])) {
                     <label class="form-label" for="edit-card-name">Nombre de la tarjeta</label>
                     <input type="text" id="edit-card-name" maxlength="100" class="form-control" placeholder="Ej: Visa Platinum" required>
                 </div>
+                <div class="mb-3 d-none" id="edit-color-wrap">
+                    <span class="form-label d-block" id="edit-color-label">Color de la tarjeta</span>
+                    <input type="hidden" id="edit-card-color">
+                    <div class="cc-colors" id="edit-colors" role="group" aria-labelledby="edit-color-label"></div>
+                </div>
                 <div class="mb-3 d-none" id="edit-type-wrap">
                     <label class="form-label" for="edit-card-type">Tipo</label>
                     <select id="edit-card-type" class="form-control" required>

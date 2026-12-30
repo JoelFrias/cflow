@@ -5,6 +5,7 @@ require_once __DIR__ . '/adjustments.php';
 require_once __DIR__ . '/card_cycle.php';
 
 const CARD_KINDS = ['debit_card', 'credit_card'];
+const CARD_COLORS = 12;   // cuántos colores hay para elegir (.cc-color-N en cards.css)
 // Las de débito ya no se crean (el dinero sale de una cuenta); las que existían siguen funcionando.
 const CARD_DEBIT_HELP = 'Aquí solo se registran tarjetas de crédito. Si es de débito, agrega en Cuentas la cuenta a la que está asociada y registra ahí sus movimientos.';
 
@@ -27,6 +28,26 @@ function card_validate(string $name, string $type): void
 {
     if ($name === '' || mb_strlen($name) > 100) throw new ApiException('El nombre de la tarjeta es obligatorio (máx. 100 caracteres).');
     if (!in_list($type, CARD_KINDS))             throw new ApiException('Tipo de tarjeta inválido.');
+}
+
+/** ¿Está corrida la migración 014? Sin ella no se ofrece elegir color. */
+function card_color_ready(PDO $pdo): bool
+{
+    try {
+        $pdo->query('SELECT color FROM accounts LIMIT 0');
+        return true;
+    } catch (PDOException) {
+        return false;
+    }
+}
+
+/** El color elegido (1..CARD_COLORS) o null para el automático. */
+function card_color(mixed $v): ?int
+{
+    $v = trim((string) $v);
+    if ($v === '') return null;
+    if (!ctype_digit($v) || (int) $v < 1 || (int) $v > CARD_COLORS) throw new ApiException('Color no válido.');
+    return (int) $v;
 }
 
 /**
@@ -68,11 +89,12 @@ function card_create(PDO $pdo, int $uid, string $name, string $type, mixed $limi
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
-function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mixed $limit_usd, mixed $limit_dop, mixed $cut_day = null, mixed $due_day = null): void
+function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mixed $limit_usd, mixed $limit_dop, mixed $cut_day = null, mixed $due_day = null, mixed $color = null): void
 {
     if ($id <= 0) throw new ApiException('ID de tarjeta inválido.');
     card_validate($name, $type);
-    $days = $cut_day === null && $due_day === null ? null : card_days($cut_day, $due_day);   // null: no se tocan
+    $days  = $cut_day === null && $due_day === null ? null : card_days($cut_day, $due_day);   // null: no se tocan
+    $paint = $color === null ? false : card_color($color);                                    // false: no se toca
     $pdo->beginTransaction();
     try {
         if (card_lock($pdo, $uid, $id)['type'] !== 'debit_card' && $type === 'debit_card') throw new ApiException(CARD_DEBIT_HELP);
@@ -81,6 +103,9 @@ function card_update(PDO $pdo, int $uid, int $id, string $name, string $type, mi
         if ($days !== null && card_cycle_ready($pdo)) {
             $pdo->prepare("UPDATE accounts SET cut_day = ?, due_day = ? WHERE id = ?")
                 ->execute([...($type === 'credit_card' ? $days : [null, null]), $id]);
+        }
+        if ($paint !== false && card_color_ready($pdo)) {
+            $pdo->prepare("UPDATE accounts SET color = ? WHERE id = ?")->execute([$paint, $id]);
         }
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
@@ -330,6 +355,7 @@ function card_list(PDO $pdo, int $user_id): array
 
     return [
         'cycle_ready'       => card_cycle_ready($pdo),
+        'color_ready'       => card_color_ready($pdo),
         'cards'             => $cards,
         'pay_accounts'      => $dop_accounts,
         'categories'        => $categories,

@@ -29,6 +29,24 @@ class CardsQueryTest extends DbTestCase
         $this->assertSame([['name' => 'Visa', 'currency' => 'USD', 'percent' => 100.0]], $r['cards_over_limit']);
     }
 
+    public function testTheColorIsKeptUntilAnotherIsChosen(): void
+    {
+        $u = $this->makeUser();
+        $c = (int) card_create($this->pdo, $u, 'Visa', 'credit_card', null, null)['id'];
+        $color = fn() => card_list($this->pdo, $u)['cards'][0]['color'];
+        $edit  = fn(mixed $value = null) => card_update($this->pdo, $u, $c, 'Visa', 'credit_card', null, null, null, null, $value);
+
+        $this->assertNull($color(), 'automático mientras no se elija');
+        $edit('7');
+        $edit();                                  // sin color en la petición: se conserva
+        $this->assertSame(7, (int) $color());
+        foreach (['0', '13', 'rojo', '1.5'] as $bad) {
+            try { $edit($bad); $this->fail("aceptó $bad"); } catch (ApiException $e) { $this->assertSame('Color no válido.', $e->getMessage()); }
+        }
+        $edit('');
+        $this->assertNull($color(), 'vacío vuelve al automático');
+    }
+
     public function testExactlyEightyPercentIsNotAWarning(): void
     {
         $u = $this->makeUser();
