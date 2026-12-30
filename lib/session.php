@@ -11,6 +11,7 @@ if (PHP_SAPI !== 'cli') ini_set('display_errors', '0');
 
 // HTTPS obligatorio (ver cf_https_redirect_target): antes de abrir la sesión, para no crear cookies por http.
 require_once __DIR__ . '/site.php';
+require_once __DIR__ . '/remember.php';
 if (PHP_SAPI !== 'cli' && !headers_sent() && ($httpsTarget = cf_https_redirect_target($_SERVER)) !== null) {
     if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
         header('Location: ' . $httpsTarget, true, 301);
@@ -45,6 +46,9 @@ if (session_status() === PHP_SESSION_NONE) {
     }
     $_SESSION['last_activity'] = time();
 
+    // «Mantener sesión iniciada»: sin sesión pero con la cookie, se reabre (también tras caducar por inactividad)
+    if (empty($_SESSION['user_id']) && isset($pdo) && $pdo instanceof PDO) remember_restore($pdo);
+
     if (!headers_sent()) {
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
@@ -54,6 +58,19 @@ if (session_status() === PHP_SESSION_NONE) {
         header("Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'");
         if ($isHttps) header('Strict-Transport-Security: max-age=31536000');
     }
+}
+
+/** Deja la sesión iniciada como $user (fila de users), con un id de sesión nuevo para evitar session fixation. */
+function session_login_user(array $user, ?string $csrf = null): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) session_regenerate_id(true);
+    $_SESSION['user_id']       = $user['id'];
+    $_SESSION['user_name']     = $user['name'];
+    $_SESSION['user_username'] = $user['username'];
+    $_SESSION['user_email']    = $user['email'];
+    $_SESSION['pw_changed_at'] = $user['password_changed_at'] ?? null;
+    $_SESSION['csrf_token']    = $csrf ?? bin2hex(random_bytes(32));
+    $_SESSION['last_activity'] = time();
 }
 
 /** Termina la sesión por completo: vacía los datos, borra la cookie y destruye la sesión en el servidor. */

@@ -8,6 +8,7 @@
 --   2. Cambia SOLO el texto de la primera línea «SET @who = …» por su usuario o su correo (entre comillas simples).
 --   3. Ejecuta. Al final, la última consulta debe mostrar 0 en todas las filas.
 --   4. No hay deshacer: haz antes una exportación de la base de datos si tienes dudas.
+-- Si dice que remember_tokens no existe (nadie ha marcado «Mantener sesión iniciada»), quita sus dos líneas.
 -- Si el usuario o correo no existe, @uid queda en NULL y el script no borra nada.
 --
 -- Es el mismo borrado que lib/user_deletion.php (tests/UserDeletionTest.php ejecuta este archivo y lo compara).
@@ -31,6 +32,7 @@ DELETE b FROM budgets b WHERE b.user_id = @uid;
 DELETE r FROM reminders r WHERE r.user_id = @uid;
 DELETE c FROM categories c WHERE c.user_id = @uid;
 DELETE a FROM accounts a WHERE a.user_id = @uid;
+DELETE t FROM remember_tokens t WHERE t.user_id = @uid;
 DELETE u FROM users u WHERE u.id = @uid;
 DELETE FROM rate_limits WHERE bucket IN (CONCAT('chpw:user:', @uid), CONCAT('delacc:user:', @uid), CONCAT('login:user:', @uname), CONCAT('login:user:', @umail));
 
@@ -46,4 +48,5 @@ UNION ALL SELECT 'debts', COUNT(*) FROM debts WHERE user_id = @uid
 UNION ALL SELECT 'savings_goals', COUNT(*) FROM savings_goals WHERE user_id = @uid
 UNION ALL SELECT 'savings_contributions', COUNT(*) FROM savings_contributions WHERE user_id = @uid
 UNION ALL SELECT 'recurring_transactions', COUNT(*) FROM recurring_transactions WHERE user_id = @uid
-UNION ALL SELECT 'reminders', COUNT(*) FROM reminders WHERE user_id = @uid;
+UNION ALL SELECT 'reminders', COUNT(*) FROM reminders WHERE user_id = @uid
+UNION ALL SELECT 'remember_tokens', COUNT(*) FROM remember_tokens WHERE user_id = @uid;

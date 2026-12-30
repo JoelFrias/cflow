@@ -13,6 +13,8 @@
 // recorre information_schema y FALLA si encuentra una tabla con user_id (o una clave foránea hacia las tablas del
 // plan) que el plan no cubra.
 
+require_once __DIR__ . '/remember.php';
+
 const USER_DELETE_WORD = 'ELIMINAR';
 
 /** Contraseña incorrecta al pedir el borrado (se distingue para contar el intento DESPUÉS de deshacer la transacción). */
@@ -44,6 +46,7 @@ function user_deletion_plan(): array
         ['reminders',              'r', 'reminders r WHERE r.user_id = :u'],
         ['categories',             'c', 'categories c WHERE c.user_id = :u'],
         ['accounts',               'a', 'accounts a WHERE a.user_id = :u'],
+        ['remember_tokens',        't', 'remember_tokens t WHERE t.user_id = :u'],
         ['users',                  'u', 'users u WHERE u.id = :u'],
     ];
 }
@@ -93,6 +96,7 @@ function user_delete(PDO $pdo, int $uid, string $password, string $confirm): voi
     if ($password === '') throw new ApiException('Escribe tu contraseña para confirmar.');
 
     rl_ensure_table($pdo);                                   // es DDL: debe ir antes de abrir la transacción
+    remember_ensure_table($pdo);
     $bucket = rl_key('delacc:user:' . $uid);
     if ($wait = rl_blocked($pdo, $bucket, 5, 900)) {
         throw new ApiException("Demasiados intentos. Espera {$wait} segundos.");
@@ -112,6 +116,7 @@ function user_delete(PDO $pdo, int $uid, string $password, string $confirm): voi
 function user_purge(PDO $pdo, int $uid): bool
 {
     rl_ensure_table($pdo);
+    remember_ensure_table($pdo);
     try {
         user_run($pdo, $uid, null);
     } catch (ApiException $e) {

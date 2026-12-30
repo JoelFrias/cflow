@@ -108,20 +108,13 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
         }
 
-        // Regenerar ID de sesión para prevenir session fixation
-        session_regenerate_id(true);
-
         // Limpiar el contador del usuario al autenticarse correctamente
         rl_clear($pdo, $userBucket);
 
-        $_SESSION['user_id']       = $user['id'];
-        $_SESSION['user_name']     = $user['name'];
-        $_SESSION['user_username'] = $user['username'];
-        $_SESSION['user_email']    = $user['email'];
-        $_SESSION['pw_changed_at'] = $user['password_changed_at'] ?? null;
-
-        // Generar token CSRF fresco tras login
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        // Lo que este navegador recordara antes se olvida; se vuelve a recordar solo si se marcó la casilla
+        remember_forget($pdo);
+        $csrf = ($_POST['remember'] ?? '') === '1' ? remember_issue($pdo, (int) $user['id']) : null;
+        session_login_user($user, $csrf);
 
         json_out(true, 'Sesión iniciada.', [
             'redirect'   => './',
@@ -149,7 +142,7 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // Antispam: campo trampa y tiempo mínimo (lib/antispam.php). A un robot evidente se le finge éxito.
     $verdict = antispam_verdict($_POST, $_SESSION, time());
     if ($verdict === 'bot') {
-        json_out(true, 'Cuenta creada. Ya puedes iniciar sesión.');
+        json_out(true, 'Cuenta creada.', ['redirect' => './']);
     }
     if ($verdict !== 'ok') {
         json_out(false, antispam_message($verdict));
@@ -205,10 +198,9 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             "INSERT INTO users (name, username, email, password) VALUES (?, ?, ?, ?)"
         );
         $stmt->execute([$name, $username, $email, $hashed]);
+        $newId = (int) $pdo->lastInsertId();
 
         $pdo->commit();
-
-        json_out(true, 'Cuenta creada. Ya puedes iniciar sesión.');
 
     } catch (PDOException $e) {
     error_log('PDOException ['.basename(__FILE__).']: '.$e->getMessage().' | '.$e->getFile().':'.$e->getLine());
@@ -220,6 +212,13 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if (str_contains($e->getMessage(), 'email'))    json_out(false, 'El email ya existe.');
         json_out(false, 'Error al crear la cuenta. Intenta más tarde.');
     }
+
+    // Entra directamente con la cuenta recién creada
+    remember_forget($pdo);
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
+    $stmt->execute([$newId]);
+    session_login_user($stmt->fetch());
+    json_out(true, 'Cuenta creada.', ['redirect' => './', 'csrf_token' => $_SESSION['csrf_token']]);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -231,6 +230,7 @@ if ($action === 'logout') {
     verify_csrf();
 
     // Destruir completamente la sesión
+    remember_forget($pdo);
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();

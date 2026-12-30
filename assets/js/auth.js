@@ -31,6 +31,14 @@ function setBusy(btnId, busy) {
     $(btnId).disabled = busy;
 }
 
+function togglePassword(btn) {
+    const input = $(btn.getAttribute('aria-controls'));
+    const show  = input.type === 'password';
+    input.type  = show ? 'text' : 'password';
+    btn.classList.toggle('is-shown', show);
+    btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  TABS
 // ═══════════════════════════════════════════════════════════════
@@ -127,6 +135,7 @@ async function doLogin() {
         fd.append('action',   'login');
         fd.append('username', username);
         fd.append('password', password);
+        if ($('login-remember').checked) fd.append('remember', '1');
 
         const res  = await fetch(API, { method: 'POST', body: fd });
         const data = await res.json();
@@ -309,22 +318,10 @@ async function doRegister() {
 
         if (data.success) {
             localStorage.setItem(LS_LAST_REG, Date.now());
-            showMsg('reg-success', data.message);
-
-            // Limpiar form y redirigir a tab login tras 1.5 s
-            setTimeout(() => {
-                $('reg-terms').checked = false;
-                ['reg-name', 'reg-username', 'reg-email', 'reg-password'].forEach(id => {
-                    $(id).value = '';
-                    $(id).classList.remove('field-ok', 'field-error');
-                });
-                ['msg-username', 'msg-email', 'msg-password'].forEach(id => {
-                    $(id).textContent = '';
-                });
-                [1, 2, 3, 4].forEach(i => $('seg' + i).className = 'strength-seg');
-                switchTab('login');
-                showMsg('login-success', '¡Cuenta creada! Ahora puedes iniciar sesión.');
-            }, 1500);
+            localStorage.removeItem(LS_ATTEMPTS);
+            localStorage.removeItem(LS_LOCKOUT);
+            showMsg('reg-success', '¡Cuenta creada! Entrando…');
+            setTimeout(() => { window.location.href = data.redirect || './'; }, 600);
         } else {
             showMsg('reg-error', data.message || 'Error al registrar.');
         }
@@ -339,7 +336,7 @@ async function doRegister() {
 //  ENTER para enviar el formulario activo
 // ═══════════════════════════════════════════════════════════════
 document.addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || e.target.closest('button, a')) return;   // un botón ya responde a Enter por sí mismo
     if ($('panel-login').classList.contains('active'))    doLogin();
     if ($('panel-register').classList.contains('active')) doRegister();
 });

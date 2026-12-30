@@ -19,6 +19,11 @@ if (isLoggedIn()) {
     exit();
 }
 antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de envío, lib/antispam.php)
+
+// Iconos del botón «mostrar contraseña» (ojo, y ojo tachado)
+$eye = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+$eyeIcons = '<svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true">' . $eye . '</svg>'
+          . '<svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true">' . $eye . '<path d="M4 4l16 16"/></svg>';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -70,13 +75,21 @@ antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de 
                 <form onsubmit="return false;">
                     <div class="auth-field">
                         <label for="login-username">Usuario o email</label>
-                        <input type="text" id="login-username" name="username" placeholder="tu@email.com"
+                        <input type="text" id="login-username" name="username" placeholder="juanperez"
                                autocomplete="username" maxlength="150" autocapitalize="none" spellcheck="false" required>
                     </div>
                     <div class="auth-field">
                         <label for="login-password">Contraseña</label>
-                        <input type="password" id="login-password" name="password" placeholder="••••••••"
-                               autocomplete="current-password" maxlength="1024" required>
+                        <div class="auth-pass">
+                            <input type="password" id="login-password" name="password" placeholder="••••••••"
+                                   autocomplete="current-password" maxlength="1024" autocapitalize="none" spellcheck="false" required>
+                            <button type="button" class="auth-eye" aria-controls="login-password" aria-label="Mostrar contraseña"
+                                    onclick="togglePassword(this)"><?= $eyeIcons ?></button>
+                        </div>
+                    </div>
+                    <div class="auth-remember">
+                        <input type="checkbox" id="login-remember" name="remember" value="1">
+                        <label for="login-remember">Mantener sesión iniciada</label>
                     </div>
                     <button type="submit" class="auth-btn" id="login-btn" onclick="doLogin()">
                         <span class="btn-label">Ingresar</span>
@@ -121,9 +134,13 @@ antispam_stamp();   // momento en que se pinta el formulario (tiempo mínimo de 
                     </div>
                     <div class="auth-field">
                         <label for="reg-password">Contraseña</label>
-                        <input type="password" id="reg-password" name="password" placeholder="Mínimo 8 caracteres"
-                               oninput="evalPassword()"
-                               autocomplete="new-password" minlength="8" maxlength="72" required>
+                        <div class="auth-pass">
+                            <input type="password" id="reg-password" name="password" placeholder="Mínimo 8 caracteres"
+                                   oninput="evalPassword()" autocapitalize="none" spellcheck="false"
+                                   autocomplete="new-password" minlength="8" maxlength="72" required>
+                            <button type="button" class="auth-eye" aria-controls="reg-password" aria-label="Mostrar contraseña"
+                                    onclick="togglePassword(this)"><?= $eyeIcons ?></button>
+                        </div>
                         <div class="strength-bar">
                             <div class="strength-seg" id="seg1"></div>
                             <div class="strength-seg" id="seg2"></div>

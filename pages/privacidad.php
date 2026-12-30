@@ -3,7 +3,7 @@
 // si cambia el tratamiento de datos (nuevo proveedor, nueva cookie…), actualiza este archivo y la fecha.
 require_once __DIR__ . '/../lib/public_page.php';
 
-const PRIVACY_UPDATED = '27 de diciembre de 2026';
+const PRIVACY_UPDATED = '30 de diciembre de 2026';
 $ga = site_analytics_id() !== '';
 
 public_page_start([
@@ -63,6 +63,7 @@ public_page_start([
                 <thead><tr><th scope="col">Nombre</th><th scope="col">Para qué sirve</th><th scope="col">Tipo</th><th scope="col">Duración</th></tr></thead>
                 <tbody>
                     <tr><td><code>PHPSESSID</code></td><td>Mantiene tu sesión iniciada.</td><td>Esencial</td><td>Hasta cerrar el navegador o 2 horas sin actividad</td></tr>
+                    <tr><td><code>cf-remember</code></td><td>Solo si marcas «Mantener sesión iniciada»: te reconoce en ese dispositivo para no pedirte la contraseña.</td><td>Esencial</td><td>90 días desde la última vez que entras, o hasta que cierres sesión</td></tr>
                     <tr><td><code>cf-theme</code></td><td>Recuerda si prefieres tema claro u oscuro (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
                     <tr><td><code>cf-consent</code></td><td>Recuerda tu decisión sobre las cookies (almacenamiento local).</td><td>Funcional</td><td>Hasta que lo borres</td></tr>
 <?php if ($ga): ?>
@@ -81,7 +82,7 @@ public_page_start([
             <p>Mientras tu cuenta esté activa. Puedes eliminarla tú mismo en cualquier momento desde <em>Mi Perfil → Eliminar mi cuenta de CFlow</em>: al confirmar con tu contraseña se borran <strong>de inmediato y de forma definitiva</strong> tu usuario, tu correo y todos tus datos financieros (cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías) de nuestra base de datos, sin dejar copia ni registro de que existió. No se puede deshacer, así que antes puedes descargar tus movimientos en CSV. Los registros de intentos de acceso se eliminan automáticamente pasadas 24 horas. Las copias de seguridad y los registros del proveedor de alojamiento no los controlamos nosotros y pueden conservar datos durante un tiempo limitado hasta que el proveedor los rota.</p>
 
             <h2 id="seguridad">7. Seguridad</h2>
-            <p>Aplicamos medidas razonables: conexión cifrada (HTTPS), contraseñas con hash, protección contra falsificación de peticiones (CSRF), límite de intentos de acceso y sesiones que caducan por inactividad. Ningún sistema es 100 % infalible: elige una contraseña única y no la compartas.</p>
+            <p>Aplicamos medidas razonables: conexión cifrada (HTTPS), contraseñas con hash, protección contra falsificación de peticiones (CSRF), límite de intentos de acceso y sesiones que caducan por inactividad (salvo que marques «Mantener sesión iniciada»). Ningún sistema es 100 % infalible: elige una contraseña única y no la compartas.</p>
 
             <h2 id="derechos">8. Tus derechos</h2>
             <p>Conforme a la Ley núm. 172-13 sobre Protección Integral de los Datos Personales de la República Dominicana, puedes solicitar el <strong>acceso</strong>, la <strong>rectificación</strong>, la <strong>actualización</strong>, la <strong>supresión</strong> de tus datos y <strong>oponerte</strong> a su tratamiento, así como retirar en cualquier momento un consentimiento que hayas dado. Puedes <strong>corregir</strong> tu nombre, correo y contraseña, <strong>descargar</strong> tus movimientos (CSV) y <strong>eliminar</strong> tu cuenta con todos tus datos desde <em>Mi Perfil</em>, sin pedir permiso a nadie. Si no puedes entrar a tu cuenta o necesitas algo más, <?= lcfirst(public_contact_html()) ?></p>

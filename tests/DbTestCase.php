@@ -15,7 +15,7 @@ abstract class DbTestCase extends TestCase
         // apagadas; las categorías globales (user_id NULL) y las monedas son datos de la instalación y se conservan.
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
         foreach (['transactions', 'debt_charges', 'debt_payments', 'debts', 'savings_contributions', 'savings_goals',
-                  'recurring_transactions', 'budgets', 'reminders', 'accounts', 'users', 'rate_limits'] as $t) {
+                  'recurring_transactions', 'budgets', 'reminders', 'accounts', 'remember_tokens', 'users', 'rate_limits'] as $t) {
             $pdo->exec("DELETE FROM $t");
         }
         $pdo->exec('DELETE FROM categories WHERE user_id IS NOT NULL');

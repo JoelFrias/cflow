@@ -138,6 +138,7 @@ try {
 
             // Regenerar ID de sesión como buena práctica tras cambio de credenciales
             session_regenerate_id(true);
+            remember_password_changed($pdo, $user_id);
 
             json_ok('Contraseña actualizada correctamente.');
 
@@ -147,6 +148,7 @@ try {
         // ============================================================
         case 'delete_my_account':
             user_delete($pdo, $user_id, (string) ($_POST['current_password'] ?? ''), (string) ($_POST['confirm_text'] ?? ''));
+            remember_forget($pdo);
             session_end();                           // esta sesión ya no tiene usuario; las demás caen solas (security.php)
             json_ok('Tu cuenta y todos tus datos fueron eliminados.', ['redirect' => './']);
 

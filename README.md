@@ -171,6 +171,7 @@ cflow/                        # La raíz es la carpeta pública del hosting: sol
 │   ├── view.php              # Registro único de módulos (CF_MODULES), asset() con ?v=mtime, módulo activo
 │   ├── ajax.php, api.php     # Arranque común de los endpoints; json_ok/json_data/json_fail, ApiException, validaciones
 │   ├── session.php, security.php   # Sesión endurecida, cabeceras, redirección a HTTPS; CSRF, límite de intentos, contraseñas, propiedad
+│   ├── remember.php          # «Mantener sesión iniciada»: cookie de 90 días (su tabla se crea sola)
 │   ├── site.php, public_page.php   # SEO (título, canonical, Open Graph, iconos), aviso de cookies/analítica, plantilla de páginas públicas
 │   ├── antispam.php          # Registro: campo trampa + tiempo mínimo (sin CAPTCHA de terceros)
 │   ├── user_deletion.php     # «Eliminar mi cuenta»: borra a la persona y TODOS sus datos en una transacción (ver Privacidad)

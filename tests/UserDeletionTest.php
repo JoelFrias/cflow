@@ -47,6 +47,8 @@ class UserDeletionTest extends DbTestCase
         $this->sql("INSERT INTO recurring_transactions (user_id, account_id, category_id, type, amount, frequency, anchor_day, next_date) VALUES (?, ?, ?, 'expense', 5, 'monthly', 1, CURDATE())", [$uid, $bank, $child]);
         $this->sql("INSERT INTO reminders (user_id, title, reminder_date) VALUES (?, 'Pagar luz', CURDATE())", [$uid]);
 
+        $this->sql("INSERT INTO remember_tokens (selector, user_id, token_hash, password_fp, expires_at) VALUES (?, ?, ?, ?, NOW() + INTERVAL 1 DAY)", [bin2hex(random_bytes(16)), $uid, str_repeat('0', 64), str_repeat('0', 64)]);
+
         // contadores de seguridad que contienen a la persona
         foreach (['login:user:' . mb_strtolower($u['username']), 'login:user:' . mb_strtolower($u['email']), 'chpw:user:' . $uid, 'delacc:user:' . $uid] as $b) {
             $this->sql('INSERT INTO rate_limits (bucket) VALUES (?)', [$b]);

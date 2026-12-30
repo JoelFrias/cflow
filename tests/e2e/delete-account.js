@@ -128,7 +128,7 @@ async function newUser(prefix) {
     process.exit(1);
   }
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 }), page.click('.swal2-confirm')]);
-  check(/index\.php$/.test(page.url()) && await page.$('#login-username') !== null, 'tras borrar debe volver al acceso: ' + page.url());
+  check(/\/(index\.php)?$/.test(page.url()) && await page.$('#login-username') !== null, 'tras borrar debe volver al acceso: ' + page.url());
   const ls = await page.evaluate(() => Object.keys(localStorage).sort());
   check(ls.includes('cf-consent') && !ls.includes('cf-theme') && !ls.includes('cf-foo'), 'el navegador debe conservar solo la decisión de cookies: ' + JSON.stringify(ls));
   check(errors.length === 0, 'errores de JavaScript: ' + errors.join(' | '));
