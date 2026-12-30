@@ -55,12 +55,22 @@
     }
 
     // ── Cuentas y tarjetas nombradas ────────────────────────────────────────
+    const LETTERS = { b: 'be', c: 'ce', d: 'de', f: 'efe', g: 'ge', h: 'hache', j: 'jota', k: 'ka', l: 'ele', m: 'eme', n: 'ene',
+        p: 'pe', q: 'cu', r: 'erre', s: 'ese', t: 'te', v: 'uve', w: 'doble', x: 'equis', y: 'ye', z: 'zeta' };
+
     function aliases(entity) {
         const full = tokenize(entity.name).map(t => t.n);
         const core = full.filter(w => !GENERIC.has(w));
         const out = [{ words: full, score: 3 }];
         if (core.length && core.length < full.length) out.push({ words: core, score: 2 });
         if (core.length > 1) core.filter(w => w.length > 2).forEach(w => out.push({ words: [w], score: 1 }));
+        if (!core.length) {                                             // «Cuenta de Ahorro» se dice «ahorro»
+            const rest = full.filter(w => !/^(cuenta|tarjeta|de|del|la|el|mi|las|los|y|en)$/.test(w));
+            if (rest.length) out.push({ words: rest, score: 2 });
+        }
+        full.filter(w => /^(ahorros?|nomina|corriente)$/.test(w)).forEach(w => out.push({ words: [w], score: 1, generic: true }));
+        core.filter(w => /^[b-df-hj-np-tv-z]{2,5}$/.test(w))                // siglas deletreadas: «be hache de»
+            .forEach(w => out.push({ words: [...w].map(c => LETTERS[c]), score: 1 }));
         return out;
     }
 
@@ -75,14 +85,21 @@
         return row[b.length];
     }
 
-    /** Parecido de lo oído con un nombre, ambos sin espacios: 1 igual («ban reservas»), 0.5 casi igual, 0 distinto. */
+    /** Cómo suena en español: «celle» y «zelle», «bimenca» y «vimenca», «quik» y «qik», «escotia» y «scotia». */
+    const sound = w => w.replace(/^es(?=[^aeiou])/, 's').replace(/qu(?=[ei])/g, 'k').replace(/c(?=[ei])/g, 's')
+        .replace(/c(?!h)|q/g, 'k').replace(/ku(?=[ei])/g, 'k').replace(/g(?=[ei])/g, 'j').replace(/(?<!c)h/g, '')
+        .replace(/z/g, 's').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/(.)\1+/g, '$1');
+    const bare = w => w.replace(/^(banko|bank|ban)|bank$/g, '');                   // «scotia» es «Scotiabank»
+
+    /** Parecido de lo oído con un nombre, ambos sin espacios: 1 igual, 0.8 suena igual, 0.5 casi igual, 0 distinto. */
     function likeness(heard, name) {
-        if (heard === name) return 1;
-        if (/\d/.test(heard + name)) return 0;                                       // los números, exactos
+        if (heard === name) return 1;                                               // también «ban reservas»
+        if (/\d/.test(heard + name)) return 0;                                      // los números, exactos
+        const a = sound(heard), b = sound(name);
+        if (a === b && a.length >= 3 || heard === name + 's' || name === heard + 's') return 0.8;
         const max = name.length >= 9 ? 2 : name.length >= 5 ? 1 : 0;
-        if (max && distance(heard, name) <= max) return 0.5;                         // «van reservas»
-        const [short, long] = heard.length < name.length ? [heard, name] : [name, heard];
-        return short.length >= 6 && (long === 'ban' + short || long === 'banco' + short) ? 0.5 : 0;   // «banco de reservas»
+        if (max && distance(a, b) <= max) return 0.5;
+        return bare(a) === bare(b) && bare(a).length >= 5 ? 0.5 : 0;               // «banco de reservas»
     }
 
     const PUNCTUATION = /^([.,;:!?\n]|\$)$/;
@@ -92,15 +109,16 @@
         const found = [];
         entities.forEach(e => aliases(e).forEach(a => {
             const name = a.words.join('');
+            const longest = Math.max(a.words.length + 1, name.length <= 5 ? name.length : 0);     // «b h d», «a pap»
             for (let i = 0; i < tokens.length; i++) {
-                for (let len = 1; len <= a.words.length + 1 && i + len <= tokens.length; len++) {
+                for (let len = 1; len <= longest && i + len <= tokens.length; len++) {
                     const part = tokens.slice(i, i + len);
                     if (part.some(t => PUNCTUATION.test(t.n))) break;
-                    const same = len === a.words.length && a.words.every((w, k) => part[k].n === w);
+                    const heard = part.map(t => t.n).join('');
                     // lo aproximado nunca empieza ni termina en «en», «con», un verbo…
-                    if (!same && !(isPlain(part[0]) && isPlain(part[len - 1]))) continue;
-                    const like = same ? 1 : likeness(part.map(t => t.n).join(''), name);
-                    if (like) found.push({ e, start: i, len, like, score: a.score, digits: /^\d+$/.test(name) });
+                    if (heard !== name && !(isPlain(part[0]) && isPlain(part[len - 1]))) continue;
+                    const like = likeness(heard, name);
+                    if (like) found.push({ e, start: i, len, like, score: a.score, generic: a.generic, digits: /^\d+$/.test(name) });
                 }
             }
         }));
@@ -112,7 +130,12 @@
             if (m.digits) {                        // «la 1313» es la cuenta; «de 1313 pesos», un monto
                 if (!before.slice(-2).some(w => /^(la|cuenta|tarjeta|terminada|numero)$/.test(w))) return;
                 if (/^(peso|pesos|dolar|dolares)$/.test(tokens[m.start + m.len]?.n ?? '')) return;
-            } else if ((m.score < 3 || m.like < 1) && !before.some(w => PAY_CONTEXT.has(w))) return;   // solo como medio de pago
+            } else if (m.generic) {
+                if (!before.some(w => /^(cuenta|con|desde|en)$/.test(w))) return;          // «con la nómina», no «la nómina»
+            } else if (m.score < 3 || m.like < 1) {                                       // solo como medio de pago
+                if (/^(un|una|unos|unas)$/.test(before.at(-1) ?? '')) return;             // «en una caja de leche»
+                if (!before.some(w => PAY_CONTEXT.has(w))) return;
+            }
             let same = found.filter(o => o.start === m.start && o.len === m.len && o.like === m.like);
             const context = before.concat(tokens.slice(m.start, m.start + m.len).map(t => t.n));
             const wanted = context.some(w => /^(tarjeta|visa|mastercard|amex)$/.test(w)) ? 'card' : context.includes('cuenta') ? 'account' : null;
@@ -309,7 +332,7 @@
     /** «libros»/«libro», «trasporte»/«transporte». */
     function sameWord(heard, name) {
         if ([heard, heard + 's', heard + 'es'].includes(name) || [name + 's', name + 'es'].includes(heard)) return true;
-        return name.length >= 6 && distance(heard, name) <= (name.length >= 10 ? 2 : 1);
+        return sound(heard) === sound(name) || name.length >= 6 && distance(sound(heard), sound(name)) <= (name.length >= 10 ? 2 : 1);
     }
 
     /** La categoría cuyo nombre más se parece a lo dicho; si ninguna, la que suele corresponder; si no, «Otros». */

@@ -111,6 +111,22 @@ test('la categoría más parecida a lo dicho', () => {
   assert.equal(pick('ponme un gasto de 500 en el colmado'), 30);
 });
 
+test('nombres de cualquier tipo, como los escriba el dictado', () => {
+  const heard = {
+    'Scotiabank': ['scotia', 'escotia bank'], 'BHD León': ['be hache de', 'b h d'], 'Qik': ['kik', 'quik'],
+    'Asociación Popular (APAP)': ['a pap'], 'Cuenta de Ahorro': ['ahorros'], 'Santa Cruz Nómina': ['la nómina', 'santacruz'],
+    'Vimenca': ['bimensa'], 'Zelle': ['celle'], 'Caja Chica': ['cajachica'], '💰 Guardadito': ['guardadido'],
+  };
+  const accounts = Object.keys(heard).map((name, i) => ({ id: i + 1, name, type: 'bank', currency_code: 'DOP' }));
+  const mine = { ...ctx, accounts, cards: [] };
+  Object.values(heard).forEach((ways, i) => ways.forEach(way => assert.equal(parse(`gasté 500 en comida con ${way}`, mine)[0].accountId, i + 1, way)));
+
+  for (const none of ['compré 500 en una caja de leche', 'me pagaron la nómina 20000', 'ahora gasté 100 en gas',
+    'gasté 500 en la casa', 'compré 100 en el supermercado', 'pagué 600 del cable']) {
+    assert.equal(parse(none, mine)[0].accountId, null, none);
+  }
+});
+
 test('sin ningún movimiento no propone nada', () => {
   assert.deepEqual(parse('hola, probando el micrófono', ctx), []);
   assert.deepEqual(parse('', ctx), []);
