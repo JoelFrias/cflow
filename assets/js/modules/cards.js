@@ -155,6 +155,22 @@ function buildCardActions(card) {
     </div>`;
 }
 
+/* Selector de día: una cuadrícula como un calendario, solo con números */
+function syncDayButtons() {
+    document.querySelectorAll('[data-day-for]').forEach(button => {
+        const value = document.getElementById(button.dataset.dayFor).value;
+        button.textContent = value ? `Día ${value}` : 'Elegir día';
+        button.classList.toggle('is-empty', !value);
+    });
+}
+function closeDayGrids() {
+    document.querySelectorAll('.cc-daygrid').forEach(grid => grid.classList.add('d-none'));
+    document.querySelectorAll('[data-day-for]').forEach(button => {
+        button.classList.remove('is-open');
+        button.setAttribute('aria-expanded', 'false');
+    });
+}
+
 /* ============================================
    SUMMARY STRIP
    ============================================ */
@@ -410,6 +426,7 @@ document.getElementById('btn-create-card').addEventListener('click', function ()
             document.getElementById('card-initial-dop').value = '';
             document.getElementById('card-cut-day').value = '';
             document.getElementById('card-due-day').value = '';
+            syncDayButtons();
             loadCards();
         })
         .catch(err => showError('Error de red al crear la tarjeta.', err.message))
@@ -430,6 +447,8 @@ function openEditModal(cardId) {
     document.getElementById('edit-type-wrap').classList.toggle('d-none', !isDebit);
     document.getElementById('edit-card-cut-day').value    = card.cut_day || '';
     document.getElementById('edit-card-due-day').value    = card.due_day || '';
+    closeDayGrids();
+    syncDayButtons();
     document.querySelector('#editCardModal .cc-dates-fields').classList.toggle('d-none', isDebit || !_cycleReady);
 
     // al pasar una de débito a crédito aparecen las fechas
@@ -947,8 +966,35 @@ function confirmDeleteTransaction(txId, cardId) {
 /* ============================================
    INICIO
    ============================================ */
-document.querySelectorAll('.cc-day').forEach(sel => {
-    sel.innerHTML = '<option value="">Sin definir</option>'
-        + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">Día ${i + 1}</option>`).join('');
+syncDayButtons();
+document.querySelectorAll('.cc-daygrid').forEach(grid => {
+    grid.innerHTML = '<span class="cc-daytitle"></span>'
+        + Array.from({ length: 31 }, (_, i) => `<button type="button" data-n="${i + 1}">${i + 1}</button>`).join('')
+        + '<button type="button" class="cc-daynone" data-n="">Quitar</button>';
+    grid.addEventListener('click', e => {
+        const day = e.target.closest('[data-n]');
+        if (!day) return;
+        const input = document.getElementById(grid.dataset.target);
+        input.value = day.dataset.n;
+        closeDayGrids();
+        syncDayButtons();
+        document.querySelector(`[data-day-for="${input.id}"]`).focus();
+    });
 });
+document.querySelectorAll('[data-day-for]').forEach(button => button.addEventListener('click', () => {
+    const grid   = document.getElementById(button.getAttribute('aria-controls'));
+    const reopen = !button.classList.contains('is-open');       // tocar el que está abierto lo cierra
+    closeDayGrids();
+    if (!reopen) return;
+    const value = document.getElementById(button.dataset.dayFor).value;
+    grid.dataset.target = button.dataset.dayFor;
+    grid.querySelector('.cc-daytitle').textContent = button.dataset.dayFor.includes('cut')
+        ? '¿Qué día corta la tarjeta?' : '¿Hasta qué día puedes pagar?';
+    grid.querySelectorAll('[data-n]').forEach(d => d.setAttribute('aria-pressed', String(value !== '' && d.dataset.n === value)));
+    grid.classList.remove('d-none');
+    button.classList.add('is-open');
+    button.setAttribute('aria-expanded', 'true');
+    grid.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}));
+['createCardModal', 'editCardModal'].forEach(id => document.getElementById(id).addEventListener('hidden.bs.modal', closeDayGrids));
 loadCards();

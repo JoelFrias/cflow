@@ -91,13 +91,18 @@ if (!isset($_SESSION['user_id'])) {
                 </div>
                 <div class="row cc-dates-fields d-none">
                     <div class="col-6 mb-3">
-                        <label class="form-label" for="card-cut-day">Día de corte</label>
-                        <select id="card-cut-day" class="form-control cc-day"></select>
+                        <span class="form-label d-block" id="card-cut-label">Día de corte</span>
+                        <input type="hidden" id="card-cut-day">
+                        <button type="button" class="form-control cc-daybtn" id="card-cut-btn" data-day-for="card-cut-day"
+                                aria-controls="card-daygrid" aria-expanded="false" aria-describedby="card-cut-label">Elegir día</button>
                     </div>
                     <div class="col-6 mb-3">
-                        <label class="form-label" for="card-due-day">Día límite de pago</label>
-                        <select id="card-due-day" class="form-control cc-day"></select>
+                        <span class="form-label d-block" id="card-due-label">Día límite de pago</span>
+                        <input type="hidden" id="card-due-day">
+                        <button type="button" class="form-control cc-daybtn" id="card-due-btn" data-day-for="card-due-day"
+                                aria-controls="card-daygrid" aria-expanded="false" aria-describedby="card-due-label">Elegir día</button>
                     </div>
+                    <div class="col-12"><div class="cc-daygrid d-none" id="card-daygrid" role="group"></div></div>
                     <div class="col-12"><p class="cc-hint">Salen en tu estado de cuenta. Con ellas ves el balance al corte y recibes avisos.</p></div>
                 </div>
                 <div class="row">
@@ -161,13 +166,18 @@ if (!isset($_SESSION['user_id'])) {
                 </div>
                 <div class="row cc-dates-fields d-none">
                     <div class="col-6 mb-3">
-                        <label class="form-label" for="edit-card-cut-day">Día de corte</label>
-                        <select id="edit-card-cut-day" class="form-control cc-day"></select>
+                        <span class="form-label d-block" id="edit-card-cut-label">Día de corte</span>
+                        <input type="hidden" id="edit-card-cut-day">
+                        <button type="button" class="form-control cc-daybtn" id="edit-card-cut-btn" data-day-for="edit-card-cut-day"
+                                aria-controls="edit-card-daygrid" aria-expanded="false" aria-describedby="edit-card-cut-label">Elegir día</button>
                     </div>
                     <div class="col-6 mb-3">
-                        <label class="form-label" for="edit-card-due-day">Día límite de pago</label>
-                        <select id="edit-card-due-day" class="form-control cc-day"></select>
+                        <span class="form-label d-block" id="edit-card-due-label">Día límite de pago</span>
+                        <input type="hidden" id="edit-card-due-day">
+                        <button type="button" class="form-control cc-daybtn" id="edit-card-due-btn" data-day-for="edit-card-due-day"
+                                aria-controls="edit-card-daygrid" aria-expanded="false" aria-describedby="edit-card-due-label">Elegir día</button>
                     </div>
+                    <div class="col-12"><div class="cc-daygrid d-none" id="edit-card-daygrid" role="group"></div></div>
                     <div class="col-12"><p class="cc-hint">Salen en tu estado de cuenta. Con ellas ves el balance al corte y recibes avisos.</p></div>
                 </div>
                 <div class="alert alert-warning">
