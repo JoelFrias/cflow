@@ -355,7 +355,7 @@ const ProfileModule = (() => {
             html: `
                 <div class="text-start" style="font-size:14px">
                     <p>Se borrarán <strong>para siempre</strong> tu usuario y todo lo que registraste: cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías.
-                       No guardamos copia y <strong>no se puede deshacer</strong>.</p>
+                       Se borran de inmediato y <strong>no se puede deshacer</strong>.</p>
                     <p><a href="ajax/export.php" class="fw-semibold">Descargar mis movimientos (CSV)</a> antes de seguir.</p>
                     <label for="del-password" class="form-label mb-1">Tu contraseña</label>
                     <input type="password" id="del-password" class="swal2-input m-0 mb-3 w-100" autocomplete="current-password" maxlength="1024">

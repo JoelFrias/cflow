@@ -281,6 +281,9 @@ const ADMIN_ACTIONS = [
     'category_add'      => 'admin',
     'category_rename'   => 'admin',
     'category_toggle'   => 'admin',
+    'cleanup_run'       => 'admin',
+    'backup_prepare'    => 'sudo',
+    'export_send'       => 'sudo',
 ];
 
 /** Cómo se lee cada entrada del registro. */
@@ -316,6 +319,9 @@ const ADMIN_LOG_LABELS = [
     'categoria_renombrada'     => 'Cambiaste el nombre a una categoría global',
     'categoria_activada'       => 'Activaste una categoría global',
     'categoria_desactivada'    => 'Desactivaste una categoría global',
+    'limpieza'                 => 'Limpiaste datos caducados',
+    'copia_descargada'         => 'Descargaste una copia de la base',
+    'datos_enviados'           => 'Enviaste a una persona sus datos',
 ];
 
 /**
@@ -348,6 +354,10 @@ function admin_handle(PDO $pdo, string $action, array $post): array
     if (preg_match('/^(maintenance|setting|notice|category)_/', $action)) {
         require_once __DIR__ . '/admin_product.php';
         return admin_product_handle($pdo, $who, $action, $post);
+    }
+    if (preg_match('/^(cleanup|backup|export)_/', $action)) {
+        require_once __DIR__ . '/admin_system.php';
+        return admin_system_handle($pdo, $who, $action, $post);
     }
     require_once __DIR__ . '/admin_ops.php';
     return admin_ops_handle($pdo, $who, $action, $post);

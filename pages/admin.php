@@ -28,7 +28,7 @@ $exitUrl = '/logout?t=' . logout_token();
 
 if ($admin) {
     $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Pruebas', 'sugerencias' => 'Sugerencias',
-                 'errores' => 'Errores', 'correo' => 'Correo', 'seguridad' => 'Seguridad', 'ajustes' => 'Ajustes', 'categorias' => 'Categorías'];
+                 'errores' => 'Errores', 'correo' => 'Correo', 'seguridad' => 'Seguridad', 'ajustes' => 'Ajustes', 'categorias' => 'Categorías', 'sistema' => 'Sistema'];
     $param    = fn(string $key): string => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
     $section  = isset($sections[$param('s')]) ? $param('s') : 'resumen';
     $title    = $sections[$section];
@@ -98,6 +98,14 @@ if ($admin) {
             $view       = 'categories';
             $title      = 'Categorías globales';
             $categories = admin_categories($pdo);
+            break;
+        case 'sistema':
+            require_once __DIR__ . '/../lib/admin_system.php';
+            $view       = 'system';
+            $title      = 'Sistema y datos';
+            $info       = admin_system_info($pdo);
+            $cleanup    = admin_cleanup_counts($pdo);
+            $lastBackup = admin_last_backup($pdo);
             break;
         default:
             $view    = 'summary';

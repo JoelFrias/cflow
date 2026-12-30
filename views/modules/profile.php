@@ -105,7 +105,7 @@ $ajax_check_url   = 'ajax/auth.php'; // reutilizamos el check de disponibilidad
                 <h2 class="h6 mb-0 text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Eliminar mi cuenta de CFlow</h2>
             </div>
             <div class="card-body">
-                <p class="mb-2">Borra <strong>para siempre</strong> tu usuario y todo lo que registraste: cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías. No guardamos ninguna copia: es como si nunca te hubieras registrado, y <strong>no se puede deshacer</strong>.</p>
+                <p class="mb-2">Borra <strong>para siempre</strong> tu usuario y todo lo que registraste: cuentas, tarjetas, transacciones, presupuestos, metas, deudas, recordatorios y categorías. Se borra de inmediato y <strong>no se puede deshacer</strong>; las copias de seguridad anteriores se eliminan en un máximo de 90 días.</p>
                 <p class="form-text mb-3">No es lo mismo que eliminar una cuenta bancaria (eso se hace en el módulo Cuentas). Si quieres conservar tus datos, descárgalos antes de seguir.</p>
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-secondary" href="ajax/export.php"><i class="fas fa-file-csv" aria-hidden="true"></i> Descargar mis movimientos (CSV)</a>

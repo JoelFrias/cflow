@@ -9,7 +9,8 @@ require_once __DIR__ . '/account_email.php';
 const ADMIN_SUGGESTION_STATUS = ['nueva' => 'Nueva', 'en_curso' => 'En curso', 'hecha' => 'Hecha'];
 const ADMIN_SUGGESTION_FILTERS = ['pendientes' => 'Pendientes', 'hecha' => 'Hechas', 'todas' => 'Todas'];
 const ADMIN_MAIL_KINDS = ['confirmar' => 'Confirmar correo', 'restablecer' => 'Cambiar contraseña', 'registro' => 'Confirmar registro',
-    'sugerencia' => 'Sugerencia (para ti)', 'respuesta' => 'Respuesta a una sugerencia', 'prueba' => 'Correo de prueba', 'otro' => 'Otro'];
+    'sugerencia' => 'Sugerencia (para ti)', 'respuesta' => 'Respuesta a una sugerencia', 'prueba' => 'Correo de prueba',
+    'exportacion' => 'Datos de una cuenta', 'otro' => 'Otro'];
 
 /** Los límites de la app, con los mismos números que aplica cada sitio. [inicio de la clave => [qué es, máximo, segundos]] */
 const ADMIN_LIMITS = [
@@ -56,6 +57,9 @@ function admin_alerts(PDO $pdo): array
         'blocked'     => count(admin_blocks($pdo)['blocked']),
         'maintenance' => app_setting_on($pdo, 'maintenance'),
         'closed'      => !app_setting_on($pdo, 'registration'),
+        // días desde la última copia descargada (null = nunca)
+        'backup_days' => ($last = $count("SELECT UNIX_TIMESTAMP(MAX(created_at)) FROM admin_audit WHERE action = 'copia_descargada'"))
+            ? intdiv(max(0, time() - $last), 86400) : null,
     ];
 }
 

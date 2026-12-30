@@ -42,6 +42,9 @@ $u    = $user;
 <?php if (!$user['is_test']): ?>
             <button type="button" class="adm-small" data-act="user_reset" data-id="<?= $id ?>" data-confirm="¿Enviar a <?= $name ?> el correo para cambiar la contraseña?">Enviar cambio de contraseña</button>
 <?php endif; ?>
+<?php if ($user['email_verified_at'] && !$user['is_test']): ?>
+            <button type="button" class="adm-small" data-act="export_send" data-id="<?= $id ?>" data-confirm="¿<?= $name ?> pidió sus datos? Se enviarán a su correo confirmado.">Enviarle sus datos</button>
+<?php endif; ?>
 <?php if (!$user['email_verified_at']): ?>
 <?php if (!$user['is_test']): ?>
             <button type="button" class="adm-small" data-act="user_resend" data-id="<?= $id ?>">Reenviar confirmación</button>

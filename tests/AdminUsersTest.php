@@ -164,7 +164,7 @@ class AdminUsersTest extends DbTestCase
 
     public function testEveryLoggedActionHasALabel(): void
     {
-        foreach (['lib/admin.php', 'lib/admin_users.php', 'lib/demo_data.php', 'lib/admin_ops.php', 'lib/admin_product.php'] as $file) {
+        foreach (['lib/admin.php', 'lib/admin_users.php', 'lib/demo_data.php', 'lib/admin_ops.php', 'lib/admin_product.php', 'lib/admin_system.php'] as $file) {
             preg_match_all('/(?:admin_log\(\$pdo, [^,]+, |\$log\()\'([a-z_]+)\'/', file_get_contents(dirname(__DIR__) . "/$file"), $m);
             foreach ($m[1] as $action) $this->assertArrayHasKey($action, ADMIN_LOG_LABELS, "$file: $action");
         }

@@ -113,3 +113,4 @@ ul.adm-list.adm-card { padding: 4px 16px; }
 .adm input[type=date] { min-width: 0; min-height: 44px; }
 .adm h2 .adm-badge { margin-left: 8px; }
 .adm-card > .adm-list:last-child { margin-bottom: 0; }
+@media (max-width: 699px) { .adm-nav { padding: 6px 10px; } .adm .adm-nav a { padding: 6px 9px; font-size: 14px; } }

@@ -130,7 +130,8 @@ class AccountEmailTest extends DbTestCase
             $this->assertStringContainsString('account_email_required(', (string) file_get_contents("$root/$file"), $file);
         }
         foreach (glob("$root/ajax/*.php") as $file) {
-            if (in_array('ajax/' . basename($file), $guarded, true) || basename($file) === 'auth.php') continue;
+            // auth: aún no hay sesión; admin y admin_download: sesión de administrador, que nunca es de una persona
+            if (in_array('ajax/' . basename($file), $guarded, true) || in_array(basename($file), ['auth.php', 'admin.php', 'admin_download.php'], true)) continue;
             $this->assertStringContainsString('ajax_boot(', (string) file_get_contents($file), basename($file) . ' debe usar ajax_boot');
         }
     }

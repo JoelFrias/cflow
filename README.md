@@ -194,6 +194,12 @@ Errores y correos se borran a los 30 días y el registro del panel a los 12 mese
 - **Avisos:** mensajes con fecha de inicio y fin que cada persona puede cerrar.
 - **Categorías globales:** añadir, cambiar el nombre o desactivar (no necesitan la 012). Las recurrentes que usan una desactivada siguen generándose.
 
+**Sistema y datos:**
+
+- **Copia de la base:** se descarga como `.sql.gz` (pide contraseña y un código nuevo). Contiene todo lo de todas las cuentas: guárdala en privado y borra las de más de 90 días (es lo que promete la política de privacidad). Para restaurar, impórtala en phpMyAdmin sobre una base **vacía**; una copia entera termina con `-- Copia completa`. El `APP_KEY` del `.env` no va dentro: guárdalo aparte o habrá que volver a configurar el autenticador.
+- **Enviarle sus datos** (en la ficha de una cuenta): manda a su correo confirmado un archivo con lo que guarda la app de esa persona.
+- **Limpieza y estado:** borra lo caducado y muestra versiones, tamaño de la base y migraciones que faltan.
+
 Si pierdes el teléfono **y** los códigos, o cambia `APP_KEY`: `UPDATE users SET totp_secret = NULL, totp_recovery = NULL, totp_last_step = 0 WHERE username = 'el_usuario_admin';` y vuelve al paso 5.
 
 ## Estructura del proyecto

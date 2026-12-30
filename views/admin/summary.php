@@ -16,6 +16,8 @@ if ($alerts['suggestions']) $pending[] = [$alerts['suggestions'] . ' sugerencia(
 if ($alerts['errors'])      $pending[] = [$alerts['errors'] . ' error(es) de la app en las últimas 24 h', '/admin?s=errores'];
 if ($alerts['mail_failed']) $pending[] = [$alerts['mail_failed'] . ' correo(s) que no salieron en las últimas 24 h', '/admin?s=correo'];
 if ($alerts['blocked'])     $pending[] = [$alerts['blocked'] . ' bloqueo(s) por demasiados intentos', '/admin?s=seguridad'];
+if ($alerts['backup_days'] === null) $pending[] = ['Nunca has descargado una copia de la base', '/admin?s=sistema'];
+elseif ($alerts['backup_days'] > 30) $pending[] = ['Tu última copia de la base es de hace ' . $alerts['backup_days'] . ' días', '/admin?s=sistema'];
 if ($summary['unconfirmed']) $pending[] = [$summary['unconfirmed'] . ' con el correo sin confirmar', '/admin?s=usuarios&f=sin_confirmar'];
 if ($summary['suspended'])   $pending[] = [$summary['suspended'] . ' suspendida(s)', '/admin?s=usuarios&f=suspendidos'];
 if ($summary['signups'])     $pending[] = [$summary['signups'] . ' registro(s) esperando que confirmen el correo (todavía no son cuentas)', null];

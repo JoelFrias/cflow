@@ -50,6 +50,13 @@
             const data = await post(action, fields);
             if (data) {
                 if (data.redirect) { location.assign(data.redirect); return; }
+                if (data.download) {                     // la página se queda: solo baja el archivo
+                    location.assign(data.download);
+                    document.querySelector('[data-form=backup_prepare]').reset();
+                    status.textContent = 'Descargando la copia…';
+                    busy(false);
+                    return;
+                }
                 if (data.fill) await fill(data.id);
                 location.assign(location.pathname + location.search);   // arriba del todo, donde sale el aviso del servidor
                 return;

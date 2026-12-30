@@ -55,11 +55,12 @@ function mail_body(string $title, string $intro, string $button, string $url, st
 }
 
 /** Envía un correo. Devuelve false (y lo anota en el log) si no se pudo; nunca lanza. */
-function mail_send(string $to, string $subject, string $html, string $text, string $replyTo = '', string $kind = 'otro', ?int $userId = null): bool
+function mail_send(string $to, string $subject, string $html, string $text, string $replyTo = '', string $kind = 'otro', ?int $userId = null,
+                   ?array $attachment = null): bool            // ['name' => …, 'data' => …, 'type' => …]
 {
     if (str_ends_with(strtolower($to), '@prueba.invalid')) return true;   // cuentas de prueba del panel: no existen
     if (isset($GLOBALS['CF_MAIL_TRANSPORT'])) {
-        $ok = (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text, $replyTo);
+        $ok = (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text, $replyTo, $attachment);
         app_mail_record($kind, $to, $ok, $ok ? '' : 'El envío falló', $userId);
         return $ok;
     }
@@ -90,6 +91,7 @@ function mail_send(string $to, string $subject, string $html, string $text, stri
         $m->isHTML(true);
         $m->Body    = $html;
         $m->AltBody = $text;
+        if ($attachment) $m->addStringAttachment($attachment['data'], $attachment['name'], 'base64', $attachment['type']);
         $ok = $m->send();
         app_mail_record($kind, $to, $ok, '', $userId);
         return $ok;
