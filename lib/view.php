@@ -113,6 +113,14 @@ function asset(string $path): string
     return $path . '?v=' . (int) @filemtime(dirname(__DIR__) . '/' . $path);
 }
 
+/** Iconos del botón «mostrar contraseña» (ojo, y ojo tachado). */
+function password_eye_icons(): string
+{
+    $eye = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+    return '<svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true">' . $eye . '</svg>'
+         . '<svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true">' . $eye . '<path d="M4 4l16 16"/></svg>';
+}
+
 /** Serializa un valor para incrustarlo con seguridad dentro de un <script>. */
 function cf_json(mixed $v): string
 {

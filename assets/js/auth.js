@@ -277,6 +277,8 @@ function evalPassword() {
         msg.textContent = ''; msg.className = 'field-msg';
     } else if (val.length < 8) {
         msg.textContent = 'Mínimo 8 caracteres, con letras y números'; msg.className = 'field-msg err';
+    } else if (!/[A-Za-z]/.test(val) || !/[0-9]/.test(val)) {
+        msg.textContent = 'Debe incluir letras y números'; msg.className = 'field-msg err';
     } else {
         msg.textContent = label[score];
         msg.className   = 'field-msg ' + (score >= 3 ? 'ok' : 'err');

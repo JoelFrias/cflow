@@ -28,17 +28,35 @@ if ($done): ?>
 <?php if ($error): ?>
             <p class="auth-alert auth-alert-danger" role="alert"><?= htmlspecialchars($error) ?></p>
 <?php endif; ?>
-            <form method="post" action="/restablecer">
+            <form method="post" action="/restablecer" id="reset-form" novalidate>
                 <input type="hidden" name="token" value="<?= htmlspecialchars($token) ?>">
                 <div class="auth-field">
                     <label for="new-password">Contraseña nueva</label>
-                    <input type="password" id="new-password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+                    <div class="auth-pass">
+                        <input type="password" id="new-password" name="password" placeholder="Mínimo 8 caracteres"
+                               autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="72" required>
+                        <button type="button" class="auth-eye" aria-controls="new-password" aria-label="Mostrar contraseña"><?= password_eye_icons() ?></button>
+                    </div>
+                    <div class="strength-bar">
+                        <div class="strength-seg"></div>
+                        <div class="strength-seg"></div>
+                        <div class="strength-seg"></div>
+                        <div class="strength-seg"></div>
+                    </div>
+                    <p class="field-msg" id="msg-new-password" aria-live="polite"></p>
+                    <p class="auth-forgot-text">Mínimo 8 caracteres, con letras y números.</p>
                 </div>
                 <div class="auth-field">
-                    <label for="confirm-password">Repítela</label>
-                    <input type="password" id="confirm-password" name="confirm" autocomplete="new-password" minlength="8" maxlength="72" required>
+                    <label for="confirm-password">Confirmar contraseña nueva</label>
+                    <div class="auth-pass">
+                        <input type="password" id="confirm-password" name="confirm" autocomplete="new-password"
+                               autocapitalize="none" spellcheck="false" maxlength="72" required>
+                        <button type="button" class="auth-eye" aria-controls="confirm-password" aria-label="Mostrar contraseña"><?= password_eye_icons() ?></button>
+                    </div>
+                    <p class="field-msg" id="msg-confirm-password" aria-live="polite"></p>
                 </div>
                 <button type="submit" class="auth-btn">Guardar contraseña</button>
             </form>
+            <script src="/<?= asset('assets/js/reset.js') ?>"></script>
 <?php endif;
 token_page_end();
