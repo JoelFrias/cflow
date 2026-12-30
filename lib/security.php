@@ -12,6 +12,15 @@ function csrf_token(): string
     return $_SESSION['csrf_token'];
 }
 
+/**
+ * Token del botón «Salir». Viaja en la dirección (GET) porque la comprobación antibots del hosting conserva la dirección
+ * pero descarta los datos de un POST. Solo sirve para cerrar esta sesión.
+ */
+function logout_token(): string
+{
+    return hash_hmac('sha256', 'logout', csrf_token());
+}
+
 /** Exige token CSRF en cualquier petición que no sea GET/HEAD/OPTIONS. */
 function csrf_enforce(): void
 {

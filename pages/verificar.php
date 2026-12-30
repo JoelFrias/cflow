@@ -49,8 +49,8 @@ if ($token === '' && isLoggedIn()) {
                 </div>
                 <button type="submit" class="auth-btn"><?= $sent ? 'Volver a enviar' : 'Enviar enlace de confirmación' ?></button>
             </form>
-            <form method="post" action="/logout" class="auth-logout">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+            <form method="get" action="/logout" class="auth-logout">
+                <input type="hidden" name="t" value="<?= logout_token() ?>">
                 <button type="submit" class="auth-link">Cerrar sesión</button>
             </form>
 <?php

@@ -33,6 +33,7 @@ $current_module = cf_module_current();   // lib/view.php: registro único de mó
     })();
     </script>
     <meta name="csrf-token" content="<?= htmlspecialchars($csrf, ENT_QUOTES) ?>">
+    <script src="<?= asset('assets/js/host-challenge.js') ?>"></script>
 <?php // La aplicación es privada: no se indexa ni se comparte; solo lleva título, iconos y color del navegador.
 site_head(['title' => 'CFlow - ' . cf_module_tab($current_module), 'description' => SITE_DESCRIPTION, 'robots' => 'noindex,nofollow', 'path' => null]);
 site_preconnect(); ?>
@@ -119,8 +120,8 @@ site_preconnect(); ?>
                 <span class="side-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($who, 0, 1))) ?></span>
                 <span class="side-text"><strong><?= htmlspecialchars($who) ?></strong><small>Mi Perfil</small></span>
             </a>
-            <form method="post" action="logout" class="m-0 cf-logout-form">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+            <form method="get" action="logout" class="m-0 cf-logout-form">
+                <input type="hidden" name="t" value="<?= logout_token() ?>">
                 <button type="submit" class="side-btn side-logout" aria-label="Salir (cerrar sesión)" title="Cerrar sesión">
                     <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Salir
                 </button>
@@ -205,8 +206,8 @@ site_preconnect(); ?>
 
         <hr class="drawer-divider">
 
-        <form method="post" action="logout" class="m-0 cf-logout-form">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <form method="get" action="logout" class="m-0 cf-logout-form">
+            <input type="hidden" name="t" value="<?= logout_token() ?>">
             <button type="submit" class="drawer-logout">
                 <i class="fas fa-sign-out-alt"></i>
                 <span>Cerrar sesión</span>

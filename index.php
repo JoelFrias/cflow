@@ -220,6 +220,7 @@ $eyeIcons = password_eye_icons();
     </div><!-- /auth-card -->
 </div><!-- /auth-page -->
 
+<script src="<?= asset('assets/js/host-challenge.js') ?>"></script>
 <script src="<?= asset('assets/js/auth.js') ?>"></script>
 <?php site_consent(); ?>
 </body>
