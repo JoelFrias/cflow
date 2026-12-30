@@ -57,7 +57,7 @@ class ModulesRegistryTest extends TestCase
     public function testDrawerSeparatesModulesFromTools(): void
     {
         $this->assertSame(['goals', 'debts', 'reminders', 'budgets', 'recurring'], array_keys(cf_modules_drawer(false)));
-        $this->assertSame(['adjustments', 'categories', 'profile'], array_keys(cf_modules_drawer(true)));
+        $this->assertSame(['adjustments', 'categories', 'suggestions', 'profile'], array_keys(cf_modules_drawer(true)));
     }
 
     public function testPageTitleUsesTheRegistryAndEscapesACustomText(): void

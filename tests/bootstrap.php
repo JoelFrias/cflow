@@ -60,6 +60,7 @@ require __DIR__ . '/../lib/accounts.php';
 require __DIR__ . '/../lib/cards.php';
 require __DIR__ . '/../lib/user_deletion.php';
 require __DIR__ . '/../lib/account_email.php';
+require __DIR__ . '/../lib/suggestions.php';
 require __DIR__ . '/../lib/categories.php';
 require __DIR__ . '/../lib/dashboard.php';
 require __DIR__ . '/../lib/reminders.php';

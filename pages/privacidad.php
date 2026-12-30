@@ -51,7 +51,7 @@ public_page_start([
             <p>Solo con los proveedores técnicos necesarios para que CFlow funcione:</p>
             <ul>
                 <li><strong>Alojamiento:</strong> InfinityFree (iFastNet), donde se almacenan la aplicación y la base de datos.</li>
-                <li><strong>Correo (Google, Gmail):</strong> envía los correos para confirmar tu dirección y recuperar la contraseña. Recibe tu dirección de correo y el contenido de esos mensajes (nunca tus datos financieros).</li>
+                <li><strong>Correo (Google, Gmail):</strong> envía los correos para confirmar tu dirección y recuperar la contraseña, y nos entrega los errores y sugerencias que envíes desde la app (tu mensaje, nombre, usuario, correo y tipo de navegador). La app no adjunta tus datos financieros.</li>
                 <li><strong>Redes de distribución de contenido (jsDelivr, cdnjs, jQuery CDN):</strong> entregan las librerías de la interfaz (Bootstrap, iconos, gráficos). Al descargarlas reciben tu IP y datos básicos del navegador, como en cualquier sitio web.</li>
 <?php if ($ga): ?>
                 <li><strong>Google Analytics:</strong> solo si aceptas la analítica. Google puede tratar los datos en servidores fuera de la República Dominicana.</li>

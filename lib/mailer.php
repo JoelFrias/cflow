@@ -2,12 +2,13 @@
 // lib/mailer.php — Único punto de envío de correo de CFlow. InfinityFree desactiva mail(), así que se usa un servidor
 // SMTP externo por el puerto 587 (por defecto Gmail con una «contraseña de aplicación»), con PHPMailer.
 //
-// Se configura en .env: MAIL_USERNAME y MAIL_PASSWORD (opcionales: MAIL_FROM_NAME, MAIL_HOST, MAIL_PORT). Sin ellos la
+// Se configura en .env: MAIL_USERNAME y MAIL_PASSWORD (opcionales: MAIL_FROM_NAME, MAIL_HOST, MAIL_PORT y
+// MAIL_FEEDBACK_TO, a quién llegan las sugerencias). Sin ellos la
 // app funciona igual y no ofrece nada que dependa del correo.
 //
 // Para un correo nuevo: [$html, $texto] = mail_body(…); mail_send($para, $asunto, $html, $texto);
 
-const MAIL_KEYS = ['MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_NAME', 'MAIL_HOST', 'MAIL_PORT'];
+const MAIL_KEYS = ['MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_NAME', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_FEEDBACK_TO'];
 
 /** Valor de la configuración del correo en .env. Solo lee las claves de MAIL_KEYS. */
 function mail_env(string $key, string $default = ''): string
@@ -51,9 +52,9 @@ function mail_body(string $title, string $intro, string $button, string $url, st
 }
 
 /** Envía un correo. Devuelve false (y lo anota en el log) si no se pudo; nunca lanza. */
-function mail_send(string $to, string $subject, string $html, string $text): bool
+function mail_send(string $to, string $subject, string $html, string $text, string $replyTo = ''): bool
 {
-    if (isset($GLOBALS['CF_MAIL_TRANSPORT'])) return (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text);
+    if (isset($GLOBALS['CF_MAIL_TRANSPORT'])) return (bool) ($GLOBALS['CF_MAIL_TRANSPORT'])($to, $subject, $html, $text, $replyTo);
     if (!mail_enabled()) return false;
 
     require_once __DIR__ . '/../third_party/phpmailer/Exception.php';
@@ -76,6 +77,7 @@ function mail_send(string $to, string $subject, string $html, string $text): boo
         }
         $m->setFrom(mail_env('MAIL_USERNAME'), mail_env('MAIL_FROM_NAME', 'CFlow'));
         $m->addAddress($to);
+        if ($replyTo !== '') $m->addReplyTo($replyTo);
         $m->Subject = $subject;
         $m->isHTML(true);
         $m->Body    = $html;

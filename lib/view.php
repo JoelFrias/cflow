@@ -32,6 +32,7 @@ const CF_MODULES = [
     'recurring'    => ['title' => 'Recurrentes',       'icon' => 'fa-redo-alt',         'bottom' => false],
     'adjustments'  => ['title' => 'Ajustes de saldos', 'icon' => 'fa-sliders-h',        'bottom' => false, 'drawer' => 'Ajustes de<br>saldos', 'tab' => 'Ajustes de saldos', 'tool' => true],
     'categories'   => ['title' => 'Categorías',        'icon' => 'fa-tags',             'bottom' => false, 'tool' => true],
+    'suggestions'  => ['title' => 'Errores y sugerencias', 'icon' => 'fa-comment-dots', 'bottom' => false, 'drawer' => 'Errores y<br>sugerencias', 'tool' => true],
     'profile'      => ['title' => 'Mi Perfil',         'icon' => 'fa-user-circle',      'bottom' => false, 'tool' => true],
 ];
 

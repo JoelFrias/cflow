@@ -35,7 +35,7 @@ DELETE a FROM accounts a WHERE a.user_id = @uid;
 DELETE t FROM remember_tokens t WHERE t.user_id = @uid;
 DELETE t FROM email_tokens t WHERE t.user_id = @uid;
 DELETE u FROM users u WHERE u.id = @uid;
-DELETE FROM rate_limits WHERE bucket IN (CONCAT('chpw:user:', @uid), CONCAT('delacc:user:', @uid), CONCAT('forgot:user:', @uid), CONCAT('verify:user:', @uid), CONCAT('login:user:', @uname), CONCAT('login:user:', @umail));
+DELETE FROM rate_limits WHERE bucket IN (CONCAT('chpw:user:', @uid), CONCAT('delacc:user:', @uid), CONCAT('forgot:user:', @uid), CONCAT('verify:user:', @uid), CONCAT('suggestion:user:', @uid), CONCAT('login:user:', @uname), CONCAT('login:user:', @umail));
 
 COMMIT;
 

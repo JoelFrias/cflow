@@ -1,0 +1,16 @@
+/* assets/css/modules/suggestions.css — módulo «Errores y sugerencias». Prefijo «rep-»: los bloqueadores ocultan otros
+   nombres habituales. */
+.rep-card { max-width: 640px; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 18px; }
+.rep-intro { margin: 0 0 16px; color: var(--cf-muted); font-size: 14px; line-height: 1.5; }
+.rep-types { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; border: 0; }
+.rep-types legend { width: 100%; float: none; margin-bottom: 4px; font-size: 1rem; }
+.rep-type { flex: 1 1 150px; position: relative; cursor: pointer; }
+.rep-type input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rep-type span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--cf-border); border-radius: 10px; color: var(--cf-ink); font-weight: 600; font-size: 14px; }
+.rep-type input:checked + span { background: var(--cf-blue-bg); border-color: var(--cf-primary); color: var(--cf-blue-ink); }
+.rep-type input:focus-visible + span { outline: 2px solid var(--cf-primary); outline-offset: 2px; }
+.rep-card textarea { resize: vertical; }
+.rep-meta { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 14px; color: var(--cf-muted); font-size: 12px; }
+.rep-meta span:last-child { flex: none; }
+#rep-send { min-height: 44px; }
+@media (max-width: 575px) { #rep-send { width: 100%; } }
