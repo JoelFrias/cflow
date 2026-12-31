@@ -85,8 +85,8 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // Límite persistente (BD): por IP y por usuario, solo cuenta intentos fallidos
     $ipBucket   = 'login:ip:'   . client_ip();
     $userBucket = 'login:user:' . mb_strtolower($username);
-    rl_guard($pdo, $ipBucket,   20, 900);
-    rl_guard($pdo, $userBucket,  5, 900);
+    rl_guard($pdo, $ipBucket,   20, 120);
+    rl_guard($pdo, $userBucket, 10, 120);
 
     if ($username === '' || $password === '') {
         json_out(false, 'Completa todos los campos.');
@@ -142,11 +142,11 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     rl_hit($pdo, $userBucket);
 
     if (!$user && signup_awaiting($pdo, $username, $password)) {
-        json_out(false, 'Falta confirmar tu correo: abre el enlace que te enviamos (revisa también el spam).');
+        json_out(false, 'Falta confirmar tu correo: abre el enlace que te enviamos (revisa también el spam).', ['failed' => true]);
     }
 
-    // Respuesta genérica: no revelar si el usuario existe
-    json_out(false, 'Usuario o contraseña incorrectos.');
+    // Respuesta genérica: no revelar si el usuario existe. «failed»: cuenta como intento en la pantalla de acceso
+    json_out(false, 'Usuario o contraseña incorrectos.', ['failed' => true]);
 }
 
 // ─────────────────────────────────────────────────────────────

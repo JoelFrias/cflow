@@ -93,7 +93,7 @@ $closed   = registration_closed($pdo);                  // motivo, o null si se 
 
                 <!-- Contador de bloqueo -->
                 <div class="lockout-box" id="lockout-box">
-                    <strong id="lockout-timer">5:00</strong>
+                    <strong id="lockout-timer">2:00</strong>
                     Demasiados intentos fallidos. Intenta de nuevo en el tiempo indicado.
                 </div>
 

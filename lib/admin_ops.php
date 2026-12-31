@@ -14,8 +14,8 @@ const ADMIN_MAIL_KINDS = ['confirmar' => 'Confirmar correo', 'restablecer' => 'C
 
 /** Los límites de la app, con los mismos números que aplica cada sitio. [inicio de la clave => [qué es, máximo, segundos]] */
 const ADMIN_LIMITS = [
-    'login:user:'      => ['Entrar (usuario)', 5, 900],
-    'login:ip:'        => ['Entrar (conexión)', 20, 900],
+    'login:user:'      => ['Entrar (usuario)', 10, 120],
+    'login:ip:'        => ['Entrar (conexión)', 20, 120],
     'check:ip:'        => ['Comprobar usuario (conexión)', 60, 60],
     'register:ip:'     => ['Registrarse (conexión)', 5, 3600],
     'signup:'          => ['Registro a un mismo correo', 3, 3600],
@@ -106,6 +106,7 @@ function admin_blocks(PDO $pdo): array
     rl_ensure_table($pdo);
     $rows = $pdo->query('SELECT bucket, COUNT(*) AS s86400, MAX(created_at) AS last,
                 SUM(created_at > NOW() - INTERVAL 60 SECOND)   AS s60,
+                SUM(created_at > NOW() - INTERVAL 120 SECOND)  AS s120,
                 SUM(created_at > NOW() - INTERVAL 900 SECOND)  AS s900,
                 SUM(created_at > NOW() - INTERVAL 3600 SECOND) AS s3600
             FROM rate_limits WHERE created_at > NOW() - INTERVAL 1 DAY
@@ -151,7 +152,7 @@ function admin_ops_handle(PDO $pdo, array $admin, string $action, array $post): 
             rl_clear($pdo, $block['bucket']);
             $log('desbloqueo', $block['user_id'] ?: null, $block['label']);   // la IP no se guarda en el detalle
             $flash('Desbloqueado.' . (str_starts_with($block['bucket'], 'login:')
-                ? ' Si su pantalla aún muestra la cuenta atrás (máximo 5 minutos), debe esperar a que termine.' : ''));
+                ? ' Si su pantalla aún muestra la cuenta atrás (máximo 2 minutos), debe esperar a que termine.' : ''));
             return [];
         }
         throw new ApiException('Ese bloqueo ya no existe.');

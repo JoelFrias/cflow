@@ -4,8 +4,8 @@
 //  CONFIG
 // ═══════════════════════════════════════════════════════════════
 const API            = 'ajax/auth.php';
-const MAX_ATTEMPTS   = 5;
-const LOCKOUT_MS     = 5 * 60 * 1000;    // 5 min bloqueo login
+const MAX_ATTEMPTS   = 10;
+const LOCKOUT_MS     = 2 * 60 * 1000;    // 2 min bloqueo login (igual que ajax/auth.php)
 const REG_COOLDOWN   = 5 * 60 * 1000;    // 5 min entre registros por dispositivo
 const DEBOUNCE_MS    = 600;
 
@@ -55,7 +55,7 @@ function switchTab(name) {
 let lockInterval = null;
 
 function getAttempts()    { return parseInt(localStorage.getItem(LS_ATTEMPTS) || '0'); }
-function getLockUntil()   { return parseInt(localStorage.getItem(LS_LOCKOUT)  || '0'); }
+function getLockUntil()   { return Math.min(parseInt(localStorage.getItem(LS_LOCKOUT) || '0'), Date.now() + LOCKOUT_MS); }
 
 function isLocked() {
     const until = getLockUntil();
@@ -67,7 +67,7 @@ function isLocked() {
     return false;
 }
 
-function recordFail() {
+function recordFail(message) {
     const n = getAttempts() + 1;
     localStorage.setItem(LS_ATTEMPTS, n);
     if (n >= MAX_ATTEMPTS) {
@@ -76,9 +76,7 @@ function recordFail() {
         startCountdown(until);
     } else {
         const left = MAX_ATTEMPTS - n;
-        showMsg('login-warn',
-            `Usuario o contraseña incorrectos. ${left} intento${left !== 1 ? 's' : ''} restante${left !== 1 ? 's' : ''}.`
-        );
+        showMsg('login-error', `${message} ${left} intento${left !== 1 ? 's' : ''} restante${left !== 1 ? 's' : ''}.`);
     }
 }
 
@@ -146,8 +144,8 @@ async function doLogin() {
             showMsg('login-success', '¡Bienvenido! Redirigiendo…');
             setTimeout(() => { window.location.href = data.redirect || './'; }, 600);
         } else {
-            recordFail();
-            if (!isLocked()) showMsg('login-error', data.message);
+            if (data.failed) recordFail(data.message);
+            else showMsg('login-error', data.message);
         }
     } catch {
         showMsg('login-error', 'Error de conexión. Intenta de nuevo.');

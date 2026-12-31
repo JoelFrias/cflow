@@ -148,8 +148,8 @@ class AdminOpsTest extends DbTestCase
         $admin = $this->admin();
         $uid = $this->makeUser('olvidadizo');
         $name = $this->row("SELECT username FROM users WHERE id = $uid")['username'];
-        for ($i = 0; $i < 5; $i++) rl_hit($this->pdo, 'login:user:' . $name);
-        for ($i = 0; $i < 5; $i++) rl_hit($this->pdo, 'login:user:micontrasena123');
+        for ($i = 0; $i < 10; $i++) rl_hit($this->pdo, 'login:user:' . $name);
+        for ($i = 0; $i < 10; $i++) rl_hit($this->pdo, 'login:user:micontrasena123');
         rl_hit($this->pdo, 'login:ip:10.0.0.9');
 
         $blocks = admin_blocks($this->pdo);
@@ -161,7 +161,7 @@ class AdminOpsTest extends DbTestCase
 
         $mine = $blocks['blocked'][array_search($name, $who, true)];
         admin_ops_handle($this->pdo, $admin, 'unblock', ['id' => $mine['id']]);
-        $this->assertSame(0, rl_blocked($this->pdo, 'login:user:' . $name, 5, 900));
+        $this->assertSame(0, rl_blocked($this->pdo, 'login:user:' . $name, 10, 120));
         $this->assertSame($uid, $this->value("SELECT target_user_id FROM admin_audit WHERE action = 'desbloqueo'"));
         $this->expectException(ApiException::class);
         admin_ops_handle($this->pdo, $admin, 'unblock', ['id' => $mine['id']]);
