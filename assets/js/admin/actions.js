@@ -30,6 +30,16 @@
         return data;
     }
 
+    const confirmBox = document.getElementById('confirm-dialog');
+    function ask(message, danger) {
+        document.getElementById('confirm-message').textContent = message;
+        const ok = document.getElementById('confirm-ok');
+        ok.classList.toggle('adm-danger-solid', danger);
+        confirmBox.returnValue = '';
+        confirmBox.showModal();
+        return new Promise(resolve => confirmBox.addEventListener('close', () => resolve(confirmBox.returnValue === 'ok'), { once: true }));
+    }
+
     async function fill(id) {
         for (let done = 0, total = 1; done < total;) {
             const data = await post('test_fill', { id });
@@ -81,6 +91,19 @@
         run('user_delete', { id: form.dataset.id, confirm: typed });
     });
 
+    // Menú «Más» del teléfono y tema claro u oscuro (la misma preferencia que la app)
+    for (const opener of document.querySelectorAll('[data-open]')) {
+        opener.addEventListener('click', () => document.getElementById(opener.dataset.open).showModal());
+    }
+    document.getElementById('more-sheet')?.addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+    for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+        button.addEventListener('click', () => {
+            const theme = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-bs-theme', theme);
+            try { localStorage.setItem('cf-theme', theme); } catch { /* sin almacenamiento: dura esta página */ }
+        });
+    }
+
     // Gráfica: el valor de la barra tocada, enfocada o bajo el puntero
     const tip = document.getElementById('chart-tip');
     for (const bar of document.querySelectorAll('.adm-bar')) {
@@ -111,9 +134,11 @@
         run(form.dataset.form, Object.fromEntries(new FormData(form)));
     });
 
-    document.addEventListener('click', e => {
+    document.addEventListener('click', async e => {
         const button = e.target.closest('[data-act]');
-        if (!button || (button.dataset.confirm && !confirm(button.dataset.confirm))) return;
+        if (!button) return;
+        const danger = /suspend|delete|category_toggle/.test(button.dataset.act);
+        if (button.dataset.confirm && !await ask(button.dataset.confirm, danger)) return;
         const { act, confirm: _question, ...fields } = button.dataset;       // el resto de data-* son los datos
         if (act === 'test_reset') fields.profile = button.parentElement.querySelector('select').value;
         run(act, fields);

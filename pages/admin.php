@@ -39,6 +39,7 @@ if ($admin) {
     require_once __DIR__ . '/../lib/admin_product.php';
     app_log_cleanup($pdo);                                   // sin cron: lo viejo se borra al abrir el panel
     $hasOps = admin_ops_available($pdo);
+    $alerts = admin_alerts($pdo);                             // los contadores de la navegación
 
     switch ($section) {
         case 'usuarios':
@@ -110,7 +111,7 @@ if ($admin) {
         default:
             $view    = 'summary';
             $summary = admin_summary($pdo);
-            $alerts  = admin_alerts($pdo);
+            $recent  = array_slice(admin_users($pdo, '', 'todos', 1)['users'], 0, 5);
     }
 } elseif (app_key() === null) {
     $view  = 'setup';
