@@ -5,6 +5,21 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 4,
+        'date'  => '2026-12-30',
+        'title' => 'Tus categorías, como las quieras',
+        'new'   => [
+            'Cambia el nombre de las categorías que creaste: toca el lápiz junto a cada una.',
+        ],
+        'improved' => [
+            'Ahora tienes 10 intentos para escribir tu contraseña y, si los agotas, la espera es de solo 2 minutos.',
+        ],
+        'fixed' => [
+            'Al equivocarte de usuario o contraseña ya no salen dos avisos repetidos.',
+            'La lista de categorías mantiene el mismo orden después de hacer cambios: primero las tuyas y luego las del sistema.',
+        ],
+    ],
+    [
         'n'     => 3,
         'date'  => '2026-12-30',
         'title' => 'El impuesto de la DGII, sin sacar cuentas',

@@ -43,6 +43,11 @@ try {
             $new_category = category_create($pdo, $user_id, trim($_POST['name'] ?? ''), trim($_POST['type'] ?? ''), $parent);
             json_ok('Categoría creada.', ['category' => $new_category]);
 
+        case 'rename_category':
+            $cat_id = (int) ($_POST['cat_id'] ?? 0);
+            $name   = category_rename($pdo, $user_id, $cat_id, trim($_POST['name'] ?? ''));
+            json_ok('Nombre cambiado.', ['cat_id' => $cat_id, 'name' => $name]);
+
         // ============================================
         // HABILITAR / DESHABILITAR CATEGORÍA
         // Solo aplica a categorías propias del usuario

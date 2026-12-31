@@ -41,3 +41,25 @@ function category_create(PDO $pdo, int $uid, string $name, string $type, ?int $p
     $row['is_active'] = true;
     return $row;
 }
+
+/**
+ * Cambia el nombre de una categoría propia (las del sistema no se tocan; el tipo tampoco cambia).
+ * @return string el nombre guardado
+ */
+function category_rename(PDO $pdo, int $uid, int $id, string $name): string
+{
+    if ($name === '' || mb_strlen($name) > 100) throw new ApiException('El nombre es obligatorio y no puede superar 100 caracteres.');
+
+    $st = $pdo->prepare('SELECT type FROM categories WHERE id = ? AND user_id = ? AND is_global = 0 AND is_adjustment = 0');
+    $st->execute([$id, $uid]);
+    $type = $st->fetchColumn();
+    if ($type === false) throw new ApiException('Categoría no encontrada o no te pertenece.');
+
+    $chk = $pdo->prepare('SELECT 1 FROM categories
+                          WHERE (user_id = ? OR is_global = 1) AND name = ? AND type = ? AND is_adjustment = 0 AND id <> ? LIMIT 1');
+    $chk->execute([$uid, $name, $type, $id]);
+    if ($chk->fetchColumn()) throw new ApiException("Ya existe una categoría llamada \"{$name}\" de ese tipo.");
+
+    $pdo->prepare('UPDATE categories SET name = ? WHERE id = ? AND user_id = ?')->execute([$name, $id, $uid]);
+    return $name;
+}

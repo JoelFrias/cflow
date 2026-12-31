@@ -42,7 +42,12 @@ function renderCategoryItem(cat) {
                 ${offBadge}
             </div>
             <div class="cat-actions">
-                ${cat.is_system ? '' : `<button class="cat-action-btn toggle-btn"
+                ${cat.is_system ? '' : `<button class="cat-action-btn"
+                        onclick="renameCategory(${cat.id})"
+                        title="Cambiar nombre" aria-label="Cambiar nombre">
+                    <i class="fas fa-pen"></i>
+                </button>
+                <button class="cat-action-btn toggle-btn"
                         onclick="toggleCategory(${cat.id})"
                         title="${toggleTitle}"
                         ${toggleColor}>
@@ -61,8 +66,15 @@ function renderEmpty(type) {
     </div>`;
 }
 
+/* ── Orden único: las propias primero y luego las del sistema, cada grupo por nombre ── */
+function compareCategories(a, b) {
+    return (a.is_system ? 1 : 0) - (b.is_system ? 1 : 0)
+        || a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+}
+
 /* ── Render: lista completa de un tipo ───────────────── */
-function renderList(type, categories) {
+function renderList(type, all) {
+    const categories = [...all].sort(compareCategories);
     const active   = categories.filter(c => c.type === type && (c.is_active === true || c.is_active == 1));
     const inactive = categories.filter(c => c.type === type && !(c.is_active === true || c.is_active == 1));
 
@@ -149,7 +161,6 @@ document.getElementById('btn-add-category').addEventListener('click', function (
             document.getElementById('cat-parent').value = '';
 
             _allCategories.push(data.category);
-            _allCategories.sort((a, b) => a.name.localeCompare(b.name));
             refreshParentSelect();
             updateSummary(_allCategories);
 
@@ -163,6 +174,38 @@ document.getElementById('btn-add-category').addEventListener('click', function (
             document.getElementById('btn-add-category').disabled = false;
         });
 });
+
+/* ── Cambiar nombre (solo las propias) ───────────────── */
+function renameCategory(catId) {
+    const cat = _allCategories.find(c => c.id == catId);
+    if (!cat) return;
+
+    Swal.fire({
+        title: 'Cambiar nombre',
+        input: 'text',
+        inputValue: cat.name,
+        inputAttributes: { maxlength: 100, 'aria-label': 'Nombre de la categoría' },
+        inputValidator: value => value.trim() ? undefined : 'El nombre es obligatorio.',
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        confirmButtonText: 'Guardar',
+    }).then(result => {
+        if (!result.isConfirmed) return;
+
+        ajaxPost({ action: 'rename_category', cat_id: catId, name: result.value.trim() })
+            .then(data => {
+                if (!data.success) { showCatError(data.message); return; }
+                showCatSuccess(data.message);
+
+                cat.name = data.name;
+                _allCategories.forEach(c => { if (c.parent_id == catId) c.parent_name = data.name; });
+                refreshParentSelect();
+                document.getElementById('list-income').innerHTML  = renderList('income',  _allCategories);
+                document.getElementById('list-expense').innerHTML = renderList('expense', _allCategories);
+            })
+            .catch(() => showCatError('Error de red al cambiar el nombre.'));
+    });
+}
 
 /* ── Toggle habilitar/deshabilitar ───────────────────── */
 function toggleCategory(catId) {
