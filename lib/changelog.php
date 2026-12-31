@@ -5,6 +5,16 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 6,
+        'date'  => '2026-12-31',
+        'title' => 'Una entrada a juego con la app',
+        'new'   => [],
+        'improved' => [
+            'La pantalla para iniciar sesión y crear cuenta tiene un diseño nuevo, en claro y en oscuro.',
+        ],
+        'fixed' => [],
+    ],
+    [
         'n'     => 5,
         'date'  => '2026-12-31',
         'title' => 'Tus gastos, de un vistazo',

@@ -143,9 +143,8 @@ class SeoFilesTest extends TestCase
             if (is_file($f) && filesize($f) > $limit) $heavy[] = basename($f) . ' (' . round(filesize($f) / 1024) . ' KB)';
         }
         $this->assertSame([], $heavy, 'imágenes demasiado pesadas: comprímelas (WebP/JPEG) antes de subirlas');
-        $this->assertFileExists($this->path('assets/img/login-bg.webp'));
         $css = (string) file_get_contents($this->path('assets/css/auth.css'));
-        $this->assertStringNotContainsString('unsplash.com', $css, 'el fondo se aloja en el propio sitio (más rápido y sin enviar la IP del visitante a un tercero)');
+        $this->assertStringNotContainsString('unsplash.com', $css, 'la pantalla de acceso no pide imágenes a terceros (sin enviar la IP del visitante)');
     }
 
     // ── Páginas públicas y de error (renderizadas) ────────────────────────────────

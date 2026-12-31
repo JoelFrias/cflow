@@ -52,17 +52,20 @@ $closed   = registration_closed($pdo);                  // motivo, o null si se 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+<?php site_theme_script(); ?>
 <?php site_head(['title' => SITE_TITLE, 'description' => SITE_DESCRIPTION, 'path' => '']); site_preconnect(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous" referrerpolicy="no-referrer" rel="stylesheet">
     <link href="<?= asset('assets/css/style.css') ?>" rel="stylesheet">
+    <link href="<?= asset('assets/css/cflow-ui.css') ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/auth.css') ?>" rel="stylesheet">
 </head>
 <body class="auth-body" data-cf-area="public">
 
 <div class="auth-page">
-    <div class="auth-card">
+    <div class="auth-wrap">
 
-        <!-- Header — idéntico al original -->
+        <!-- Marca -->
         <div class="auth-header">
             <div class="auth-logo-row">
                 <div class="auth-logo-icon">
@@ -73,7 +76,9 @@ $closed   = registration_closed($pdo);                  // motivo, o null si se 
             <p class="auth-logo-sub">Gestión de finanzas personales.</p>
         </div>
 
-        <!-- Tabs — idéntico al original -->
+    <div class="auth-card">
+
+        <!-- Pestañas -->
         <div class="auth-tabs">
             <button class="auth-tab active" id="tab-login"    onclick="switchTab('login')">Iniciar sesión</button>
             <button class="auth-tab"        id="tab-register" onclick="switchTab('register')">Crear cuenta</button>
@@ -245,6 +250,7 @@ $closed   = registration_closed($pdo);                  // motivo, o null si se 
         </div><!-- /auth-body-inner -->
         <?= site_legal_links('cf-legal auth-legal') ?>
     </div><!-- /auth-card -->
+    </div><!-- /auth-wrap -->
 </div><!-- /auth-page -->
 
 <script src="<?= asset('assets/js/host-challenge.js') ?>"></script>

@@ -248,7 +248,7 @@ cflow/                        # La raíz es la carpeta pública del hosting: sol
 │   ├── css/                  # cflow-ui.css (tokens y componentes), layout.css, auth.css, public.css, consent.css, style.css y modules/<id>.css
 │   ├── js/                   # core.js (window.CF: esc, toast, money…), layout.js, auth.js, consent.js (cookies + GA4), cf-states.js, cflow-ui.js
 │   │   └── modules/          # Un archivo por módulo
-│   ├── img/                  # Iconos (SVG/PNG/ICO), og-image.jpg (1200×630) y login-bg.webp: ya comprimidos
+│   ├── img/                  # Iconos (SVG/PNG/ICO), og-image.jpg (1200×630): ya comprimidos
 │   └── site.webmanifest      # «Instalar app»
 ├── third_party/fpdf/         # FPDF (generación de PDF); solo se publica lo que usa en ejecución
 ├── database/

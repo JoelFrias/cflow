@@ -1,311 +1,72 @@
-/* auth.css - Estilos para login y registro */
+/* auth.css — Acceso, registro y páginas a las que se llega desde un correo. Usa los tokens --cf-* de cflow-ui.css:
+   mismos colores y formas que la app, en claro y en oscuro. */
 
-.auth-body {
-    background-color: #ffffff;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
+/* Las casillas y demás controles del navegador siguen el tema elegido en la app, no el del teléfono */
+[data-bs-theme="light"] body.auth-body { color-scheme: light; }
+[data-bs-theme="dark"] body.auth-body { color-scheme: dark; }
+
+body.auth-body { min-height: 100vh; min-height: 100dvh; background: var(--cf-bg); color: var(--cf-ink); overflow-x: hidden; }
 
 .auth-page {
-    width: 100%;
-    padding: 1.5rem 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    position: relative;
-
-    /* Imagen de fondo: copia propia en WebP (37 KB; antes se bajaban 225 KB de Unsplash en cada visita, que además
-       recibía la IP del visitante). Foto: Unsplash (licencia Unsplash, uso libre). Va desenfocada: el detalle no importa. */
-    background-color: #2a3345;
-    background-image: url('../img/login-bg.webp');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
 }
+.auth-wrap { width: 100%; max-width: 420px; }
 
-/* Overlay oscuro encima de la imagen */
-.auth-page::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 10, 20, 0.45);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    z-index: 0;
-}
+/* ─── Marca ─── */
+.auth-header { text-align: center; margin-bottom: 18px; }
+.auth-logo-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.auth-logo-icon { display: flex; }
+.auth-logo-icon img { border-radius: 9px; }
+.auth-logo-name { font-size: 22px; font-weight: 700; color: var(--cf-ink); }
+.auth-logo-sub { font-size: 13px; color: var(--cf-muted); margin: 6px 0 0; }
 
-/* La card queda por encima del overlay */
 .auth-card {
-    position: relative;
-    z-index: 1;
-    background: rgba(255, 255, 255, 0.97);
-    border: 1px solid rgba(228, 228, 231, 0.8);
-    border-radius: 16px;
-    width: 100%;
-    max-width: 440px;
-    overflow: hidden;
-    box-shadow:
-        0 4px 6px rgba(0, 0, 0, 0.05),
-        0 20px 60px rgba(0, 0, 0, 0.25);
+    background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 16px;
+    box-shadow: var(--cf-shadow); padding: 18px;
 }
 
-/* ─── Header ─── */
-.auth-header {
-    padding: 2rem 2rem 1.5rem;
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.auth-logo-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 6px;
-}
-
-.auth-logo-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    background: #1a1a2e;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    font-size: 15px;
-}
-
-.auth-logo-name {
-    font-size: 20px;
-    font-weight: 600;
-    color: #111;
-    letter-spacing: -0.01em;
-}
-
-.auth-logo-sub {
-    font-size: 14px;
-    color: #71717a;
-    margin: 0;
-}
-
-/* ─── Tabs ─── */
-.auth-tabs {
-    display: flex;
-    border-bottom: 1px solid #f0f0f0;
-    padding: 0 2rem;
-}
-
+/* ─── Pestañas (mismo aspecto de «pastillas» que la app) ─── */
+.auth-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 18px; background: var(--cf-surface-3); border-radius: 24px; }
 .auth-tab {
-    font-size: 14px;
-    font-weight: 500;
-    padding: 13px 0;
-    margin-right: 20px;
-    cursor: pointer;
-    color: #71717a;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    transition: color 0.15s, border-color 0.15s;
+    flex: 1; min-height: 38px; border: 0; border-radius: 20px; background: none; cursor: pointer;
+    font: 600 13.5px/1 inherit; font-family: inherit; color: var(--cf-muted); transition: background .15s, color .15s;
 }
+.auth-tab.active { background: var(--cf-surface); color: var(--cf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.auth-tab:hover:not(.active) { color: var(--cf-ink); }
 
-.auth-tab.active {
-    color: #111;
-    border-bottom-color: #1a1a2e;
-}
-
-.auth-tab:hover:not(.active) {
-    color: #444;
-}
-
-/* ─── Body ─── */
-.auth-body-inner {
-    padding: 2rem 2rem 2.25rem;
-}
-
-/* ─── Panels ─── */
-.auth-panel {
-    display: none;
-}
-
-.auth-panel.active {
-    display: block;
-}
-
-/* ─── Fields ─── */
-.auth-field {
-    margin-bottom: 1.1rem;
-}
-
-.auth-field label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: #71717a;
-    margin-bottom: 7px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
+/* ─── Paneles y campos ─── */
+.auth-panel { display: none; }
+.auth-panel.active { display: block; }
+.auth-field { margin-bottom: 14px; }
+.auth-field label { display: block; font-size: 13px; font-weight: 600; color: var(--cf-ink-2); margin-bottom: 6px; }
 .auth-field input {
-    width: 100%;
-    height: 44px;
-    border: 1px solid #e4e4e7;
-    border-radius: 9px;
-    padding: 0 14px;
-    font-size: 15px;
-    color: #111;
-    background: #fff;
-    outline: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
-    font-family: inherit;
+    width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--cf-border); border-radius: 12px;
+    background: var(--cf-surface-2); color: var(--cf-ink); font-family: inherit; font-size: 15px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
 }
+.auth-field input:focus { border-color: var(--cf-primary); box-shadow: var(--cf-focus); }
+.auth-field input::placeholder { color: var(--cf-muted); opacity: .8; }
 
-.auth-field input:focus {
-    border-color: #1a1a2e;
-    box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.08);
-}
-
-.auth-field input::placeholder {
-    color: #71717a;
-}
-
-/* ─── Button ─── */
+/* ─── Botón principal ─── */
 .auth-btn {
-    width: 100%;
-    height: 44px;
-    background: #1a1a2e;
-    color: #fff;
-    border: none;
-    border-radius: 9px;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-    margin-top: 0.25rem;
-    font-family: inherit;
-    letter-spacing: 0.01em;
-    transition: background 0.15s;
+    width: 100%; height: 46px; margin-top: 4px; border: 0; border-radius: 23px; cursor: pointer;
+    background: var(--cf-btn-dark); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; transition: background .15s;
 }
+.auth-btn:hover { background: var(--cf-btn-dark-h); }
+.auth-btn:active { transform: scale(.99); }
 
-.auth-btn:hover {
-    background: #2d2d50;
-}
+.auth-hint { font-size: 13px; color: var(--cf-muted); text-align: center; margin: 16px 0 0; }
+.auth-hint span, .auth-hint a { color: var(--cf-link); font-weight: 600; cursor: pointer; text-decoration: none; }
+.auth-hint span:hover, .auth-hint a:hover { text-decoration: underline; }
 
-.auth-btn:active {
-    transform: scale(0.99);
-}
+/* ─── Avisos ─── */
+.auth-alert { font-size: 13.5px; line-height: 1.45; padding: 11px 13px; border-radius: 12px; margin-bottom: 14px; border: 1px solid; }
+.auth-alert-danger  { background: var(--cf-red-bg);   color: var(--cf-red-ink);   border-color: var(--cf-red-bd); }
+.auth-alert-success { background: var(--cf-green-bg); color: var(--cf-green-ink); border-color: var(--cf-green-bd); }
+.auth-alert-info    { background: var(--cf-amber-bg); color: var(--cf-amber-ink); border-color: var(--cf-amber-bd); }
 
-/* ─── Hint ─── */
-.auth-hint {
-    font-size: 13px;
-    color: #5b6472;
-    text-align: center;
-    margin-top: 1.1rem;
-    margin-bottom: 0;
-}
-
-.auth-hint span {
-    color: #1a1a2e;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-/* ─── Alerts ─── */
-.auth-alert {
-    font-size: 14px;
-    padding: 11px 13px;
-    border-radius: 9px;
-    margin-bottom: 1rem;
-}
-
-.auth-alert-danger {
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
-}
-
-.auth-alert-success {
-    background: #f0fdf4;
-    color: #15803d;
-    border: 1px solid #bbf7d0;
-}
-
-.auth-alert-info {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fde68a;
-}
-
-/* ─── Currency note ─── */
-.auth-currency-note {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    font-size: 12px;
-    color: #71717a;
-    margin-top: 1.25rem;
-    padding: 10px 12px;
-    background: #fafafa;
-    border: 1px solid #f0f0f0;
-    border-radius: 8px;
-}
-
-.auth-currency-note i {
-    font-size: 12px;
-    color: #5b6472;
-}
-
-.auth-pill {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid #e4e4e7;
-    color: #52525b;
-}
-
-/* ─── Responsive ─── */
-@media (max-width: 600px) {
-    .auth-page {
-        background-image: none;
-        background-color: #ffffff;
-        padding: 0;
-        align-items: flex-start;
-        min-height: 100vh;
-        height: auto;
-    }
-
-    .auth-page::before {
-        display: none;
-    }
-
-    .auth-card {
-        border-radius: 0;
-        border: none;
-        box-shadow: none;
-        min-height: 100vh;
-        height: auto;
-        background: #ffffff;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-
-    .auth-header,
-    .auth-body-inner {
-        padding-left: 1.25rem;
-        padding-right: 1.25rem;
-    }
-
-    .auth-tabs {
-        padding: 0 1.25rem;
-    }
-}
 /* iOS Safari hace zoom automático al enfocar un campo con letra < 16px.
    En pantallas táctiles los campos usan 16px: sin zoom y sin bloquear el pellizcar para ampliar. */
 @media (hover: none) and (pointer: coarse) {
@@ -321,21 +82,19 @@
 /* ── Validación en tiempo real, etc. (antes embebido en index.php; va después de lo anterior para conservar la cascada) ── */
 /* ── Validación en tiempo real ── */
 .auth-field input.field-error {
-    border-color: #dc2626;
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
+    border-color: var(--cf-danger);
 }
 .auth-field input.field-ok {
-    border-color: #16a34a;
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.07);
+    border-color: var(--cf-income);
 }
 .field-msg {
     font-size: 11.5px;
     margin-top: 5px;
     min-height: 16px;
-    color: #71717a;
+    color: var(--cf-muted);
 }
-.field-msg.err { color: #b91c1c; }
-.field-msg.ok  { color: #15803d; }
+.field-msg.err { color: var(--cf-danger); }
+.field-msg.ok  { color: var(--cf-income); }
 
 /* ── Barra de fuerza de contraseña ── */
 .strength-bar {
@@ -347,7 +106,7 @@
     flex: 1;
     height: 3px;
     border-radius: 99px;
-    background: #e4e4e7;
+    background: var(--cf-border);
     transition: background .2s;
 }
 .strength-seg.s-danger { background: #dc2626; }
@@ -372,10 +131,10 @@
 /* ── Bloqueo por intentos ── */
 .lockout-box {
     display: none;
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
-    border-radius: 9px;
+    background: var(--cf-red-bg);
+    color: var(--cf-red-ink);
+    border: 1px solid var(--cf-red-bd);
+    border-radius: 12px;
     padding: 11px 13px;
     font-size: 13.5px;
     margin-bottom: 1rem;
@@ -387,14 +146,6 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: .05em;
 }
-@media (max-width: 600px) {
-    body.auth-body {
-        overflow-x: hidden;
-        height: auto;
-        min-height: 100vh;
-    }
-}
-
 /* ── Evitar zoom automático en iOS al enfocar inputs ── */
 @media (max-width: 991px) {
     input, select, textarea {
@@ -407,31 +158,33 @@
 .auth-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
 /* ─── Aceptación de términos ─── */
-.auth-terms { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; font-size: 13px; line-height: 1.45; color: #52525b; }
-.auth-terms input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1a1a2e; cursor: pointer; }
+.auth-terms { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; font-size: 13px; line-height: 1.45; color: var(--cf-muted); }
+.auth-terms input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--cf-primary); cursor: pointer; }
 .auth-terms label { cursor: pointer; }
-.auth-terms a { color: #1d4ed8; }
+.auth-terms a { color: var(--cf-link); }
 
 /* ─── Enlaces legales bajo la tarjeta ─── */
-.auth-legal { margin: 0; padding: 14px 20px 18px; border-top: 1px solid #eef0f3; font-size: 13px; color: #52525b; }
+.auth-legal { margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid var(--cf-border); font-size: 13px; color: var(--cf-muted); }
 
 /* ─── Mostrar contraseña y «Mantener sesión iniciada» ─── */
 .auth-pass { position: relative; }
 .auth-pass input { padding-right: 46px; }
 .auth-pass input::-ms-reveal { display: none; }
-.auth-eye { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9px; background: none; color: #52525b; cursor: pointer; }
-.auth-eye:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
+.auth-eye { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--cf-muted); cursor: pointer; }
+.auth-eye:focus-visible { outline: 2px solid var(--cf-link); outline-offset: -2px; }
 .auth-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .auth-eye .eye-off, .auth-eye.is-shown .eye-on { display: none; }
 .auth-eye.is-shown .eye-off { display: block; }
-.auth-remember { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 13px; color: #52525b; }
-.auth-remember input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #1a1a2e; cursor: pointer; }
+.auth-remember { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 13px; color: var(--cf-muted); }
+.auth-remember input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--cf-primary); cursor: pointer; }
 .auth-remember label { margin: 0; cursor: pointer; }
 
 /* ─── Recuperar contraseña y páginas a las que se llega desde un correo ─── */
 .auth-card *, .auth-card *::before, .auth-card *::after { box-sizing: border-box; }
-.auth-title { font-size: 18px; font-weight: 700; margin: 0 0 14px; color: #111; }
+.auth-title { font-size: 18px; font-weight: 700; margin: 0 0 14px; color: var(--cf-ink); }
 .auth-forgot { margin: -8px 0 16px; text-align: right; }
-.auth-link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; color: #1d4ed8; text-decoration: underline; cursor: pointer; }
-.auth-forgot-text { font-size: 13px; line-height: 1.5; color: #52525b; margin: 0 0 14px; }
+.auth-link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; color: var(--cf-link); text-decoration: underline; cursor: pointer; }
+.auth-forgot-text { font-size: 13px; line-height: 1.5; color: var(--cf-muted); margin: 0 0 14px; }
 .auth-logout { margin-top: 12px; text-align: center; }
+
+.auth-legal a, .auth-legal button { color: var(--cf-link); }
