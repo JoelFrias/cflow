@@ -5,6 +5,16 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 3,
+        'date'  => '2026-12-30',
+        'title' => 'El impuesto de la DGII, sin sacar cuentas',
+        'new'   => [
+            'Al anotar un gasto o una transferencia puedes marcar «Agregar cobro de impuesto»: CFlow anota aparte el 0.20 % de la DGII en la nueva categoría «Impuestos».',
+        ],
+        'improved' => [],
+        'fixed' => [],
+    ],
+    [
         'n'     => 2,
         'date'  => '2026-12-30',
         'title' => 'Mira cómo se mueve cada cuenta',

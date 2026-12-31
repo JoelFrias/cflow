@@ -217,6 +217,12 @@ $ajax_category_url = 'ajax/create_category.php';
                     <input type="number" step="0.01" id="modal-equiv" class="form-control tx-form-control" placeholder="0.00">
                 </div>
 
+                <div class="form-check mb-3 d-none" id="modal-tax-div">
+                    <input type="checkbox" class="form-check-input" id="modal-tax">
+                    <label class="form-check-label" for="modal-tax">Agregar cobro de impuesto (0.20 % DGII)</label>
+                    <div class="form-text">Se anota como un gasto aparte. Entre tus propias cuentas no se cobra.</div>
+                </div>
+
                 <!-- Descripción -->
                 <div class="mb-1">
                     <label class="form-label tx-form-label" for="modal-description">Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>

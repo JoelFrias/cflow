@@ -682,6 +682,9 @@ const TransactionModule = (() => {
         const info = equivInfo(edit), p = edit ? 'edit-modal-' : 'modal-';
         document.getElementById(p + 'equiv-div').classList.toggle('d-none', !info);
         if (info) document.getElementById(p + 'equiv-label').textContent = info.label;
+        // La casilla del impuesto solo al crear, en gastos y transferencias
+        if (!edit) document.getElementById('modal-tax-div').classList.toggle('d-none',
+            document.querySelector('input[name="type"]:checked')?.value === 'income');
     }
     ['transactionModal', 'editTransactionModal'].forEach(id => {
         const el = document.getElementById(id);
@@ -730,6 +733,7 @@ const TransactionModule = (() => {
                 account_id, category_id, type, amount, date, description,
                 transfer_to,
                 equivalent_amount: equivNeeded(false) ? document.getElementById('modal-equiv').value : '',
+                add_tax: type !== 'income' && document.getElementById('modal-tax').checked ? '1' : '',
             });
             showSuccess(data.message);
             bootstrap.Modal.getInstance(document.getElementById('transactionModal'))?.hide();
@@ -907,6 +911,7 @@ const TransactionModule = (() => {
 
         // Fecha de hoy
         document.getElementById('modal-date').value = CF.today();
+        document.getElementById('modal-tax').checked = false;
 
         // Refrescar cards de cuentas sin selección
         renderAccountCards('account-cards-origin', 'modal-account-id');

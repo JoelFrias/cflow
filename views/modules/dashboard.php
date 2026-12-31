@@ -290,6 +290,12 @@
           <input type="number" step="0.01" id="dtx-equiv" class="dtx-form-control" placeholder="0.00">
         </div>
 
+        <div class="form-check mb-3 d-none" id="dtx-tax-div">
+            <input type="checkbox" class="form-check-input" id="dtx-tax">
+            <label class="form-check-label" for="dtx-tax">Agregar cobro de impuesto (0.20 % DGII)</label>
+            <div class="form-text">Se anota como un gasto aparte. Entre tus propias cuentas no se cobra.</div>
+        </div>
+
         <!-- Descripción -->
         <div class="mb-1">
           <label class="dtx-form-label" for="dtx-description">Descripción <span style="font-weight:400;color:var(--cf-faint)">(opcional)</span></label>

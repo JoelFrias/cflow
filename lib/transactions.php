@@ -5,6 +5,7 @@
 //   dest_amount = monto acreditado a la cuenta destino (sólo transferencias)
 
 require_once __DIR__ . '/adjustments.php';
+require_once __DIR__ . '/taxes.php';
 
 const CARD_TYPES = ['debit_card', 'credit_card'];
 
@@ -118,7 +119,11 @@ function tx_assert_editable_kind(array $t, string $verb): void
     if (($t['kind'] ?? 'normal') === 'card_payment') throw new ApiException("Para {$verb} un pago de tarjeta hazlo desde el módulo de tarjetas.");
 }
 
-/** Crea una transacción. $in ya validado por tx_read_input(). @return array{id:int, original_currency:string} */
+/**
+ * Crea una transacción. $in ya validado por tx_read_input(). Con $in['add_tax'] registra además, como gasto
+ * aparte en la cuenta origen, el impuesto de la DGII: o se guardan las dos o ninguna.
+ * @return array{id:int, original_currency:string, tax:float}
+ */
 function tx_create(PDO $pdo, int $user_id, array $in): array
 {
     $pdo->beginTransaction();
@@ -134,8 +139,10 @@ function tx_create(PDO $pdo, int $user_id, array $in): array
 
         $c = tx_compute($src, $in['type'], $in['amount'], $dest, $in['equivalent']);
 
-        if (in_array($in['type'], ['expense', 'transfer'], true) && (float) $src['balance'] < $in['amount']) {
-            throw new ApiException('Saldo insuficiente en la cuenta de origen.');
+        $tax = !empty($in['add_tax']) ? tax_amount($in['amount']) : 0.0;
+        if (in_array($in['type'], ['expense', 'transfer'], true) && (float) $src['balance'] < round($in['amount'] + $tax, 2)) {
+            throw new ApiException($tax > 0 ? 'Saldo insuficiente en la cuenta de origen para el monto más el impuesto.'
+                                            : 'Saldo insuficiente en la cuenta de origen.');
         }
 
         $pdo->prepare("
@@ -158,12 +165,32 @@ function tx_create(PDO $pdo, int $user_id, array $in): array
             'transfer_to_account' => $in['transfer_to'], 'dest_amount' => $c['dest_amount'],
         ]), $user_id);
 
+        if ($tax > 0) tx_insert_tax($pdo, $user_id, $in, $tax, $src['currency_code'], $c['amount_dop']);
+
         $pdo->commit();
-        return ['id' => $id, 'original_currency' => $src['currency_code']];
+        return ['id' => $id, 'original_currency' => $src['currency_code'], 'tax' => $tax];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+}
+
+/** El gasto del impuesto de una transacción recién creada (dentro de su misma transacción de BD). */
+function tx_insert_tax(PDO $pdo, int $user_id, array $in, float $tax, string $currency, ?float $amount_dop): void
+{
+    $desc = 'Impuesto ' . number_format(TAX_TRANSFER_RATE * 100, 2) . ' % DGII'
+          . ($in['description'] !== '' ? ' · ' . $in['description'] : '');
+    $pdo->prepare("
+        INSERT INTO transactions
+            (user_id, account_id, category_id, type, amount,
+             original_amount, original_currency, converted_amount_dop, date, description)
+        VALUES (?, ?, ?, 'expense', ?, ?, ?, ?, ?, ?)
+    ")->execute([
+        $user_id, $in['account_id'], tax_category($pdo), $tax,
+        $tax, $currency, $amount_dop === null ? null : tax_amount($amount_dop),
+        $in['date'], mb_substr($desc, 0, 255),
+    ]);
+    tx_apply($pdo, [$in['account_id'] => -$tax], $user_id);
 }
 
 /** Edita una transacción: revierte lo guardado y aplica lo nuevo. */
@@ -285,6 +312,7 @@ function tx_read_input(PDO $pdo, int $user_id, array $post, bool $fromRule = fal
         'description'      => mb_substr(trim($post['description'] ?? ''), 0, 255),
         'transfer_to'      => !empty($post['transfer_to']) ? (int) $post['transfer_to'] : null,
         'equivalent'       => (isset($post['equivalent_amount']) && trim((string) $post['equivalent_amount']) !== '') ? money_in($post['equivalent_amount']) : null,
+        'add_tax'          => ($post['add_tax'] ?? '') === '1',
     ];
     if ($in['account_id'] <= 0)                          throw new ApiException('Cuenta de origen no válida.');
     if ($in['amount'] <= 0)                              throw new ApiException('El monto debe ser mayor a 0.');
@@ -296,6 +324,7 @@ function tx_read_input(PDO $pdo, int $user_id, array $post, bool $fromRule = fal
         $in['category_id'] = null;
     } else {
         $in['transfer_to'] = null;
+        if ($in['type'] === 'income') $in['add_tax'] = false;
         if (!$in['category_id'])                         throw new ApiException('La categoría es obligatoria para ingresos y gastos.');
     }
     if (!category_usable($pdo, $in['category_id'], $user_id, $fromRule)) throw new ApiException('Categoría no válida.');
@@ -442,6 +471,8 @@ function tx_list(PDO $pdo, int $user_id, array $q): array
  */
 function tx_form_data(PDO $pdo, int $user_id): array
 {
+    tax_category($pdo);   // «Impuestos» aparece en las listas aunque nadie haya marcado aún la casilla
+
     $stmt_accounts = $pdo->prepare("
         SELECT a.*, c.symbol
         FROM accounts a

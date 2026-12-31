@@ -702,6 +702,7 @@ const DashQuickTx = (() => {
     document.getElementById('dtx-labelOrigin').textContent = 'Cuenta';
     document.getElementById('dtx-amount').value      = '';
     document.getElementById('dtx-description').value = '';
+    document.getElementById('dtx-tax').checked       = false;
 
     const badge = document.getElementById('dtx-adj-badge');
     if (badge) badge.style.display = 'none';
@@ -736,6 +737,8 @@ const DashQuickTx = (() => {
     const info = equivInfo();
     document.getElementById('dtx-equiv-div').classList.toggle('d-none', !info);
     if (info) document.getElementById('dtx-equiv-label').textContent = info.label;
+    const type = document.querySelector('input[name="dtx-type"]:checked')?.value;
+    document.getElementById('dtx-tax-div').classList.toggle('d-none', type !== 'expense' && type !== 'transfer');
   }
   document.getElementById('dashTxModal').addEventListener('click',  () => setTimeout(updateEquiv, 0));
   document.getElementById('dashTxModal').addEventListener('shown.bs.modal', updateEquiv);
@@ -785,6 +788,7 @@ const DashQuickTx = (() => {
         description:      desc,
         transfer_to:      transferTo,
         equivalent_amount: equivInfo() ? document.getElementById('dtx-equiv').value : '',
+        add_tax: (backendType !== 'income' && document.getElementById('dtx-tax').checked) ? '1' : '',
       });
       const res  = await fetch(AJAX, {
         method: 'POST',

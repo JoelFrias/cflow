@@ -26,7 +26,9 @@ try {
         case 'add_transaction':
             $in  = tx_read_input($pdo, $user_id, $_POST);
             $res = tx_create($pdo, $user_id, $in);
-            json_ok('Transacción registrada por ' . getCurrencySymbol($res['original_currency']) . ' ' . number_format($in['amount'], 2),
+            $symbol = getCurrencySymbol($res['original_currency']);
+            json_ok('Transacción registrada por ' . $symbol . ' ' . number_format($in['amount'], 2)
+                    . ($res['tax'] > 0 ? ', más ' . $symbol . ' ' . number_format($res['tax'], 2) . ' de impuesto' : ''),
                     ['new_id' => $res['id']]);
 
         case 'delete_transaction':
