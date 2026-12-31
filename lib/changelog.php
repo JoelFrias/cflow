@@ -5,6 +5,17 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 5,
+        'date'  => '2026-12-31',
+        'title' => 'Tus gastos, de un vistazo',
+        'new'   => [],
+        'improved' => [
+            'En el Inicio, «Gastos por categoría» ahora muestra cada categoría con su monto y su porcentaje.',
+            'La pantalla de mantenimiento tiene un diseño nuevo, en claro y en oscuro, con un botón para volver a intentar.',
+        ],
+        'fixed' => [],
+    ],
+    [
         'n'     => 4,
         'date'  => '2026-12-30',
         'title' => 'Tus categorías, como las quieras',

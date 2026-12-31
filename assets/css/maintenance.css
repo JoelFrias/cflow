@@ -1,0 +1,26 @@
+/* assets/css/maintenance.css — Pantalla de mantenimiento (views/maintenance.php): mismos colores y formas que la app,
+   en claro y en oscuro. */
+body.mnt {
+  min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  background: var(--cf-bg); color: var(--cf-ink);
+}
+.mnt-wrap { width: 100%; max-width: 420px; text-align: center; }
+.mnt-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; font-size: 19px; font-weight: 700; }
+.mnt-brand img { border-radius: 9px; }
+.mnt-card { background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: 16px; padding: 32px 22px 22px; box-shadow: var(--cf-shadow); }
+.mnt-icon {
+  width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cf-surface-3); color: var(--cf-primary);
+}
+.mnt-card h1 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.mnt-card p { font-size: 14px; line-height: 1.6; color: var(--cf-muted); margin-bottom: 24px; overflow-wrap: anywhere; }
+.mnt-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 10px;
+  border: 1px solid transparent; border-radius: 22px; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.mnt-btn.is-main { background: var(--cf-btn-dark); color: #fff; }
+.mnt-btn.is-main:hover { background: var(--cf-btn-dark-h); color: #fff; }
+.mnt-btn.is-ghost { background: transparent; color: var(--cf-ink); border-color: var(--cf-border); }
+.mnt-btn.is-ghost:hover { background: var(--cf-surface-3); }
