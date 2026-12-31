@@ -237,14 +237,15 @@ function dash_expenses_by_category(PDO $pdo, int $user_id, string $date_from, st
           AND    t.excluded_from_reports = 0
         GROUP BY c.id, c.name
         ORDER BY total DESC
-        LIMIT    10
     ");
     $stmt->execute([$user_id, $date_from, $date_to]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $top  = array_slice($rows, 0, 10);   // se muestran 10, pero los porcentajes son sobre todo lo gastado
 
     return [
-        'labels'  => array_column($rows, 'name'),
-        'values'  => array_map('floatval', array_column($rows, 'total')),
+        'labels'  => array_column($top, 'name'),
+        'values'  => array_map('floatval', array_column($top, 'total')),
+        'total'   => round(array_sum(array_map('floatval', array_column($rows, 'total'))), 2),
     ];
 }
 

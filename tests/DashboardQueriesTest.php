@@ -130,7 +130,7 @@ class DashboardQueriesTest extends DbTestCase
         $r = dash_expenses_by_category($this->pdo, $u, '2026-03-01', '2026-03-31');
         $this->assertSame(['Transporte', 'Alimentación'], $r['labels']);
         $this->assertSame([300.0, 150.0], $r['values']);
-        $this->assertSame(['labels' => [], 'values' => []], dash_expenses_by_category($this->pdo, $u, '2027-01-01', '2027-01-31'));
+        $this->assertSame(['labels' => [], 'values' => [], 'total' => 0.0], dash_expenses_by_category($this->pdo, $u, '2027-01-01', '2027-01-31'));
 
         for ($i = 1; $i <= 11; $i++) {
             $c = category_create($this->pdo, $u, "Cat $i", 'expense', null)['id'];
@@ -138,6 +138,7 @@ class DashboardQueriesTest extends DbTestCase
         }
         $top = dash_expenses_by_category($this->pdo, $u, '2026-05-01', '2026-05-31');
         $this->assertCount(10, $top['labels'], 'máximo 10 categorías');
+        $this->assertSame(11066.0, $top['total'], 'el total incluye las que no se muestran');
         $this->assertSame('Cat 11', $top['labels'][0]);
         $this->assertNotContains('Cat 1', $top['labels'], 'la de menor gasto queda fuera');
     }

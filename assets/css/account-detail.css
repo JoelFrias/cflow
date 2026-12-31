@@ -51,15 +51,6 @@
 .rp-table th:first-child { text-align: left; }
 .rp-table thead th { font-size: 10.5px; text-transform: uppercase; color: var(--cf-muted); }
 
-.rp-bars, .rp-list { list-style: none; margin: 0; padding: 0; }
-.rp-bars li { display: grid; grid-template-columns: minmax(0, 1fr) 34px; column-gap: 8px; align-items: center; padding: 5px 0; }
-.rp-bars li > div:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--cf-ink); }
-.rp-bars li > div:first-child span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rp-bars b { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rp-bar { height: 7px; border-radius: 4px; background: var(--cf-surface-3); overflow: hidden; }
-.rp-bar i { display: block; height: 100%; border-radius: 4px; background: #257de0; }
-[data-bs-theme="dark"] .rp-bar i { background: #338ced; }
-.rp-bars small { font-size: 10.5px; color: var(--cf-muted); text-align: right; }
 
 .rp-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--cf-border); }
 .rp-item:last-child { border-bottom: 0; }

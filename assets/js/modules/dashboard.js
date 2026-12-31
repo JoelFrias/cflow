@@ -8,7 +8,6 @@ Chart.defaults.font.size   = 11;
 
 const AJAX = 'ajax/dashboard.php';
 
-let chartCat  = null;
 let chartBal  = null;
 let chartCash = null;
 
@@ -201,7 +200,6 @@ function renderAccounts(d) {
 }
 
 /* ── Gráficas (se crean al abrir "Análisis"; si no hay datos, mensaje en lugar de gráfica) ── */
-const PAL = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1'];
 const axisMoney = v => 'RD$ ' + v.toLocaleString();
 
 function mountChart(boxId, canvasId, cls) {
@@ -210,21 +208,17 @@ function mountChart(boxId, canvasId, cls) {
 }
 
 function renderCatChart(d) {
-    if (chartCat) { chartCat.destroy(); chartCat = null; }
     if (!d.labels.length) {
       $('cat-box').innerHTML = emptyBox('fa-chart-bar', 'Sin gastos en este período.', '#', 'Registrar un gasto');
       $('cat-box').querySelector('a').onclick = e => { e.preventDefault(); DashQuickTx.open(); };
       return;
     }
-    chartCat = new Chart(mountChart('cat-box', 'chartCategory'), {
-      type: 'bar',
-      data: { labels: d.labels, datasets: [{ data: d.values, backgroundColor: PAL.slice(0, d.labels.length), borderRadius: 5, borderWidth: 0 }] },
-      options: {
-        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } } },
-        scales: { x: { grid: { color: Chart.defaults.borderColor }, ticks: { callback: axisMoney } }, y: { grid: { display: false } } }
-      }
-    });
+    // Las mismas barras del detalle de cuentas: el largo es contra la mayor y el % contra el total del período
+    const max = Math.max(...d.values);
+    $('cat-box').innerHTML = '<ul class="rp-bars">' + d.labels.map((name, n) => `
+      <li><div><span>${esc(name)}</span><b>${fmt(d.values[n])}</b></div>
+          <div class="rp-bar"><i style="width:${Math.max(2, d.values[n] / max * 100)}%"></i></div>
+          <small>${Math.round(d.values[n] / d.total * 100)}%</small></li>`).join('') + '</ul>';
 }
 
 function renderBalChart(d) {
