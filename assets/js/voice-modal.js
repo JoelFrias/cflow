@@ -155,6 +155,7 @@ window.CFVoiceModal = (() => {
         list.firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    const taxable     = i => i.kind === 'expense' || i.kind === 'transfer';
     const usesCard    = i => i.kind === 'card' || i.kind === 'card_credit';
     const usesIncome  = i => i.kind === 'income' || i.kind === 'card_credit';
     const account     = id => data.accounts.find(a => String(a.id) === String(id));
@@ -229,16 +230,24 @@ window.CFVoiceModal = (() => {
             fields.push(field(n, i, 'equivalent', i.kind === 'transfer' ? `Cuánto recibe (${other})` : 'Equivalente en RD$', money('equivalent', i.equivalent)));
         }
         fields.push(field(n, i, 'description', 'Descripción', `<input ${id('description')} class="form-control" maxlength="255" value="${CF.esc(i.description)}">`, true));
+        if (taxable(i)) {
+            fields.push(`<div class="voz-field is-wide"><div class="form-check">
+                <input type="checkbox" class="form-check-input" ${id('addTax')}${i.addTax ? ' checked' : ''}>
+                <label class="form-check-label" for="voz-${n}-addTax">Agregar cobro de impuesto (0.20 % DGII)</label></div></div>`);
+        }
 
         // dijo una moneda distinta a la de la cuenta: se avisa, porque el monto se guarda en la de la cuenta
         const acc = account(i.accountId);
         const mismatch = !usesCard(i) && acc && i.currency && i.currency !== acc.currency_code
             ? `<p class="voz-note is-warn">Dijiste ${i.currency}, pero la cuenta es en ${acc.currency_code}: revisa el monto.</p>` : '';
+        const noCategory = i.categoryMissing && i.categoryGuessed
+            ? `<p class="voz-note is-warn">No tienes una categoría «${CF.esc(i.categoryMissing)}»: revisa la que elegí.</p>` : '';
+        const noTax = i.addTax && usesCard(i) ? '<p class="voz-note is-warn">A los consumos con tarjeta no se les agrega el impuesto.</p>' : '';
         const problem = i.status === 'error' ? `<p class="voz-note is-error">${CF.esc(i.message)}</p>` : '';
         const unknown = i.status === 'unknown'
             ? `<p class="voz-note is-error">No sabemos si se guardó. Míralo en <a href="?module=transactions" target="_blank" rel="noopener">Transacciones</a> antes de reintentar.
                <button type="button" class="btn btn-sm btn-outline-secondary" data-retry="${n}">No estaba: reintentar</button></p>` : '';
-        return `<div class="voz-item${i.status === 'pending' ? '' : ' is-failed'}">${head}<div class="voz-grid">${fields.join('')}</div>${mismatch}${problem}${unknown}</div>`;
+        return `<div class="voz-item${i.status === 'pending' ? '' : ' is-failed'}">${head}<div class="voz-grid">${fields.join('')}</div>${mismatch}${noCategory}${noTax}${problem}${unknown}</div>`;
     }
 
     const savable = () => items.filter(i => i.kind !== 'card_payment' && (i.status === 'pending' || i.status === 'error'));
@@ -263,6 +272,7 @@ window.CFVoiceModal = (() => {
         const i = items[n];
         const value = e.target.value;
         if (key === 'description') { i.description = value; return; }
+        if (key === 'addTax') { i.addTax = e.target.checked; return; }
         if (key === 'amount' || key === 'equivalent') i[key] = Number(value.replace(/,/g, '')) || null;
         else i[key] = value || null;
         if (key === 'categoryId') i.categoryGuessed = false;
@@ -289,7 +299,8 @@ window.CFVoiceModal = (() => {
         }
         return ['ajax/transactions.php', { action: 'add_transaction', type: i.kind, account_id: i.accountId, amount: i.amount,
             date: i.date, description: i.description, category_id: i.kind === 'transfer' ? '' : i.categoryId,
-            transfer_to: i.kind === 'transfer' ? i.toAccountId : '', equivalent_amount: equivalentIn(i) ? i.equivalent : '' }];
+            transfer_to: i.kind === 'transfer' ? i.toAccountId : '', equivalent_amount: equivalentIn(i) ? i.equivalent : '',
+            add_tax: taxable(i) && i.addTax ? '1' : '' }];
     }
 
     saveBtn.addEventListener('click', async () => {

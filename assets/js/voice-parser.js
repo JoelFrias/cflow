@@ -21,7 +21,7 @@
     const SEPARATORS = words('y e luego despues tambien ademas');
     const VERBS = words('gaste gasto pague pago compre di costo costaron fueron recibi cobre ingresaron ingreso entro entraron '
         + 'gane transferi transferir pase movi retire saque deposite pagaron depositaron transfirieron dieron dio enviaron envio '
-        + 'mandaron mando cobraron cobro devolvieron vendi abone salde');
+        + 'mandaron mando cobraron cobro devolvieron vendi abone salde realice hice efectue');
     // Palabras que no aportan a la descripción, y las que se recortan de sus bordes
     const FILLERS = words('me le peso pesos dolar dolares dominicanos usd dop total todo tambien ademas luego despues usando '
         + 'anota anotame anotar apunta apuntame apuntar registra registrame registrar agrega agregame agregar pon ponme poner quiero');
@@ -41,6 +41,7 @@
         ['colegio universidad curso libro libros escuela matricula clases', 'educacion'],
         ['cine netflix spotify juego juegos fiesta bar cerveza salida concierto viaje hotel', 'entretenimiento ocio diversion'],
         ['sueldo salario quincena nomina', 'salario sueldo nomina'],
+        ['impuesto impuestos dgii', 'impuesto'],
     ].map(([said, names]) => ({ said: words(said), names: names.split(' ') }));
 
     function tokenize(text) {
@@ -243,6 +244,105 @@
         });
     }
 
+    // ── Órdenes y muletillas: se entienden, pero no son parte de la descripción ──
+    const TAX_ASK = words('con mas sin agrega agregale agregar agregando anade anadele suma sumale incluye incluyendo aplica aplicale ponle cobra cobrale cobro');
+    const TAX_LINK = words('y el la un de del cobro impuesto impuestos no me le');
+    const CATEGORY_ASK = words('pon pone pongo ponga ponlo ponle ponme poner agrega agregalo asigna asignale usa coloca colocalo mete metelo '
+        + 'en a con como la el una un de y que sea va');
+    const AMOUNT_NOUN = /^(monto|valor|cantidad|suma|total)$/;
+    const SERVICES = words('internet luz agua telefono cable electricidad celular basura gas alquiler renta seguro');
+
+    /** Estas palabras ya se atendieron: no cuentan como descripción, monto ni separador. */
+    function consume(tokens, from, to) {
+        for (let k = from; k <= to; k++) { tokens[k].used = true; tokens[k].meta = true; }
+    }
+
+    /** «con el impuesto», «más el cobro de la DGII», «sin impuesto». «Pagué 500 de impuestos» sigue siendo un gasto. */
+    function markTax(tokens) {
+        const n = i => tokens[i]?.n ?? '';
+        tokens.forEach((t, i) => {
+            if (t.used || t.ent || !/^(impuestos?|dgii)$/.test(t.n)) return;
+            let from = i, asked = false;
+            while (from > 0 && !tokens[from - 1].used && !tokens[from - 1].ent && (TAX_ASK.has(n(from - 1)) || TAX_LINK.has(n(from - 1)))) {
+                from--;
+                if (TAX_ASK.has(n(from))) asked = true;
+            }
+            if (!asked) return;
+            let to = i;
+            if (/^del?$/.test(n(to + 1))) {
+                const at = n(to + 2) === 'la' ? to + 3 : to + 2;
+                if (n(at) === 'dgii') to = at;
+            }
+            const no = tokens.slice(from, i).some(x => x.n === 'sin' || x.n === 'no');
+            const all = /^todos?$/.test(n(from - 1));
+            consume(tokens, all ? from - 1 : from, to);
+            tokens[from].tax = { add: !no, all };
+        });
+    }
+
+    /** «ponlo en la categoría de servicios»: guarda lo pedido aunque no exista una categoría así. */
+    function markCategory(tokens, categories) {
+        const n = i => tokens[i]?.n ?? '';
+        const names = categories.map(c => tokenize(c.name).map(t => t.n));
+        tokens.forEach((t, i) => {
+            if (t.used || t.ent || t.n !== 'categoria') return;
+            let from = i;
+            while (from > 0 && !tokens[from - 1].used && !tokens[from - 1].ent && CATEGORY_ASK.has(n(from - 1))) from--;
+            let start = i + 1;
+            while (/^(de|del|la|es|sea|:)$/.test(n(start))) start++;
+            // primero un nombre completo («pago de servicios»); si no, hasta tres palabras sueltas
+            let length = Math.max(0, ...names.filter(name => name.every((w, k) => tokens[start + k] && sameWord(n(start + k), w))).map(name => name.length));
+            if (!length) {
+                while (length < 3) {
+                    const x = tokens[start + length];
+                    if (!x || x.used || x.ent || x.n === '#' || PUNCTUATION.test(x.n) || SEPARATORS.has(x.n) || VERBS.has(x.n) || PAY_CONTEXT.has(x.n)) break;
+                    length++;
+                }
+            }
+            const asked = tokens.slice(start, start + length).map(x => ({ n: x.n, raw: x.raw }));
+            consume(tokens, from, start + length - 1);
+            if (asked.length) tokens[from].asked = asked;
+        });
+    }
+
+    /** «con la descripción regalo de mamá», «por concepto de internet». */
+    function markDescription(tokens) {
+        const n = i => tokens[i]?.n ?? '';
+        tokens.forEach((t, i) => {
+            if (t.used || t.ent || !/^(descripcion|concepto)$/.test(t.n)) return;
+            let from = i;
+            while (from > 0 && !tokens[from - 1].used && /^(con|como|la|el|de|por|y|pon|ponle|ponga|pongo)$/.test(n(from - 1))) from--;
+            let start = i + 1;
+            while (/^(de|es|sea|:)$/.test(n(start))) start++;
+            let end = start;
+            while (tokens[end] && !tokens[end].used && !tokens[end].ent && !/^([.,;:!?\n])$/.test(n(end))
+                && !(n(end) === '#' && tokens[end].marked)) end++;
+            const said = tokens.slice(start, end).map(x => x.raw).join(' ');
+            consume(tokens, from, end - 1);
+            if (said) tokens[from].text = said[0].toUpperCase() + said.slice(1);
+        });
+    }
+
+    /** «con un monto de», «realicé un (pago)», «esta mañana», «por favor». */
+    function markNoise(tokens, today) {
+        const n = i => tokens[i]?.n ?? '';
+        tokens.forEach((t, i) => {
+            if (t.used || t.ent) return;
+            if (AMOUNT_NOUN.test(t.n)) {
+                let to = n(i + 1) === 'de' ? i + 1 : i;
+                if (tokens[to + 1]?.n !== '#' && !/^(rd\$|us\$|\$)$/.test(n(to + 1))) return;
+                let from = i;
+                while (from > 0 && /^(con|por|de|un|una|el|la)$/.test(n(from - 1))) from--;
+                consume(tokens, from, to);
+            } else if (/^(pago|compra|transferencia|deposito|retiro)$/.test(t.n) && /^(un|una|el|la)$/.test(n(i - 1))) {
+                t.noun = true;                                   // «un pago»: aquí «pago» es la cosa, no la acción
+                consume(tokens, /^(realice|hice|efectue|hizo|hicieron)$/.test(n(i - 2)) ? i - 2 : i - 1, i - 1);
+            } else if (t.n === 'esta' && /^(manana|tarde|noche)$/.test(n(i + 1))) {
+                for (let k = i; k <= i + 1; k++) { tokens[k].used = true; tokens[k].date = today; }
+            } else if (t.n === 'por' && n(i + 1) === 'favor') consume(tokens, i, i + 1);
+        });
+    }
+
     // ── Separar la nota en un trozo por movimiento ──────────────────────────
     function isAmount(t, prev) {
         return t.n === '#' && !t.used && t.num > 0 && (t.num >= 10 || t.marked || VERBS.has(prev) || prev === 'por');
@@ -311,7 +411,7 @@
     function kindOfMoney(text) {
         if (/\bme (cobr|quitaron|descontaron)/.test(text)) return 'expense';
         if (/\ble (transferi|deposite|envie|mande|pase)\b/.test(text)) return 'expense';
-        if (/\bme (pag|deposit|transfir|dieron|dio|envi|mand|devolv|reembols|regalaron)/.test(text)
+        if (/\bme (pag|deposit|transfir|dieron|dio|envi|mand|devolv|reembols|regalaron|hizo|hicieron)/.test(text)
             || /\b(recibi|cobre|ingresaron|entro|entraron|gane|vendi)\b/.test(text)) return 'income';
         if (/\b(gaste|pague|compre|di|costo|costaron)\b/.test(text)) return 'expense';
         if (/\b(transferi|transferir|transferencia|pase|movi|retire|retiro|saque|deposite)\b/.test(text)) return 'transfer';
@@ -371,11 +471,16 @@
         const kept = chunk.filter((t, i) => {
             if (t === amount || skip.has(i) || t.used || /^(rd\$|us\$|\$|[.,;:!?\n])$/.test(t.n)) return false;
             if (/^(tarjeta|efectivo)$/.test(t.n)) return false;
-            return !VERBS.has(t.n) && !FILLERS.has(t.n);
+            return t.noun || !VERBS.has(t.n) && !FILLERS.has(t.n);
         });
         while (kept.length && EDGES.has(kept[0].n)) kept.shift();
         while (kept.length && EDGES.has(kept[kept.length - 1].n)) kept.pop();
-        const text = kept.map(t => t.raw).join(' ');
+        const said = kept.map(t => t.raw);
+        // «pago a Internet» → «Pago de Internet» (a una persona se le sigue pagando «a»)
+        const to = kept.findIndex((t, i) => /^(a|al)$/.test(t.n) && kept[i - 1]?.n === 'pago'
+            && SERVICES.has(kept[i + 1]?.n === 'la' ? kept[i + 2]?.n : kept[i + 1]?.n));
+        if (to >= 0) said[to] = kept[to].n === 'al' ? 'del' : 'de';
+        const text = said.join(' ');
         return text ? text[0].toUpperCase() + text.slice(1) : '';
     }
 
@@ -393,6 +498,10 @@
         let tokens = tokenize(text);
         markEntities(tokens, accounts.concat(cards));
         tokens = joinNumbers(tokens);
+        markTax(tokens);
+        markCategory(tokens, ctx.expenseCategories.concat(ctx.incomeCategories));
+        markDescription(tokens);
+        markNoise(tokens, ctx.today);
         markDates(tokens, ctx.today);
         tokens.forEach((t, i) => {                        // «en efectivo», «con la tarjeta» sin decir cuál
             if (t.ent || t.used) return;
@@ -402,7 +511,8 @@
 
         let previousKind = null;
         const items = split(tokens).map(chunk => {
-            const said = chunk.map(t => t.n).join(' ');
+            const said = chunk.filter(t => !t.meta).map(t => t.n).join(' ');
+            const asked = chunk.find(t => t.asked)?.asked ?? null;
             const marks = [...new Set(chunk.filter(t => t.ent).map(t => t.ent))];
             // «la tarjeta visa» es una sola tarjeta: gana la que tiene nombre
             const card = marks.find(m => m.ref.group === 'card' && m.ref.id) ?? marks.find(m => m.ref.group === 'card');
@@ -410,7 +520,8 @@
 
             let money = kindOfMoney(said);
             const category = money === null && pickCategory(chunk, ctx.expenseCategories).guessed === false;
-            money ??= category ? 'expense' : (previousKind === 'income' ? 'income' : 'expense');
+            const askedIncome = asked && pickCategory(asked, ctx.expenseCategories).guessed && !pickCategory(asked, ctx.incomeCategories).guessed;
+            money ??= askedIncome ? 'income' : category ? 'expense' : (previousKind === 'income' ? 'income' : 'expense');
             previousKind = money;
 
             let kind = money;
@@ -423,9 +534,10 @@
             const item = {
                 kind, amount: amount ? amount.num : null, currency: amount?.cur ?? null,
                 accountId: null, toAccountId: null, cardId: card?.ref.id ?? null,
-                categoryId: null, categoryGuessed: false,
+                categoryId: null, categoryGuessed: false, categoryMissing: null,
+                addTax: chunk.find(t => t.tax)?.tax.add ?? false,
                 date: chunk.find(t => t.date)?.date ?? null,
-                description: describe(chunk, amount),
+                description: chunk.find(t => t.text)?.text ?? describe(chunk, amount),
                 phrase: chunk.map(t => t.raw).join(' ').replace(/ ([.,;:!?])/g, '$1').replace(/(RD\$|US\$|\$) /g, '$1'),
             };
 
@@ -450,12 +562,21 @@
             }
             if (kind === 'expense' || kind === 'income' || kind === 'card' || kind === 'card_credit') {
                 const list = kind === 'income' || kind === 'card_credit' ? ctx.incomeCategories : ctx.expenseCategories;
-                const picked = pickCategory(chunk, list);
+                let picked = asked && pickCategory(asked, list);
+                if (!picked || picked.guessed) {
+                    picked = pickCategory(chunk, list);
+                    if (asked) {                                  // pidió una que no tiene: se propone otra y se avisa
+                        item.categoryMissing = asked.map(t => t.raw).join(' ');
+                        picked = { id: picked.id, guessed: true };
+                    }
+                }
                 item.categoryId = picked.id;
                 item.categoryGuessed = picked.guessed;
             }
             return item;
         });
+
+        if (tokens.some(t => t.tax?.all && t.tax.add)) items.forEach(i => { i.addTax = true; });   // «todo con impuesto»
 
         // La fecha y el medio de pago dichos una sola vez valen para todos («500 en pan y 300 en taxi, todo ayer en efectivo»)
         const dates = [...new Set(items.map(i => i.date).filter(Boolean))];

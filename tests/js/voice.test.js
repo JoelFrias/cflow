@@ -131,3 +131,24 @@ test('sin ningún movimiento no propone nada', () => {
   assert.deepEqual(parse('hola, probando el micrófono', ctx), []);
   assert.deepEqual(parse('', ctx), []);
 });
+
+test('la orden de categoría no entra en la descripción', () => {
+  const said = 'Realicé un pago a Internet con un monto de 1500 pesos, pongo una categoría de servicios';
+  const mine = { ...ctx, expenseCategories: [...ctx.expenseCategories, { id: 50, name: 'Servicios' }] };
+  const r = parse(said, mine);
+  assert.equal(r.length, 1, JSON.stringify(r));
+  has(r[0], { kind: 'expense', amount: 1500, categoryId: 50, description: 'Pago de Internet', categoryMissing: null });
+  has(one(said), { amount: 1500, description: 'Pago de Internet', categoryMissing: 'servicios', categoryGuessed: true });
+  has(one('gasté 300 en un regalo, ponlo en la categoría salud'), { categoryId: 32, description: 'Regalo' });
+  has(one('500 categoría transporte con la descripción viaje al pueblo'), { categoryId: 31, description: 'Viaje al pueblo' });
+  has(one('hice un pago a Juan por un valor de 200'), { description: 'Pago a Juan', amount: 200 });
+  has(one('me hicieron un pago de 3000'), { kind: 'income', amount: 3000, description: 'Pago' });
+});
+
+test('el impuesto de la DGII se marca solo cuando se pide', () => {
+  has(one('gasté 500 en comida con el impuesto'), { addTax: true, description: 'Comida', categoryId: 30 });
+  has(one('Pasé 1000 de Banreservas a efectivo y agrega el cobro de la DGII'), { kind: 'transfer', addTax: true, amount: 1000 });
+  has(one('gasté 500 en comida sin impuesto'), { addTax: false, description: 'Comida' });
+  has(one('pagué 2000 de impuestos'), { addTax: false, description: 'Impuestos' });
+  assert.deepEqual(parse('gasté 500 en pan y 300 en taxi, todo con impuesto', ctx).map(i => i.addTax), [true, true]);
+});

@@ -5,6 +5,19 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 7,
+        'date'  => '2026-12-31',
+        'title' => 'La voz te entiende mejor',
+        'new'   => [
+            'Al registrar por voz puedes agregar el impuesto de la DGII: di «con impuesto» o marca la casilla al revisar.',
+            'Di en qué categoría va («ponlo en la categoría salud») o qué descripción quieres («con la descripción…»).',
+        ],
+        'improved' => [
+            'La descripción queda limpia: «realicé un pago a Internet con un monto de 1500» se anota como «Pago de Internet».',
+        ],
+        'fixed' => [],
+    ],
+    [
         'n'     => 6,
         'date'  => '2026-12-31',
         'title' => 'Una entrada a juego con la app',
