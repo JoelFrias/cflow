@@ -53,7 +53,13 @@ window.CFVoiceModal = (() => {
             ended = true;
             clearTimeout(timer);
             session = null;
-            if (heard) { misses(0); say('Revisa lo que entendí antes de registrarlo.'); review(); return; }
+            if (heard) {
+                misses(0);
+                mic.hidden = true;                   // ya habló: ahora se corrige el texto y se vuelve a revisar
+                say('Revisa lo que entendí. Puedes corregir el texto y tocar «Revisar».');
+                review();
+                return;
+            }
             if (error === 'not-allowed') return useKeyboard('No hay permiso para usar el micrófono.');
             if (error === 'service-not-allowed' || !started) { misses(2); return useKeyboard('Este teléfono no deja escuchar desde la app.'); }
             misses(misses() + 1);
@@ -70,13 +76,13 @@ window.CFVoiceModal = (() => {
         rec.continuous = !isIOS;
         rec.interimResults = true;
         rec.onstart = () => { started = true; };
-        rec.onaudiostart = () => { started = true; if (!heard && !isIOS) stopAfter(9000); };   // el micrófono ya está abierto
+        rec.onaudiostart = () => { started = true; if (!heard && !isIOS) stopAfter(12000); };   // el micrófono ya está abierto
         rec.onresult = e => {
             started = true;
             heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
             text.value = [before, heard].filter(Boolean).join('. ');
             // En iPhone, cortar la sesión deja sordas las siguientes: se le deja terminar sola y esto es solo el respaldo
-            stopAfter(isIOS ? 8000 : 2500);          // una pausa: ya terminó de hablar
+            stopAfter(isIOS ? 12000 : 5000);         // una pausa: ya terminó de hablar
         };
         rec.onerror = e => { error = e.error; engine = null; };
         rec.onend = finish;
@@ -91,7 +97,7 @@ window.CFVoiceModal = (() => {
             finish();
             return;
         }
-        stopAfter(20000);                            // margen para leer y aceptar el permiso
+        stopAfter(30000);                            // margen para leer y aceptar el permiso
     }
 
     function stopListening() { session?.cancel(); }
@@ -342,7 +348,12 @@ window.CFVoiceModal = (() => {
         else CF.success('¡Listo! Todo quedó registrado.');
     });
 
-    el('voz-review').addEventListener('click', () => { stopListening(); say(''); review(); });
+    el('voz-review').addEventListener('click', () => {
+        if (session && text.value.trim()) mic.hidden = true;     // tocó «Revisar» mientras hablaba
+        stopListening();
+        say('');
+        review();
+    });
 
     return { open };
 })();

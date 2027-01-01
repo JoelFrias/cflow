@@ -5,6 +5,17 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 11,
+        'date'  => '2027-01-01',
+        'title' => 'Dicta con más calma',
+        'new'   => [],
+        'improved' => [
+            'La voz espera más antes de dejar de escucharte.',
+            'Después de hablar puedes corregir el texto y volver a tocar «Revisar».',
+        ],
+        'fixed' => [],
+    ],
+    [
         'n'     => 10,
         'date'  => '2027-01-01',
         'title' => 'Vuelve la escucha automática en iPhone',
