@@ -1,14 +1,23 @@
 /* assets/css/voice.css — diálogo «Registrar por voz» (views/voice_modal.php). Prefijo «voz-». */
 #vozModal textarea { resize: vertical; font-size: 16px; }
+#vozModal .form-label[for="voz-text"] { font-size: 13px; color: var(--cf-muted); }
+.voz-mic { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin-bottom: 14px; border-radius: var(--cf-radius); font-size: 18px; font-weight: 600; }
+.voz-mic:not(.is-on), .voz-mic:not(.is-on):hover, .voz-mic:not(.is-on):active { background: var(--cf-primary); border-color: var(--cf-primary); color: #fff; }
+.voz-mic[hidden], .voz-review[hidden], .voz-help[hidden] { display: none; }
+.voz-help { margin-bottom: 14px; padding: 14px; border-radius: var(--cf-radius); background: var(--cf-surface-2); color: var(--cf-ink-2); font-size: 14px; }
+.voz-help p { margin: 0 0 8px; }
+.voz-help ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.voz-help li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
+.voz-help li i { width: 14px; color: var(--cf-primary); }
+.voz-help .voz-safe { margin: 0; color: var(--cf-muted); font-size: 12.5px; }
+.voz-review { width: 100%; min-height: 48px; margin-top: 10px; font-weight: 600; }
 .voz-status { margin: 0 0 8px; color: var(--cf-muted); font-size: 13.5px; }
 .voz-status:empty { display: none; }
 .voz-status.is-listening { color: var(--cf-red-ink); font-weight: 600; }
 .voz-status.is-listening::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: currentColor; animation: voz-pulse 1.2s ease-in-out infinite; }
 @keyframes voz-pulse { 50% { opacity: .25; transform: scale(.7); } }
 @media (prefers-reduced-motion: reduce) { .voz-status.is-listening::before { animation: none; } }
-.voz-actions { display: flex; gap: 8px; margin-top: 10px; }
-.voz-actions .btn { flex: 1; min-height: 44px; }
-.voz-actions .is-on { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
+.voz-mic.is-on { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
 .voz-item { border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 14px; margin-top: 12px; }
 .voz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .voz-title { font-weight: 700; color: var(--cf-ink); }
@@ -16,6 +25,7 @@
 .voz-remove { width: 36px; height: 36px; border: 0; border-radius: 8px; background: var(--cf-surface-2); color: var(--cf-muted); cursor: pointer; }
 .voz-ok { color: var(--cf-green-ink); font-weight: 600; font-size: 13px; }
 .voz-phrase { margin: 4px 0 10px; color: var(--cf-faint); font-size: 12.5px; overflow-wrap: anywhere; }
+.voz-todo { margin: 0 0 10px; color: var(--cf-red-ink); font-size: 13px; font-weight: 600; }
 .voz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .voz-field.is-wide { grid-column: 1 / -1; }
 .voz-field .form-label { margin-bottom: 2px; font-size: 12px; }

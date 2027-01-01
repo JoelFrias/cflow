@@ -7,6 +7,7 @@ window.CFVoiceModal = (() => {
     if (!root) return null;
     const text = el('voz-text'), list = el('voz-list'), footer = el('voz-footer'), saveBtn = el('voz-save');
     const input = el('voz-input'), status = el('voz-status'), mic = el('voz-mic');
+    const help = el('voz-help'), label = el('voz-label'), reviewBtn = el('voz-review');
 
     const KINDS = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia', card: 'Gasto tarjeta', card_credit: 'Devolución' };
     const ICONS = { expense: 'fa-arrow-down', income: 'fa-arrow-up', transfer: 'fa-exchange-alt', card: 'fa-credit-card', card_credit: 'fa-undo', card_payment: 'fa-credit-card' };
@@ -33,11 +34,19 @@ window.CFVoiceModal = (() => {
         status.textContent = message;
         status.classList.toggle('is-listening', listening);
         mic.classList.toggle('is-on', listening);
-        mic.querySelector('span').textContent = listening ? 'Listo' : 'Hablar';
+        mic.querySelector('span').textContent = listening ? 'Ya terminé' : 'Hablar';
     }
 
+    /** «Revisar» aparece cuando hay algo que revisar, y el título del cuadro dice para qué sirve. */
+    function sync() {
+        const written = !!text.value.trim();
+        reviewBtn.hidden = !written;
+        label.textContent = written ? 'Tu nota (puedes corregirla)' : mic.hidden ? 'Escríbelo aquí' : 'O escríbelo aquí';
+    }
+    text.addEventListener('input', sync);
+
     function useKeyboard(why = '') {
-        say([why, isIOS ? 'Pulsa el micrófono del teclado, habla y toca «Revisar».' : 'Escríbelo y toca «Revisar».'].filter(Boolean).join(' '));
+        say([why, isIOS ? 'Toca el micrófono del teclado y dilo.' : 'Escríbelo abajo.'].filter(Boolean).join(' '));
         text.focus();
     }
 
@@ -56,7 +65,8 @@ window.CFVoiceModal = (() => {
             if (heard) {
                 misses(0);
                 mic.hidden = true;                   // ya habló: ahora se corrige el texto y se vuelve a revisar
-                say('Revisa lo que entendí. Puedes corregir el texto y tocar «Revisar».');
+                say('Esto fue lo que entendí. Si algo está mal, corrígelo y toca «Revisar».');
+                sync();
                 review();
                 return;
             }
@@ -81,6 +91,7 @@ window.CFVoiceModal = (() => {
             started = true;
             heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
             text.value = [before, heard].filter(Boolean).join('. ');
+            sync();
             // En iPhone, cortar la sesión deja sordas las siguientes: se le deja terminar sola y esto es solo el respaldo
             stopAfter(isIOS ? 12000 : 5000);         // una pausa: ya terminó de hablar
         };
@@ -88,7 +99,7 @@ window.CFVoiceModal = (() => {
         rec.onend = finish;
         session = { stop, cancel: () => { ended = true; clearTimeout(timer); session = null; engine = null; rec.abort?.(); } };
         text.blur();
-        say('Escuchando… habla ahora. Haz una pausa o toca «Listo» al terminar.', true);
+        say('Te escucho… habla con calma y toca «Ya terminé» al acabar.', true);
         try {
             rec.start();
         } catch (e) {
@@ -117,6 +128,7 @@ window.CFVoiceModal = (() => {
         bootstrap.Modal.getOrCreateInstance(root).show();
         load().catch(e => CF.error(e.message, e, { tag: 'Voice' }));
         mic.hidden = !Recognition;
+        sync();
         if (Recognition && misses() < 2) listen();
         else useKeyboard();
     }
@@ -258,7 +270,11 @@ window.CFVoiceModal = (() => {
         const unknown = i.status === 'unknown'
             ? `<p class="voz-note is-error">No sabemos si se guardó. Míralo en <a href="?module=transactions" target="_blank" rel="noopener">Transacciones</a> antes de reintentar.
                <button type="button" class="btn btn-sm btn-outline-secondary" data-retry="${n}">No estaba: reintentar</button></p>` : '';
-        return `<div class="voz-item${i.status === 'pending' ? '' : ' is-failed'}">${head}<div class="voz-grid">${fields.join('')}</div>${mismatch}${noCategory}${noTax}${problem}${unknown}</div>`;
+        const names = { amount: 'el monto', cardId: 'la tarjeta', accountId: 'la cuenta', toAccountId: 'la cuenta de destino',
+            categoryId: 'la categoría', date: 'la fecha', equivalent: 'el equivalente' };
+        const todo = missing(i).map(k => names[k]);
+        const hint = todo.length ? `<p class="voz-todo"><i class="fas fa-hand-point-down" aria-hidden="true"></i> Falta ${todo.join(', ')}.</p>` : '';
+        return `<div class="voz-item${i.status === 'pending' ? '' : ' is-failed'}">${head}${hint}<div class="voz-grid">${fields.join('')}</div>${mismatch}${noCategory}${noTax}${problem}${unknown}</div>`;
     }
 
     const savable = () => items.filter(i => i.kind !== 'card_payment' && (i.status === 'pending' || i.status === 'error'));
@@ -268,6 +284,7 @@ window.CFVoiceModal = (() => {
         // Una vez que se intentó guardar ya no se vuelve a leer la nota: repetiría lo guardado
         const tried = items.some(i => i.status !== 'pending');
         input.hidden = saving || tried;
+        help.hidden = items.length > 0;              // ya sabe cómo se usa: lo que importa es revisar
         const count = savable().length;
         const done = tried && !saving && count === 0;
         footer.hidden = !(count || saving || done);
