@@ -13,9 +13,8 @@ window.CFVoiceModal = (() => {
     let data = null, loading = null, items = [], removed = new Set(), saving = false, savedSomething = false;
 
     // ── Escuchar ────────────────────────────────────────────────────────────
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    // En iPhone no se usa: tras una o dos veces se queda sorda hasta cerrar la app. Allí se dicta con el teclado.
-    const Recognition = isIOS ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
     // Algunos teléfonos no dejan escuchar desde la app instalada: se va directo al teclado, pero solo hasta que se
     // cierre la app. Un fallo suelto no puede dejar la voz apagada para siempre.
     const MISSES = 'cf_voz_sin_respuesta';
@@ -27,6 +26,8 @@ window.CFVoiceModal = (() => {
         return 0;
     };
     let session = null;
+    // Se reutiliza el mismo reconocedor mientras termine bien; si hubo que cortarlo o falló, el siguiente es nuevo
+    let engine = null;
 
     function say(message, listening = false) {
         status.textContent = message;
@@ -43,7 +44,7 @@ window.CFVoiceModal = (() => {
     /** Debe llamarse dentro de un toque: el navegador no deja empezar a escuchar de otra forma. */
     function listen() {
         stopListening();
-        const rec = new Recognition();
+        const rec = (engine ??= new Recognition());
         const before = text.value.trim();
         let heard = '', started = false, error = '', timer = null, ended = false;
 
@@ -56,35 +57,37 @@ window.CFVoiceModal = (() => {
             if (error === 'not-allowed') return useKeyboard('No hay permiso para usar el micrófono.');
             if (error === 'service-not-allowed' || !started) { misses(2); return useKeyboard('Este teléfono no deja escuchar desde la app.'); }
             misses(misses() + 1);
-            useKeyboard('No te escuché. Toca «Hablar» para intentarlo otra vez.');
+            useKeyboard(isIOS ? 'No te escuché.' : 'No te escuché. Toca «Hablar» para intentarlo otra vez.');
         };
         const stop = () => {
             try { rec.stop(); } catch (e) { /* ya estaba detenido */ }
             clearTimeout(timer);
-            timer = setTimeout(() => { rec.abort?.(); finish(); }, 1500);
+            timer = setTimeout(() => { engine = null; rec.abort?.(); finish(); }, 1500);
         };
         const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(stop, ms); };
 
         rec.lang = 'es-DO';
-        rec.continuous = true;
+        rec.continuous = !isIOS;
         rec.interimResults = true;
         rec.onstart = () => { started = true; };
-        rec.onaudiostart = () => { started = true; if (!heard) stopAfter(9000); };   // el micrófono ya está abierto
+        rec.onaudiostart = () => { started = true; if (!heard && !isIOS) stopAfter(9000); };   // el micrófono ya está abierto
         rec.onresult = e => {
             started = true;
             heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
             text.value = [before, heard].filter(Boolean).join('. ');
-            stopAfter(2500);                         // una pausa: ya terminó de hablar
+            // En iPhone, cortar la sesión deja sordas las siguientes: se le deja terminar sola y esto es solo el respaldo
+            stopAfter(isIOS ? 8000 : 2500);          // una pausa: ya terminó de hablar
         };
-        rec.onerror = e => { error = e.error; };
+        rec.onerror = e => { error = e.error; engine = null; };
         rec.onend = finish;
-        session = { stop, cancel: () => { ended = true; clearTimeout(timer); session = null; rec.abort?.(); } };
+        session = { stop, cancel: () => { ended = true; clearTimeout(timer); session = null; engine = null; rec.abort?.(); } };
         text.blur();
         say('Escuchando… habla ahora. Haz una pausa o toca «Listo» al terminar.', true);
         try {
             rec.start();
         } catch (e) {
             console.error('[Voice]', e);
+            engine = null;
             finish();
             return;
         }
