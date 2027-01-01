@@ -156,7 +156,7 @@ function test_account_row(PDO $pdo, int $id): array
 /** @return array<int,array{id:int,username:string,name:string,created_at:string,movements:int}> */
 function test_account_list(PDO $pdo): array
 {
-    return $pdo->query("SELECT u.id, u.username, u.name, u.created_at,
+    return $pdo->query("SELECT u.id, u.username, u.name, u.created_at, u.last_login_at,
                                (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id) AS movements
                         FROM users u WHERE u.is_test = 1 AND u.role = 'user' ORDER BY u.id DESC")->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -173,7 +173,7 @@ function test_account_create(PDO $pdo, string $username, string $password, strin
     if (!preg_match('/^[a-zA-Z0-9_.\-]{3,20}$/', $username)) {
         throw new ApiException('Usuario: de 3 a 20 letras, números, puntos o guiones.');
     }
-    if ($password === '') $password = 'cf' . bin2hex(random_bytes(4)) . random_int(0, 9);
+    if ($password === '') $password = demo_password();
     if ($error = password_policy_error($password)) throw new ApiException($error);
 
     $email = strtolower($username) . DEMO_EMAIL;
@@ -186,6 +186,24 @@ function test_account_create(PDO $pdo, string $username, string $password, strin
     $id = (int) $pdo->lastInsertId();
     demo_seed($pdo, $id, $profile);
     return ['id' => $id, 'password' => $password];
+}
+
+/** Cambia la contraseña (vacía: se genera) y cierra las sesiones abiertas. Devuelve la nueva, que se muestra una vez. */
+function test_account_password(PDO $pdo, int $id, string $password): string
+{
+    test_account_row($pdo, $id);
+    if ($password === '') $password = demo_password();
+    if ($error = password_policy_error($password)) throw new ApiException($error);
+    $pdo->prepare('UPDATE users SET password = ?, password_changed_at = NOW() WHERE id = ?')
+        ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    require_once __DIR__ . '/admin_users.php';
+    admin_end_sessions($pdo, $id);
+    return $password;
+}
+
+function demo_password(): string
+{
+    return 'cf' . bin2hex(random_bytes(4)) . random_int(0, 9);
 }
 
 /** Borra la cuenta de prueba. Lo que hiciste con ella sigue en el registro (con su usuario), sin apuntar a nadie. */
@@ -233,6 +251,13 @@ function demo_handle(PDO $pdo, array $admin, string $action, array $post): array
             $log('prueba_creada', $new['id'], "$username · " . DEMO_PROFILES[$profile]);
             $flash("Cuenta creada. Usuario: $username · Contraseña: {$new['password']}");
             return ['id' => $new['id'], 'fill' => $profile === 'volumen'];
+
+        case 'test_password':
+            $who = test_account_row($pdo, $id)['username'];
+            $password = test_account_password($pdo, $id, $text('new_password'));
+            $log('prueba_clave', $id, $who);
+            $flash("Contraseña cambiada. Usuario: $who · Contraseña: $password");
+            return [];
 
         case 'test_fill':
             test_account_row($pdo, $id);

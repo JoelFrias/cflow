@@ -58,12 +58,26 @@ function registration_closed(PDO $pdo): ?string
     return app_setting_on($pdo, 'registration') ? null : 'El registro de cuentas nuevas está cerrado por ahora.';
 }
 
-/** Avisos vigentes hoy, el más nuevo primero. */
+/** ¿Está corrida la migración 016? (horas de los avisos) */
+function notice_times_available(PDO $pdo): bool
+{
+    try {
+        $pdo->query('SELECT starts_at, ends_at FROM announcements LIMIT 0');
+        return true;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+/** Avisos vigentes ahora mismo, el más nuevo primero. Sin la migración 016 cuentan los días completos. */
 function app_announcements(PDO $pdo): array
 {
     try {
-        $st = $pdo->prepare('SELECT id, message, level FROM announcements WHERE ? BETWEEN starts_on AND ends_on ORDER BY id DESC LIMIT 3');
-        $st->execute([date('Y-m-d')]);
+        $times = notice_times_available($pdo);
+        $st = $pdo->prepare('SELECT id, message, level FROM announcements WHERE ? BETWEEN '
+            . ($times ? 'TIMESTAMP(starts_on, starts_at) AND TIMESTAMP(ends_on, ends_at)' : 'starts_on AND ends_on')
+            . ' ORDER BY id DESC LIMIT 3');
+        $st->execute([date($times ? 'Y-m-d H:i:s' : 'Y-m-d')]);
         return $st->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
         return [];

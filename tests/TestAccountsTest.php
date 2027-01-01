@@ -62,6 +62,23 @@ class TestAccountsTest extends DbTestCase
         }
     }
 
+    public function testChangingATestPasswordClosesItsSessions(): void
+    {
+        $this->loginAdmin();
+        $id = $this->newTest();
+        $before = test_account_row($this->pdo, $id);
+        admin_handle($this->pdo, 'test_password', ['id' => (string) $id, 'new_password' => 'OtraClave456']);
+        $after = test_account_row($this->pdo, $id);
+        $this->assertTrue(password_verify('OtraClave456', $after['password']));
+        $this->assertSame($before['session_version'] + 1, (int) $after['session_version']);
+
+        $generated = test_account_password($this->pdo, $id, '');
+        $this->assertTrue(password_verify($generated, test_account_row($this->pdo, $id)['password']));
+
+        $this->expectException(ApiException::class);                   // nunca la de una persona real
+        test_account_password($this->pdo, $this->makeUser('real'), 'OtraClave456');
+    }
+
     public function testEachProfileCreatesWhatItSays(): void
     {
         $empty = $this->newTest('vacia', 'vacia');

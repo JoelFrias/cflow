@@ -15,7 +15,7 @@
 </div>
 
 <div class="cf-section-label">Mis recurrencias</div>
-<div id="rc-list" class="rc-list" aria-live="polite"><div class="cf-loading">Cargando recurrencias…</div></div>
+<div id="rc-list" class="rc-list" aria-live="polite" data-paginate="10"><div class="cf-loading">Cargando recurrencias…</div></div>
 
 <div class="modal fade" id="rcModal" tabindex="-1" aria-labelledby="rcModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">

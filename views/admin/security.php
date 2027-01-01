@@ -16,7 +16,7 @@ $who  = fn(array $b) => $b['user_id'] ? '<a href="/admin?s=usuarios&amp;u=' . $b
     <section class="adm-card">
         <?php adm_card_head('lock', 'Bloqueados ahora'); ?>
 <?php if (!$blocks['blocked']): adm_empty('check', 'Nadie está bloqueado', 'No hay bloqueos por demasiados intentos.'); else: ?>
-        <ul class="adm-rows">
+        <ul class="adm-rows" data-paginate="10">
 <?php foreach ($blocks['blocked'] as $b): ?>
             <li><div class="adm-row">
                 <span class="adm-chip-icon is-red"><?= adm_icon('lock') ?></span>
@@ -32,7 +32,7 @@ $who  = fn(array $b) => $b['user_id'] ? '<a href="/admin?s=usuarios&amp;u=' . $b
 <?php if ($blocks['failed']): ?>
         <section class="adm-card">
             <?php adm_card_head('alert', 'Intentos de entrar que fallaron', 'Últimas 24 horas'); ?>
-            <div class="adm-scroll">
+            <div class="adm-scroll" data-paginate="10" data-paginate-items="tbody > tr">
                 <table class="adm-table">
                     <thead><tr><th>Quién</th><th>Límite</th><th class="is-num">Intentos</th><th>Último</th></tr></thead>
                     <tbody>
@@ -47,7 +47,7 @@ $who  = fn(array $b) => $b['user_id'] ? '<a href="/admin?s=usuarios&amp;u=' . $b
         <section class="adm-card">
             <?php adm_card_head('clock', 'Actividad reciente', 'Lo que se ha hecho en el panel'); ?>
 <?php if (!$actions): adm_empty('clock', 'Todavía no hay actividad'); else: ?>
-            <ul class="adm-timeline">
+            <ul class="adm-timeline" data-paginate="15">
 <?php foreach ($actions as $a): ?>
                 <li>
                     <strong><?= adm_e(ADMIN_LOG_LABELS[$a['action']] ?? $a['action']) ?><?= $a['details'] !== '' ? ' · ' . adm_e($a['details']) : '' ?></strong>

@@ -36,6 +36,7 @@ require_once __DIR__ . '/ui.php';
 <p class="adm-status" id="action-status" role="status"></p>
 <?php require __DIR__ . '/password.php'; ?>
 <script src="/<?= asset('assets/js/admin/actions.js') ?>"></script>
+<script src="/<?= asset('assets/js/paginate.js') ?>"></script>
 <?php else: ?>
 <?php require __DIR__ . "/$view.php"; ?>
 <script src="/<?= asset('assets/js/admin/admin.js') ?>"></script>

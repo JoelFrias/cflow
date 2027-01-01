@@ -27,7 +27,7 @@ $csrf    = csrf_token();
 $exitUrl = '/logout?t=' . logout_token();
 
 if ($admin) {
-    $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Pruebas', 'sugerencias' => 'Sugerencias',
+    $sections = ['resumen' => 'Resumen', 'usuarios' => 'Usuarios', 'pruebas' => 'Cuentas Test', 'sugerencias' => 'Sugerencias',
                  'errores' => 'Errores', 'correo' => 'Correo', 'seguridad' => 'Seguridad', 'ajustes' => 'Ajustes', 'categorias' => 'Categorías', 'sistema' => 'Sistema'];
     $param    = fn(string $key): string => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
     $section  = isset($sections[$param('s')]) ? $param('s') : 'resumen';
@@ -62,7 +62,7 @@ if ($admin) {
             break;
         case 'pruebas':
             $view     = 'tests';
-            $title    = 'Cuentas de prueba';
+            $title    = 'Cuentas Test';
             $accounts = test_account_list($pdo);
             break;
         case 'sugerencias':

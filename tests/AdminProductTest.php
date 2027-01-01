@@ -116,6 +116,25 @@ class AdminProductTest extends DbTestCase
         $this->assertTrue($this->refused(fn() => $this->act('setting_set', ['name' => 'maintenance', 'value' => '1'])), 'el mantenimiento va por su propia acción');
     }
 
+    public function testNoticesRespectTheirHours(): void
+    {
+        $day = fn(string $shift) => date('Y-m-d', strtotime($shift));
+        $post = ['level' => 'info', 'from' => $day('-1 day'), 'until' => $day('+1 day'), 'from_time' => '08:30', 'until_time' => '17:45'];
+        $this->act('notice_add', ['message' => 'Con sus horas'] + $post);
+        $row = $this->pdo->query('SELECT starts_at, ends_at FROM announcements')->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame(['starts_at' => '08:30:00', 'ends_at' => '17:45:59'], $row);
+        $this->assertSame(['Con sus horas'], array_column(app_announcements($this->pdo), 'message'));
+
+        // empezó hoy más tarde: todavía no se ve
+        $this->pdo->exec("UPDATE announcements SET starts_on = CURDATE() + INTERVAL 1 DAY, starts_at = '00:00:00'");
+        $this->assertSame([], app_announcements($this->pdo));
+        $this->assertSame('Programado', admin_notices($this->pdo)[0]['state']);
+
+        foreach ([['from_time' => '25:00'], ['from' => $day('+1 day'), 'from_time' => '18:00', 'until_time' => '09:00']] as $bad) {
+            $this->assertTrue($this->refused(fn() => $this->act('notice_add', $bad + ['message' => 'Un aviso válido'] + $post)), json_encode($bad));
+        }
+    }
+
     public function testNoticesShowOnlyInsideTheirDates(): void
     {
         $today = date('Y-m-d');

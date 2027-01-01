@@ -2,7 +2,8 @@
 /* Mantenimiento, interruptores y avisos. Recibe $settings y $notices (lib/admin_product.php). */
 $on    = $settings['maintenance'] === '1';
 $today = date('Y-m-d');
-$date  = fn(string $d) => date('d/m/Y', strtotime($d));
+$hours = notice_times_available($pdo);
+$date  = fn(string $d, ?string $t) => date('d/m/Y', strtotime($d)) . ($t === null ? '' : ' ' . substr($t, 0, 5));
 ?>
 <main class="adm-main">
     <?php adm_head('Avisos y ajustes', 'Lo que afecta a todas las personas.'); ?>
@@ -54,6 +55,14 @@ $date  = fn(string $d) => date('d/m/Y', strtotime($d));
                     <label>Desde<input type="date" name="from" value="<?= $today ?>" required></label>
                     <label>Hasta<input type="date" name="until" value="<?= date('Y-m-d', strtotime('+7 days')) ?>" required></label>
                 </div>
+<?php if ($hours): ?>
+                <div class="adm-dates">
+                    <label>Hora de inicio<input type="time" name="from_time" value="00:00" required></label>
+                    <label>Hora de fin<input type="time" name="until_time" value="23:59" required></label>
+                </div>
+<?php else: ?>
+                <p class="adm-hint">Para elegir la hora falta correr la migración 016_notice_times.sql.</p>
+<?php endif; ?>
                 <button type="submit" class="adm-small adm-primary">Publicar</button>
             </form>
         </section>
@@ -61,11 +70,11 @@ $date  = fn(string $d) => date('d/m/Y', strtotime($d));
         <section class="adm-card">
             <?php adm_card_head('message', 'Avisos publicados'); ?>
 <?php if (!$notices): adm_empty('message', 'No hay avisos'); else: ?>
-            <ul class="adm-items">
+            <ul class="adm-items" data-paginate="5">
 <?php foreach ($notices as $n): ?>
                 <li>
                     <span class="adm-badge<?= $n['state'] === 'Visible' ? ' adm-badge-good' : '' ?>"><?= $n['state'] ?></span>
-                    <span class="adm-muted"><?= ADMIN_NOTICE_LEVELS[$n['level']] ?? '' ?> · <?= $date($n['starts_on']) ?> al <?= $date($n['ends_on']) ?></span>
+                    <span class="adm-muted"><?= ADMIN_NOTICE_LEVELS[$n['level']] ?? '' ?> · <?= $date($n['starts_on'], $n['starts_at'] ?? null) ?> al <?= $date($n['ends_on'], $n['ends_at'] ?? null) ?></span>
                     <p class="adm-message"><?= adm_e($n['message']) ?></p>
                     <button type="button" class="adm-small adm-danger" data-act="notice_delete" data-id="<?= (int) $n['id'] ?>" data-confirm="¿Quitar este aviso?">Quitar</button>
                 </li>

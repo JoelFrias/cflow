@@ -13,6 +13,7 @@ $tone = ['nueva' => ' adm-badge-warn', 'en_curso' => ' adm-badge-info', 'hecha' 
 <?php if (!$items): ?>
     <section class="adm-card"><?php adm_empty('message', 'No hay mensajes aquí'); ?></section>
 <?php endif; ?>
+<div data-paginate="10">
 <?php foreach ($items as $s): $bug = $s['type'] === 'bug'; ?>
     <article class="adm-card">
         <div class="adm-item-head">
@@ -21,7 +22,7 @@ $tone = ['nueva' => ' adm-badge-warn', 'en_curso' => ' adm-badge-info', 'hecha' 
                 <strong><?= $bug ? 'Error' : 'Sugerencia' ?> de <a href="/admin?s=usuarios&amp;u=<?= (int) $s['user_id'] ?>"><?= adm_e($s['username']) ?></a></strong>
                 <small><?= date('d/m/Y H:i', strtotime($s['created_at'])) ?><?= $s['replied_at'] ? ' · respondida ' . date('d/m H:i', strtotime($s['replied_at'])) : '' ?></small>
             </div>
-            <span class="adm-badges"><span class="adm-badge<?= $tone[$s['status']] ?? '' ?>"><?= ADMIN_SUGGESTION_STATUS[$s['status']] ?? $s['status'] ?></span><?php if ($s['is_test']): ?><span class="adm-badge">Prueba</span><?php endif; ?></span>
+            <span class="adm-badges"><span class="adm-badge<?= $tone[$s['status']] ?? '' ?>"><?= ADMIN_SUGGESTION_STATUS[$s['status']] ?? $s['status'] ?></span><?php if ($s['is_test']): ?><span class="adm-badge">Test</span><?php endif; ?></span>
         </div>
         <p class="adm-message"><?= adm_e($s['message']) ?></p>
         <p class="adm-hint"><?= adm_e($s['user_agent']) ?></p>
@@ -42,4 +43,5 @@ $tone = ['nueva' => ' adm-badge-warn', 'en_curso' => ' adm-badge-info', 'hecha' 
 <?php endif; ?>
     </article>
 <?php endforeach; ?>
+</div>
 </main>

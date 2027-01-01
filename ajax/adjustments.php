@@ -23,7 +23,7 @@ try {
             json_ok('Datos cargados', [
                 'accounts' => $accounts,
                 'cards'    => $st->fetchAll(PDO::FETCH_ASSOC),
-                'history'  => adjust_list($pdo, $user_id, 40),
+                'history'  => adjust_list($pdo, $user_id, 200),
             ]);
 
         case 'adjust_account':

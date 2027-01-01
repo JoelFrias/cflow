@@ -183,7 +183,7 @@ function admin_totp_check(PDO $pdo, array $admin, string $input, ?int $now = nul
 }
 
 /** Últimas acciones registradas, para el panel. */
-function admin_recent_actions(PDO $pdo, int $limit = 50): array
+function admin_recent_actions(PDO $pdo, int $limit = 500): array
 {
     $st = $pdo->prepare('SELECT * FROM admin_audit ORDER BY id DESC LIMIT ?');
     $st->bindValue(1, $limit, PDO::PARAM_INT);
@@ -258,6 +258,7 @@ const ADMIN_ACTIONS = [
     'verify'          => 'pending',
     'test_create'     => 'admin',
     'test_fill'       => 'admin',
+    'test_password'   => 'admin',
     'test_reset'      => 'sudo',
     'test_delete'     => 'sudo',
     'test_delete_all' => 'sudo',
@@ -294,6 +295,7 @@ const ADMIN_LOG_LABELS = [
     'recuperacion_usada'       => 'Usaste un código de recuperación',
     'clave_incorrecta'         => 'Contraseña incorrecta al confirmar',
     'prueba_creada'            => 'Creaste una cuenta de prueba',
+    'prueba_clave'             => 'Cambiaste la contraseña de una cuenta de prueba',
     'prueba_reiniciada'        => 'Reiniciaste una cuenta de prueba',
     'prueba_borrada'           => 'Borraste una cuenta de prueba',
     'pruebas_borradas'         => 'Borraste las cuentas de prueba',

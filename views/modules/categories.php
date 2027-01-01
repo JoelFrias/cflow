@@ -24,7 +24,7 @@
             </span>
             <span class="cat-count-badge" id="badge-income">—</span>
         </div>
-        <div id="list-income">
+        <div id="list-income" data-paginate="10">
             <div class="cat-skeleton-item"></div>
             <div class="cat-skeleton-item"></div>
             <div class="cat-skeleton-item" style="width:70%;"></div>
@@ -39,7 +39,7 @@
             </span>
             <span class="cat-count-badge" id="badge-expense">—</span>
         </div>
-        <div id="list-expense">
+        <div id="list-expense" data-paginate="10">
             <div class="cat-skeleton-item"></div>
             <div class="cat-skeleton-item"></div>
             <div class="cat-skeleton-item" style="width:60%;"></div>

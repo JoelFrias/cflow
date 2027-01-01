@@ -67,8 +67,8 @@ function admin_alerts(PDO $pdo): array
 function admin_errors(PDO $pdo): array
 {
     return [
-        'open'     => $pdo->query('SELECT * FROM app_errors WHERE resolved_at IS NULL ORDER BY last_seen DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC),
-        'resolved' => $pdo->query('SELECT * FROM app_errors WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC),
+        'open'     => $pdo->query('SELECT * FROM app_errors WHERE resolved_at IS NULL ORDER BY last_seen DESC LIMIT 300')->fetchAll(PDO::FETCH_ASSOC),
+        'resolved' => $pdo->query('SELECT * FROM app_errors WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC),
     ];
 }
 
@@ -82,7 +82,7 @@ function admin_mail_config(): array
 
 function admin_mail_recent(PDO $pdo): array
 {
-    return $pdo->query('SELECT * FROM mail_log ORDER BY id DESC LIMIT 60')->fetchAll(PDO::FETCH_ASSOC);
+    return $pdo->query('SELECT * FROM mail_log ORDER BY id DESC LIMIT 500')->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function admin_suggestions(PDO $pdo, string $filter): array
@@ -93,7 +93,7 @@ function admin_suggestions(PDO $pdo, string $filter): array
         default => "s.status <> 'hecha'",
     };
     return $pdo->query("SELECT s.*, u.username, u.is_test FROM suggestions s JOIN users u ON u.id = s.user_id
-                        WHERE $where ORDER BY s.id DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC);
+                        WHERE $where ORDER BY s.id DESC LIMIT 500")->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /**

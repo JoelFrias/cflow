@@ -7,6 +7,7 @@ $when = fn(string $d) => date('d/m H:i', strtotime($d));
 <?php if (!$errors['open']): ?>
     <section class="adm-card"><?php adm_empty('check', 'Sin errores pendientes', 'Todo funciona como debe.'); ?></section>
 <?php endif; ?>
+<div data-paginate="10">
 <?php foreach ($errors['open'] as $err): $js = $err['source'] === 'js'; ?>
     <article class="adm-card adm-error-card">
         <div class="adm-item-head">
@@ -30,11 +31,12 @@ $when = fn(string $d) => date('d/m H:i', strtotime($d));
         <div class="adm-actions"><button type="button" class="adm-small" data-act="error_resolve" data-id="<?= adm_e($err['fingerprint']) ?>"><?= adm_icon('check') ?> Marcar resuelto</button></div>
     </article>
 <?php endforeach; ?>
+</div>
 <?php if ($errors['resolved']): ?>
     <section class="adm-card">
         <details>
             <summary>Resueltos (<?= count($errors['resolved']) ?>)</summary>
-            <ul class="adm-items">
+            <ul class="adm-items" data-paginate="10">
 <?php foreach ($errors['resolved'] as $err): ?>
                 <li><strong><?= adm_e($err['message']) ?></strong><br><span class="adm-muted"><?= adm_e($err['location']) ?> · resuelto <?= $when($err['resolved_at']) ?></span></li>
 <?php endforeach; ?>

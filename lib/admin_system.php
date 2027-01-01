@@ -26,6 +26,7 @@ const ADMIN_MIGRATIONS = [
     '013_card_dates.sql'            => ['accounts', 'cut_day'],
     '014_card_color.sql'            => ['accounts', 'color'],
     '015_user_prefs.sql'            => ['users', 'ui_prefs'],
+    '016_notice_times.sql'          => ['announcements', 'ends_at'],
 ];
 
 /** Lo que caduca solo y se puede quitar (errores, correos y actividad ya se borran al abrir el panel). */

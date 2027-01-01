@@ -15,7 +15,7 @@ const ADMIN_USER_FILTERS = [
     'inactivos'     => ['Sin entrar en 30 días', 'u.is_test = 0 AND (u.last_seen_at IS NULL OR u.last_seen_at < NOW() - INTERVAL 30 DAY)'],
     'sin_confirmar' => ['Correo sin confirmar', 'u.is_test = 0 AND u.email_verified_at IS NULL'],
     'suspendidos'   => ['Suspendidos', "u.is_test = 0 AND u.status <> 'active'"],
-    'prueba'        => ['De prueba', 'u.is_test = 1'],
+    'prueba'        => ['Cuentas Test', 'u.is_test = 1'],
 ];
 
 /** Números de la app, sin contar administradores ni cuentas de prueba. */

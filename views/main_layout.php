@@ -254,6 +254,7 @@ site_preconnect(); ?>
     <script src="<?= asset('assets/js/voice-parser.js') ?>"></script>
     <script src="<?= asset('assets/js/voice-modal.js') ?>"></script>
 <?php endif; ?>
+    <script src="<?= asset('assets/js/paginate.js') ?>"></script>
     <script src="<?= asset('assets/js/cflow-ui.js') ?>"></script>
 <?php if (!empty($recurring_run['created'])): ?>
     <script>window.addEventListener('load', function () { Swal.fire({ toast: true, position: 'top-start', icon: 'info', title: 'Se registraron <?= (int) $recurring_run['created'] ?> transacción(es) recurrente(s)', showConfirmButton: false, timer: 4000 }); });</script>

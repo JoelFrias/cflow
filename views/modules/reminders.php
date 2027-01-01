@@ -36,7 +36,7 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
 <!-- ============================================ -->
 <div class="cf-section-label">Pendientes</div>
 
-<div class="rm-body" id="rm-active-body">
+<div class="rm-body" id="rm-active-body" data-paginate="10">
     <?php if (empty($reminders)): ?>
     <div class="rm-empty" id="rm-empty">
         <i class="fas fa-bell-slash"></i>
@@ -90,7 +90,7 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
 <?php if (!empty($completed_reminders)): ?>
 <div class="cf-section-label">Completados recientes</div>
 <div class="rm-history-panel" id="history-card">
-    <div id="history-body">
+    <div id="history-body" data-paginate="10">
         <?php foreach ($completed_reminders as $rem): ?>
         <div class="rm-hist-item">
             <div class="rm-hist-dot"><i class="fas fa-check" style="font-size:10px;"></i></div>
@@ -107,7 +107,7 @@ foreach ($reminders as $r) { if ($r['reminder_date'] < $today_str) $overdue++; }
 </div>
 <?php else: ?>
 <div class="rm-history-panel" id="history-card" style="display:none;">
-    <div id="history-body"></div>
+    <div id="history-body" data-paginate="10"></div>
 </div>
 <?php endif; ?>
 

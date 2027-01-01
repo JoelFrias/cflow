@@ -410,3 +410,10 @@ html body .acc-card-balance, html body .cf-stat b {
 .rp-bar i { display: block; height: 100%; border-radius: 4px; background: #257de0; }
 [data-bs-theme="dark"] .rp-bar i { background: #338ced; }
 .rp-bars small { font-size: 10.5px; color: var(--cf-muted); text-align: right; }
+
+/* Paginación de listas largas (assets/js/paginate.js) */
+.cf-page-off { display: none !important; }
+.cf-pages { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 12px 0; color: var(--cf-muted); font-size: 13px; }
+.cf-pages[hidden] { display: none; }
+.cf-pages button { min-height: 36px; padding: 6px 14px; border: 1px solid var(--cf-border); border-radius: 999px; background: var(--cf-surface); color: var(--cf-ink); font-weight: 600; cursor: pointer; }
+.cf-pages button:disabled { opacity: .4; cursor: default; }

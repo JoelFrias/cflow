@@ -18,7 +18,7 @@
     <div class="cf-section-label">Mis metas</div>
 
     <!-- ── Grid de metas ── -->
-    <div id="goals-list">
+    <div id="goals-list" data-paginate="8" data-paginate-items=".gl-grid > *">
         <div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div>Cargando metas…</div>
     </div>
 

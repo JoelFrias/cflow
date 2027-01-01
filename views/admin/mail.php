@@ -30,7 +30,7 @@ $failed = count(array_filter($mails, fn($m) => !$m['ok']));
     <section class="adm-card">
         <?php adm_card_head('clock', 'Últimos envíos', 'La dirección se guarda oculta en parte. Se borran a los 30 días.'); ?>
 <?php if (!$mails): adm_empty('mail', 'Todavía no hay envíos anotados'); else: ?>
-        <ul class="adm-rows">
+        <ul class="adm-rows" data-paginate="15">
 <?php foreach ($mails as $m): ?>
             <li><div class="adm-row">
                 <span class="adm-chip-icon is-<?= $m['ok'] ? 'green' : 'red' ?>"><?= adm_icon($m['ok'] ? 'check' : 'alert') ?></span>

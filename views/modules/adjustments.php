@@ -23,7 +23,7 @@
 <div class="bal-list" id="bal-cards"></div>
 
 <div class="cf-section-label">Historial de ajustes</div>
-<div class="bal-list" id="bal-history"></div>
+<div class="bal-list" id="bal-history" data-paginate="10"></div>
 
 <!-- ============================================ -->
 <!-- MODAL: AJUSTAR                              -->

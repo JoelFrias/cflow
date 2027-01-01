@@ -21,7 +21,7 @@ $ajax_url = 'ajax/debts.php';
     <div class="cf-section-label">Mis deudas</div>
 
     <!-- ── Lista de deudas ── -->
-    <div id="debts-list-container">
+    <div id="debts-list-container" data-paginate="8" data-paginate-items=".db-grid > *">
         <div class="cf-loading"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div>Cargando deudas…</div>
     </div>
 

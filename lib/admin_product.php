@@ -22,9 +22,12 @@ function admin_product_available(PDO $pdo): bool
 /** Avisos, el más nuevo primero, con su estado de hoy. */
 function admin_notices(PDO $pdo): array
 {
-    $today = date('Y-m-d');
-    return array_map(fn(array $n) => $n + ['state' => $n['ends_on'] < $today ? 'Terminado' : ($n['starts_on'] > $today ? 'Programado' : 'Visible')],
-        $pdo->query('SELECT * FROM announcements ORDER BY id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC));
+    $now = date('Y-m-d H:i:s');
+    return array_map(function (array $n) use ($now): array {
+        $from  = $n['starts_on'] . ' ' . ($n['starts_at'] ?? '00:00:00');
+        $until = $n['ends_on'] . ' ' . ($n['ends_at'] ?? '23:59:59');
+        return $n + ['state' => $until < $now ? 'Terminado' : ($from > $now ? 'Programado' : 'Visible')];
+    }, $pdo->query('SELECT * FROM announcements ORDER BY id DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC));
 }
 
 /** Categorías globales (sin las de ajuste) con cuántas personas las han usado y cuántas recurrentes activas tienen. */
@@ -75,9 +78,18 @@ function admin_product_handle(PDO $pdo, array $admin, string $action, array $pos
             if (!isset(ADMIN_NOTICE_LEVELS[$level]))                  throw new ApiException('Tipo de aviso no válido.');
             if (!valid_date($from) || !valid_date($until))            throw new ApiException('Elige las dos fechas.');
             if ($until < $from)                                       throw new ApiException('La fecha final es anterior a la inicial.');
-            if ($until < date('Y-m-d'))                               throw new ApiException('Ese aviso ya habría terminado: revisa la fecha final.');
-            $pdo->prepare('INSERT INTO announcements (message, level, starts_on, ends_on, created_at) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$message, $level, $from, $until, date('Y-m-d H:i:s')]);
+            [$fromTime, $untilTime] = [$text('from_time') ?: '00:00', $text('until_time') ?: '23:59'];
+            foreach ([$fromTime, $untilTime] as $time) {
+                if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $time)) throw new ApiException('Revisa las horas.');
+            }
+            $start = "$from $fromTime:00";
+            $end   = "$until $untilTime:59";
+            if ($end < $start)                                        throw new ApiException('El final es anterior al inicio: revisa las horas.');
+            if ($end < date('Y-m-d H:i:s'))                           throw new ApiException('Ese aviso ya habría terminado: revisa el final.');
+            $row = ['message' => $message, 'level' => $level, 'starts_on' => $from, 'ends_on' => $until, 'created_at' => date('Y-m-d H:i:s')];
+            if (notice_times_available($pdo)) $row += ['starts_at' => "$fromTime:00", 'ends_at' => "$untilTime:59"];
+            $pdo->prepare('INSERT INTO announcements (' . implode(', ', array_keys($row)) . ') VALUES (' . implode(', ', array_fill(0, count($row), '?')) . ')')
+                ->execute(array_values($row));
             $log('aviso_publicado', mb_substr($message, 0, 100));
             $flash('Aviso publicado.');
             return [];

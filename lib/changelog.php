@@ -5,6 +5,16 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 15,
+        'date'  => '2027-01-01',
+        'title' => 'Listas más ordenadas',
+        'new'   => [],
+        'improved' => [
+            'Las listas largas (categorías, recordatorios, metas, deudas, recurrentes y ajustes) ahora se ven por páginas.',
+        ],
+        'fixed' => [],
+    ],
+    [
         'n'     => 14,
         'date'  => '2027-01-01',
         'title' => 'Registrar por voz, renovado',

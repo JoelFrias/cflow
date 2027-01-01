@@ -21,7 +21,7 @@
 <?php foreach (ADMIN_CATEGORY_TYPES as $type => $heading): ?>
         <section class="adm-card">
             <?php adm_card_head('tag', $heading, '', '<b class="adm-count is-gray">' . count($categories[$type]) . '</b>'); ?>
-            <ul class="adm-rows">
+            <ul class="adm-rows" data-paginate="15">
 <?php foreach ($categories[$type] as $c): $active = (int) $c['is_active'] === 1; ?>
                 <li<?= $active ? '' : ' class="is-off"' ?>>
                     <div class="adm-row">
