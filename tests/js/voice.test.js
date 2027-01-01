@@ -145,6 +145,12 @@ test('la orden de categoría no entra en la descripción', () => {
   has(one('me hicieron un pago de 3000'), { kind: 'income', amount: 3000, description: 'Pago' });
 });
 
+test('la descripción dictada termina donde se dice cómo se pagó', () => {
+  has(one('Es un gasto de 100 pesos en comida pone descripción compra de comida familiar y lo gasté en efectivo'),
+    { amount: 100, accountId: 1, categoryId: 30, description: 'Compra de comida familiar' });
+  has(one('gasté 200 con la descripción pan y queso en efectivo'), { amount: 200, accountId: 1, description: 'Pan y queso' });
+});
+
 test('el impuesto de la DGII se marca solo cuando se pide', () => {
   has(one('gasté 500 en comida con el impuesto'), { addTax: true, description: 'Comida', categoryId: 30 });
   has(one('Pasé 1000 de Banreservas a efectivo y agrega el cobro de la DGII'), { kind: 'transfer', addTax: true, amount: 1000 });

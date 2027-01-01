@@ -305,6 +305,13 @@
         });
     }
 
+    /** «… y lo gasté en efectivo», «… en efectivo»: ahí termina la descripción dictada. */
+    function startsPayment(tokens, i) {
+        const n = k => tokens[k]?.n ?? '';
+        if (/^(en|con)$/.test(n(i))) return n(i + 1) === 'efectivo';
+        return n(i) === 'y' && VERBS.has(n(/^(lo|la|los|las)$/.test(n(i + 1)) ? i + 2 : i + 1));
+    }
+
     /** «con la descripción regalo de mamá», «por concepto de internet». */
     function markDescription(tokens) {
         const n = i => tokens[i]?.n ?? '';
@@ -316,7 +323,7 @@
             while (/^(de|es|sea|:)$/.test(n(start))) start++;
             let end = start;
             while (tokens[end] && !tokens[end].used && !tokens[end].ent && !/^([.,;:!?\n])$/.test(n(end))
-                && !(n(end) === '#' && tokens[end].marked)) end++;
+                && !(n(end) === '#' && tokens[end].marked) && !startsPayment(tokens, end)) end++;
             const said = tokens.slice(start, end).map(x => x.raw).join(' ');
             consume(tokens, from, end - 1);
             if (said) tokens[from].text = said[0].toUpperCase() + said.slice(1);

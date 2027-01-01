@@ -13,8 +13,9 @@ window.CFVoiceModal = (() => {
     let data = null, loading = null, items = [], removed = new Set(), saving = false, savedSomething = false;
 
     // ── Escuchar ────────────────────────────────────────────────────────────
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // En iPhone no se usa: tras una o dos veces se queda sorda hasta cerrar la app. Allí se dicta con el teclado.
+    const Recognition = isIOS ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
     // Algunos teléfonos no dejan escuchar desde la app instalada: se va directo al teclado, pero solo hasta que se
     // cierre la app. Un fallo suelto no puede dejar la voz apagada para siempre.
     const MISSES = 'cf_voz_sin_respuesta';
@@ -55,7 +56,7 @@ window.CFVoiceModal = (() => {
             if (error === 'not-allowed') return useKeyboard('No hay permiso para usar el micrófono.');
             if (error === 'service-not-allowed' || !started) { misses(2); return useKeyboard('Este teléfono no deja escuchar desde la app.'); }
             misses(misses() + 1);
-            useKeyboard(isIOS ? 'No te escuché.' : 'No te escuché. Toca «Hablar» para intentarlo otra vez.');
+            useKeyboard('No te escuché. Toca «Hablar» para intentarlo otra vez.');
         };
         const stop = () => {
             try { rec.stop(); } catch (e) { /* ya estaba detenido */ }
@@ -65,16 +66,15 @@ window.CFVoiceModal = (() => {
         const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(stop, ms); };
 
         rec.lang = 'es-DO';
-        rec.continuous = !isIOS;
+        rec.continuous = true;
         rec.interimResults = true;
         rec.onstart = () => { started = true; };
-        rec.onaudiostart = () => { started = true; if (!heard && !isIOS) stopAfter(9000); };   // el micrófono ya está abierto
+        rec.onaudiostart = () => { started = true; if (!heard) stopAfter(9000); };   // el micrófono ya está abierto
         rec.onresult = e => {
             started = true;
             heard = Array.from(e.results, r => r[0].transcript.trim()).join('. ');
             text.value = [before, heard].filter(Boolean).join('. ');
-            // En iPhone, cortar la sesión deja sordas las siguientes: se le deja terminar sola y esto es solo el respaldo
-            stopAfter(isIOS ? 8000 : 2500);          // una pausa: ya terminó de hablar
+            stopAfter(2500);                         // una pausa: ya terminó de hablar
         };
         rec.onerror = e => { error = e.error; };
         rec.onend = finish;
