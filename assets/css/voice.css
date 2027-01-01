@@ -1,38 +1,56 @@
 /* assets/css/voice.css — diálogo «Registrar por voz» (views/voice_modal.php). Prefijo «voz-». */
-#vozModal textarea { resize: vertical; font-size: 16px; }
-#vozModal .form-label[for="voz-text"] { font-size: 13px; color: var(--cf-muted); }
-.voz-mic { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin-bottom: 14px; border-radius: var(--cf-radius); font-size: 18px; font-weight: 600; }
-.voz-mic:not(.is-on), .voz-mic:not(.is-on):hover, .voz-mic:not(.is-on):active { background: var(--cf-primary); border-color: var(--cf-primary); color: #fff; }
+/* Panel que sube desde abajo */
+.voz-sheet .modal-dialog { display: flex; align-items: flex-end; max-width: 520px; height: 100%; min-height: 100%; margin: 0 auto; padding-top: 40px; }
+.voz-sheet .modal-content { max-height: 100%; border: 0; border-radius: 28px 28px 0 0; background: var(--cf-surface); box-shadow: 0 -8px 40px rgba(0, 0, 0, .35); }
+.voz-sheet .modal-content::before { content: ''; width: 40px; height: 5px; margin: 10px auto 0; border-radius: 3px; background: var(--cf-border); }
+.voz-sheet .modal-header { border: 0; padding: 8px 20px 0; background: transparent; }
+.voz-sheet .modal-title { font-size: 14px; font-weight: 600; color: var(--cf-muted); }
+.voz-sheet .modal-body { padding: 12px 20px calc(24px + env(safe-area-inset-bottom)); }
+
+/* Micrófono al centro */
+#voz-input { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.voz-mic { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px 0 6px; padding: 0; border: 0; background: none; color: var(--cf-ink); font-weight: 600; cursor: pointer; }
+.voz-mic i { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: var(--cf-primary); color: #fff; font-size: 38px; box-shadow: 0 0 0 10px color-mix(in srgb, var(--cf-primary) 18%, transparent); }
+.voz-mic.is-on i { background: var(--cf-red-bg); border: 2px solid var(--cf-red-ink); color: var(--cf-red-ink); animation: voz-ring 1.4s ease-out infinite; }
+@keyframes voz-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cf-red-ink) 45%, transparent); } to { box-shadow: 0 0 0 26px transparent; } }
+@media (prefers-reduced-motion: reduce) { .voz-mic.is-on i { animation: none; } }
 .voz-mic[hidden], .voz-review[hidden], .voz-help[hidden] { display: none; }
-.voz-help { margin-bottom: 14px; padding: 14px; border-radius: var(--cf-radius); background: var(--cf-surface-2); color: var(--cf-ink-2); font-size: 14px; }
-.voz-help p { margin: 0 0 8px; }
-.voz-help ul { margin: 0 0 10px; padding: 0; list-style: none; }
-.voz-help li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
-.voz-help li i { width: 14px; color: var(--cf-primary); }
-.voz-help .voz-safe { margin: 0; color: var(--cf-muted); font-size: 12.5px; }
-.voz-review { width: 100%; min-height: 48px; margin-top: 10px; font-weight: 600; }
-.voz-status { margin: 0 0 8px; color: var(--cf-muted); font-size: 13.5px; }
+.voz-status { margin: 8px 0 0; color: var(--cf-muted); font-size: 13.5px; }
 .voz-status:empty { display: none; }
 .voz-status.is-listening { color: var(--cf-red-ink); font-weight: 600; }
-.voz-status.is-listening::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: currentColor; animation: voz-pulse 1.2s ease-in-out infinite; }
-@keyframes voz-pulse { 50% { opacity: .25; transform: scale(.7); } }
-@media (prefers-reduced-motion: reduce) { .voz-status.is-listening::before { animation: none; } }
-.voz-mic.is-on { background: var(--cf-red-bg); border-color: var(--cf-red-bd); color: var(--cf-red-ink); }
-.voz-item { border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 14px; margin-top: 12px; }
+
+/* Lo dicho, en grande */
+#vozModal textarea { margin-top: 12px; border: 0; background: transparent; box-shadow: none; color: var(--cf-ink); font-size: 22px !important; font-weight: 600; text-align: center; resize: none; field-sizing: content; min-height: 70px; }
+#vozModal textarea:focus { background: var(--cf-surface-2); }
+.voz-help ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.voz-help li { padding: 6px 12px; border-radius: 999px; background: var(--cf-surface-2); color: var(--cf-ink-2); font-size: 13px; }
+.voz-help p { margin: 0; color: var(--cf-faint); font-size: 12.5px; }
+.voz-review { min-height: 44px; margin-top: 12px; padding: 8px 34px; border: 0; border-radius: 999px; background: var(--cf-surface-3); color: var(--cf-ink); font-weight: 600; }
+#vozModal.has-items textarea { margin-top: 0; padding: 10px 14px; border-radius: 16px; background: var(--cf-surface-2); font-size: 16px !important; font-weight: 500; min-height: 0; }
+
+/* Cada movimiento, como un recibo: el monto arriba y una fila por dato */
+.voz-item { margin-top: 16px; padding: 14px 16px 6px; border-radius: 20px; background: var(--cf-surface-2); }
 .voz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .voz-title { font-weight: 700; color: var(--cf-ink); }
 .voz-title i { margin-right: 6px; color: var(--cf-primary); }
-.voz-remove { width: 36px; height: 36px; border: 0; border-radius: 8px; background: var(--cf-surface-2); color: var(--cf-muted); cursor: pointer; }
+.voz-remove { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--cf-surface-3); color: var(--cf-muted); cursor: pointer; }
 .voz-ok { color: var(--cf-green-ink); font-weight: 600; font-size: 13px; }
-.voz-phrase { margin: 4px 0 10px; color: var(--cf-faint); font-size: 12.5px; overflow-wrap: anywhere; }
-.voz-todo { margin: 0 0 10px; color: var(--cf-red-ink); font-size: 13px; font-weight: 600; }
-.voz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.voz-field.is-wide { grid-column: 1 / -1; }
-.voz-field .form-label { margin-bottom: 2px; font-size: 12px; }
-.voz-field.is-missing .form-control, .voz-field.is-missing .form-select { border-color: var(--cf-red-bd); background-color: var(--cf-red-bg); }
+.voz-phrase { display: none; }
+.is-saved .voz-phrase, .is-skipped .voz-phrase { display: block; margin: 4px 0 0; color: var(--cf-faint); font-size: 12.5px; }
+.voz-grid { display: flex; flex-direction: column; }
+.voz-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid var(--cf-border); }
+.voz-field .form-label { flex: none; margin: 0; color: var(--cf-muted); font-size: 13px; }
+#vozModal .voz-field .form-control, #vozModal .voz-field .form-select { flex: 1; min-width: 0; border: 0; background-color: transparent; color: var(--cf-ink); font-size: 16px; font-weight: 600; text-align: right; text-align-last: right; }
+.voz-field input[type="date"] { appearance: none; -webkit-appearance: none; }
+.voz-f-amount { order: -1; flex-direction: column; gap: 0; padding: 6px 0 10px; border-top: 0; }
+#vozModal .voz-f-amount .form-control { width: 100%; padding: 0; font-size: 40px !important; font-weight: 800; text-align: center; text-align-last: center; }
+.voz-field .form-check { padding-top: 10px; padding-bottom: 10px; font-size: 13px; }
+#vozModal .voz-field.is-missing .form-control, #vozModal .voz-field.is-missing .form-select { background-color: var(--cf-red-bg); }
 .voz-guess { color: var(--cf-faint); font-weight: 500; }
-.voz-note { margin: 10px 0 0; font-size: 13px; color: var(--cf-muted); }
+.voz-todo { margin: 6px 0; color: var(--cf-red-ink); font-size: 13px; font-weight: 600; text-align: center; }
+.voz-note { margin: 10px 0; font-size: 13px; color: var(--cf-muted); }
 .voz-note.is-error { color: var(--cf-red-ink); }
 .voz-note.is-warn { color: var(--cf-ink-2); }
-.voz-item.is-skipped { border-style: dashed; }
-#voz-footer .btn { width: 100%; min-height: 48px; font-weight: 600; }
+.voz-item.is-skipped { border: 1px dashed var(--cf-border); }
+.voz-sheet .modal-footer { border: 0; background: transparent; padding: 8px 20px calc(14px + env(safe-area-inset-bottom)); }
+#voz-footer .btn { width: 100%; min-height: 52px; border-radius: 999px; font-weight: 700; }

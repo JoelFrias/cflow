@@ -210,7 +210,7 @@ window.CFVoiceModal = (() => {
 
     function field(n, i, key, label, control, wide = false) {
         const bad = i.showMissing && missing(i).includes(key) ? ' is-missing' : '';
-        return `<div class="voz-field${wide ? ' is-wide' : ''}${bad}"><label class="form-label" for="voz-${n}-${key}">${label}</label>${control}</div>`;
+        return `<div class="voz-field voz-f-${key}${wide ? ' is-wide' : ''}${bad}"><label class="form-label" for="voz-${n}-${key}">${label}</label>${control}</div>`;
     }
 
     function card(i, n) {
@@ -285,6 +285,7 @@ window.CFVoiceModal = (() => {
         const tried = items.some(i => i.status !== 'pending');
         input.hidden = saving || tried;
         help.hidden = items.length > 0;              // ya sabe cómo se usa: lo que importa es revisar
+        root.classList.toggle('has-items', items.length > 0);
         const count = savable().length;
         const done = tried && !saving && count === 0;
         footer.hidden = !(count || saving || done);

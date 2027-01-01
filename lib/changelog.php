@@ -5,6 +5,16 @@
 /** Lo más nuevo arriba. «n» siempre crece (es lo que se recuerda como visto) y «date» es el día en que se publica. */
 const CHANGELOG = [
     [
+        'n'     => 13,
+        'date'  => '2027-01-01',
+        'title' => 'Nuevo diseño para la voz',
+        'new'   => [],
+        'improved' => [
+            'Registrar por voz ahora se abre desde abajo, con el micrófono en el centro y cada movimiento como un recibo.',
+        ],
+        'fixed' => [],
+    ],
+    [
         'n'     => 12,
         'date'  => '2027-01-01',
         'title' => 'Registrar por voz, más fácil',
